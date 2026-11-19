@@ -1,6 +1,6 @@
 # Batch P: receiver power-up and HDMI port A path (review)
 
-Status: **dry run only, waiting for the user's approval.** Produced by `ripsawctl rxpower --dry-run` (transcript `captures/transcripts/2026-11-19-225725-rxpower.txt`: 43 one-byte reads, no writes).
+Status: **approved by the user and sent, 2026-11-19. Worked.** (Result at the end.) Produced by `ripsawctl rxpower --dry-run` (transcript `captures/transcripts/2026-11-19-225725-rxpower.txt`: 43 one-byte reads, no writes).
 
 ## Goal
 Take the ADV7604 out of power-down and set up its HDMI path on port A, so the receiver locks onto the Mac's 1080p60 signal and produces video for the FPGA. Success check (reads only, afterwards): `ripsawctl rxstatus` shows power on, TMDS clock + lock on port A, and an active size of 1920 × 1080.
@@ -124,3 +124,9 @@ Guard mismatch: send nothing. Any write not acknowledged: stop immediately, send
 
 ## After the batch (reads only)
 `ripsawctl rxstatus` at once and again after 1 s. Expected: IO 0x0C = 0x42, TMDS clock detected and locked (IO 0x6A & 0xE0 = 0xE0), HDMI mode, 1920 × 1080.
+
+## Result (2026-11-19 22:59, transcript `captures/transcripts/2026-11-19-225952-rxpower.txt`)
+- Guard passed: all 43 registers equal to the dry run, and the plan was identical to the approved 36 packets. All 36 writes acknowledged, 0 refused.
+- `rxstatus` straight after: power on (IO 0x0C = 0x42), TMDS clock detected but not yet locked (IO 0x6A = 0x71), HDMI mode, 1920 × 1080.
+- `rxstatus` 1 s later (`2026-11-19-225952-rxstatus.txt`): **IO 0x6A = 0xF1, TMDS locked**; HDMI 0x05 = 0xF0 (HDMI mode, positive H and V sync, as CEA 1080p60 requires); active **1920 × 1080**; IO 0x60 = 0x03 (AVI and Audio InfoFrames received); cable/5 V detect on port A.
+- EDID unaffected: repeater 0x77 = 0x01, 0x7D = 0x01. macOS still sees "Razer Ripsaw" at 1920 × 1080 @ 60 Hz.

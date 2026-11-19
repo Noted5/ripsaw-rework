@@ -8,6 +8,7 @@
  *   ripsawctl edid --dry-run FILE   print batch E (EDID load) for review; sends reads only
  *   ripsawctl edid --send FILE      send batch E (approved 2026-11-19), then read the EDID RAM back
  *   ripsawctl rxpower --dry-run     read every register batch P touches and print the planned writes
+ *   ripsawctl rxpower --send        send batch P (approved 2026-11-19) if the card matches the dry run
  *   ripsawctl i2cget ADDR REG   one-byte I2C read (hex); refused unless on the allowlist
  * Every run writes a transcript to captures/transcripts/ (or --transcript FILE). */
 #include <libusb.h>
@@ -42,7 +43,7 @@ static const char *speed_name(int s)
 
 static int usage(void)
 {
-    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|edid --dry-run|--send FILE|rxpower --dry-run\n");
+    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|edid --dry-run|--send FILE|rxpower --dry-run|--send\n");
     return 2;
 }
 
@@ -70,7 +71,7 @@ int main(int argc, char **argv)
     unsigned long gaddr = 0, greg = 0, gcount = 1;
     static uint8_t edid[256];
     if (is_rxpower) {
-        if (nargs != 1 || strcmp(args[0], "--dry-run") != 0) return usage();
+        if (nargs != 1 || (strcmp(args[0], "--dry-run") != 0 && strcmp(args[0], "--send") != 0)) return usage();
     } else if (is_edid) {
         if (nargs != 2 || (strcmp(args[0], "--dry-run") != 0 && strcmp(args[0], "--send") != 0)) return usage();
         FILE *ef = fopen(args[1], "rb");
@@ -209,8 +210,32 @@ int main(int argc, char **argv)
             for (int k = 0; k < nr; k++)
                 printf("  i2c 0x%02X reg 0x%02X = 0x%02X\n", regs[k].addr8, regs[k].reg, regs[k].value);
             static rs_batch b;
+            int send = strcmp(args[0], "--send") == 0;
             if (rs_plan_rmw(RS_BATCH_P, RS_BATCH_P_COUNT, regs, (size_t)nr, &b) != 0) { printf("planning failed\n"); rc = 1; }
-            else {
+            else if (send) {
+                /* Guard: every register must still hold the dry-run value, and the
+                 * plan must be exactly the approved packet list. */
+                int ok = (size_t)nr == RS_BATCH_P_EXPECTED_INIT_COUNT && b.n == RS_BATCH_P_APPROVED_COUNT;
+                for (int k = 0; ok && k < nr; k++)
+                    ok = regs[k].addr8 == RS_BATCH_P_EXPECTED_INIT[k].addr8 && regs[k].reg == RS_BATCH_P_EXPECTED_INIT[k].reg &&
+                         regs[k].value == RS_BATCH_P_EXPECTED_INIT[k].value;
+                for (size_t k = 0; ok && k < b.n; k++) ok = memcmp(b.step[k].pkt, RS_BATCH_P_APPROVED[k], 5) == 0;
+                if (!ok) {
+                    printf("GUARD FAILED: card state or plan differs from the approved dry run. Nothing sent.\n");
+                    for (int k = 0; k < nr && (size_t)k < RS_BATCH_P_EXPECTED_INIT_COUNT; k++)
+                        if (regs[k].value != RS_BATCH_P_EXPECTED_INIT[k].value)
+                            printf("  i2c 0x%02X reg 0x%02X = 0x%02X, expected 0x%02X\n", regs[k].addr8, regs[k].reg,
+                                   regs[k].value, RS_BATCH_P_EXPECTED_INIT[k].value);
+                    rc = 1;
+                } else {
+                    size_t failed = 0;
+                    r = rs_run_batch(t, &b, &failed);
+                    if (r != RS_OK) {
+                        printf("batch P STOPPED at write %zu: %s. Nothing further sent.\n", failed, rs_status_name(r));
+                        rc = 1;
+                    } else printf("batch P sent: all %zu writes OK\n", b.n);
+                }
+            } else {
                 printf("DRY RUN, nothing sent. Batch P: %zu operations -> %zu writes:\n", RS_BATCH_P_COUNT, b.n);
                 for (size_t k = 0; k < b.n; k++) {
                     printf("  %3zu WRITE ", k);

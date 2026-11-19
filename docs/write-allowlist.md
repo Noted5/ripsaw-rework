@@ -42,6 +42,7 @@ Opcodes 0x05, 0x06, 0x07, 0x08, 0x09 (AT88 security chip), 0x0D, 0x15 (flash wri
 
 | Batch | Entries | Rule | Result on the card |
 |---|---|---|---|
+| P: receiver power-up (`docs/batches/P-power-up.md`) | P-BATCH: exactly the 36 approved packets (`RS_BATCH_P_APPROVED` in `src/core/batch_p.c`) | Sent only by `rxpower --send`, after re-reading all 43 registers and finding the dry-run values (`RS_BATCH_P_EXPECTED_INIT`), and after the plan reproduces the approved list exactly | Approved by the user 2026-11-19. Sent once: 36/36 OK, 0 refused. Receiver powered up and TMDS-locked at 1920 × 1080 HDMI within 1 s. |
 | E: EDID load (`docs/batches/E-edid.md`) | E-SPA `01 32 01 76 9F`; E-EN `01 32 01 77 01`; E-HPD `01 74 01 02 76` (plus `… 72` = W3/W5 bytes for hot-plug low); **E-EDID** `01 36 01 <off> <val>` | E-EDID is accepted only while a SHA-256-verified 256-byte EDID image is registered (`rs_allowlist_set_edid`) and `val` equals the image byte at `off`; the tool registers it for the duration of the batch only | Approved by the user 2026-11-19. Sent once (`captures/transcripts/2026-11-19-225239-edid.txt`): 262 steps OK, 0 refused, readback 256/256 identical, repeater 0x7D = 0x01. macOS then named the display "Razer Ripsaw" (vendor 0x06D8 "AVX", product 0x0013). |
 
 ## How a read reply is collected

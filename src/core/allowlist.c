@@ -3,6 +3,8 @@
 
 #include <string.h>
 
+#include "batch_p.h"
+
 typedef struct {
     const char *id;
     uint8_t ep;
@@ -60,6 +62,16 @@ bool rs_allowlist_check(uint8_t ep, const uint8_t *pkt, size_t len, const char *
         if (a->ep == ep && a->len == len && memcmp(a->bytes, pkt, len) == 0) {
             if (id) *id = a->id;
             return true;
+        }
+    }
+    /* Batch P (docs/batches/P-power-up.md), approved by the user 2026-11-19:
+     * exactly the 36 packets of the approved dry run. */
+    if (ep == 0x01 && len == 5) {
+        for (size_t i = 0; i < RS_BATCH_P_APPROVED_COUNT; i++) {
+            if (memcmp(RS_BATCH_P_APPROVED[i], pkt, 5) == 0) {
+                if (id) *id = "P-BATCH";
+                return true;
+            }
         }
     }
     /* Batch E: EDID RAM writes (map 0x6C -> wire 0x36) must equal the

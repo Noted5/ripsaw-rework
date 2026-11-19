@@ -6,6 +6,7 @@
 
 #include "allowlist.h"
 #include "batch.h"
+#include "batch_p.h"
 #include "cmd.h"
 #include "ripsaw.h"
 #include "transcript.h"
@@ -626,8 +627,44 @@ static void test_plan_rmw_refuses_missing_initial_value(void)
     CHECK(rs_plan_rmw(ops, 1, init, 1, &b) == -1);
 }
 
+static void test_batch_p_plan_reproduces_the_approved_packets(void)
+{
+    static rs_batch b;
+    CHECK(rs_plan_rmw(RS_BATCH_P, RS_BATCH_P_COUNT, RS_BATCH_P_EXPECTED_INIT,
+                      RS_BATCH_P_EXPECTED_INIT_COUNT, &b) == 0);
+    CHECK(b.n == RS_BATCH_P_APPROVED_COUNT);
+    int same = b.n == RS_BATCH_P_APPROVED_COUNT;
+    for (size_t i = 0; same && i < b.n; i++)
+        same = b.step[i].len == 5 && memcmp(b.step[i].pkt, RS_BATCH_P_APPROVED[i], 5) == 0;
+    CHECK(same);
+}
+
+static void test_allowlist_accepts_every_approved_batch_p_packet(void)
+{
+    int all = 1;
+    for (size_t i = 0; i < RS_BATCH_P_APPROVED_COUNT; i++) {
+        const char *id = NULL;
+        all &= rs_allowlist_check(0x01, RS_BATCH_P_APPROVED[i], 5, &id) && strncmp(id, "P-", 2) == 0;
+    }
+    CHECK(all);
+}
+
+static void test_allowlist_refuses_near_misses_of_batch_p(void)
+{
+    const uint8_t power_off[] = {0x01, 0x20, 0x01, 0x0c, 0x60};  /* back to power-down */
+    const uint8_t all_term[] = {0x01, 0x34, 0x01, 0x01, 0x00};   /* termination on all ports */
+    const uint8_t bcaps[] = {0x01, 0x32, 0x01, 0x40, 0x00};      /* other BCAPS value */
+    const char *id = NULL;
+    CHECK(!rs_allowlist_check(0x01, power_off, 5, &id));
+    CHECK(!rs_allowlist_check(0x01, all_term, 5, &id));
+    CHECK(!rs_allowlist_check(0x01, bcaps, 5, &id));
+}
+
 int main(void)
 {
+    test_batch_p_plan_reproduces_the_approved_packets();
+    test_allowlist_accepts_every_approved_batch_p_packet();
+    test_allowlist_refuses_near_misses_of_batch_p();
     test_rmw_registers_lists_distinct_registers_in_order();
     test_plan_rmw_applies_in_sequence_and_skips_noops();
     test_plan_rmw_refuses_missing_initial_value();

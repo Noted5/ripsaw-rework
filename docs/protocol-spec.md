@@ -21,6 +21,7 @@ All `OBSERVED` on the card, serial 201134600209, through the GenesysLogic hub at
 - **ADV7604 confirmed** (`OBSERVED`, transcript `2026-11-19-224224-rxreset.txt`): after the pulse (output port 0 = 0x72) and 50 ms, IO-map register 0xFB at I²C 0x40 (bus 0) reads **0x68**, the ADV7604 reset value that the Linux driver uses as its presence check. So the Ripsaw's receiver is an ADV7604 at 0x40, and the FX3 answers a NAKed I²C read with no reply at all.
 
 - **EDID load works** (`OBSERVED`, batch E): repeater 0x76 := SPA location, 256 single-byte writes to EDID map 0x6C (`01 36 01 off val`), repeater 0x77 := 0x01, status 0x7D bit 0 set within the poll, then a hot-plug pulse on PCA9539A port 0 pin 2 (1 for 100 ms, back to 0). macOS re-read the EDID and named the display "Razer Ripsaw". This works with the ADV7604 still in power-down (IO 0x0C = 0x60), so the EDID/DDC block does not need the receiver core powered.
+- **Receiver lock works** (`OBSERVED`, batch P): after the 36-write power-up (driver order, cross-checked with Linux), the ADV7604 locks to the Mac's 1080p60 within 1 s: IO 0x6A = 0xF1 (TMDS clock and lock on port A), HDMI 0x05 = 0xF0 (HDMI, +H/+V sync), active 1920 × 1080 (HDMI 0x07–0x0A = 57 80 04 38), AVI and Audio InfoFrames present (IO 0x60 = 0x03). The EDID stays active.
 - **Hot-plug: PCA9539A port 0 pin 2, active low via an inverter** (`OBSERVED`): 0 = connected (normal), 1 = unplugged.
 
 ## 0. Never-send list
