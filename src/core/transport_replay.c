@@ -15,6 +15,7 @@ const char *rs_status_name(int s)
     case RS_ERR_NO_DEVICE: return "no device";
     case RS_ERR_MISMATCH: return "replay mismatch";
     case RS_ERR_ARG: return "bad argument";
+    case RS_ERR_STATE: return "unexpected device state (nothing changed by the guard)";
     default: return "unknown";
     }
 }

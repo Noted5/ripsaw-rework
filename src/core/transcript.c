@@ -15,6 +15,7 @@ static const char *status_word(int s)
     case RS_ERR_NO_DEVICE: return "NO_DEVICE";
     case RS_ERR_MISMATCH: return "MISMATCH";
     case RS_ERR_ARG: return "ARG";
+    case RS_ERR_STATE: return "STATE";
     default: return "IO";
     }
 }
@@ -23,7 +24,7 @@ static int status_from_word(const char *w, size_t n)
 {
     static const struct { const char *w; int s; } T[] = {
         {"OK", RS_OK}, {"REFUSED", RS_ERR_REFUSED}, {"TIMEOUT", RS_ERR_TIMEOUT},
-        {"NO_DEVICE", RS_ERR_NO_DEVICE}, {"MISMATCH", RS_ERR_MISMATCH}, {"ARG", RS_ERR_ARG},
+        {"NO_DEVICE", RS_ERR_NO_DEVICE}, {"MISMATCH", RS_ERR_MISMATCH}, {"ARG", RS_ERR_ARG}, {"STATE", RS_ERR_STATE},
         {"IO", RS_ERR_IO}};
     for (size_t i = 0; i < sizeof T / sizeof T[0]; i++)
         if (strlen(T[i].w) == n && strncmp(T[i].w, w, n) == 0) return T[i].s;

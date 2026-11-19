@@ -3,7 +3,7 @@
 _Last updated: 2026-11-19, Phase 3 started (read-only probing done)._
 
 ## Current phase
-**Phase 3 (safe probing) in progress.** `ripsawctl list` and `probe` work on the real card. No state-changing write has been sent yet. Waiting for the user's approval of the first GPIO writes (W1/W2 in `docs/write-allowlist.md`).
+**Phase 3 (safe probing) in progress.** First approved writes (W1/W2) sent: the I²C write path works, but those pins turned out not to be the receiver reset. The real reset is PCA9539A pin 6 (named in the driver's log text). Waiting for approval of W3–W5 (the driver's reset pulse).
 
 ## Phase 3 results (on the real card, 2026-11-19)
 - Interface 0 claims from userspace libusb without root or any driver. **No DriverKit or system extension is needed.**
@@ -11,7 +11,7 @@ _Last updated: 2026-11-19, Phase 3 started (read-only probing done)._
 - FPGA version = **0x64**.
 - PCA9539A GPIO expander answers with real register values. The receiver (ADV7604) does not answer, very likely because it is held in reset by PCA9539A port 0 pin 1.
 - The allowlist is enforced in code: an unlisted packet was refused before reaching USB (tested on the real device).
-- Traffic sent so far: only allowlisted reads P1, P2, P3a–f (`captures/transcripts/2026-11-19-*`).
+- Traffic sent so far: allowlisted reads P1, P2, P3a–f, and the approved writes W1, W2, once (`captures/transcripts/2026-11-19-*`). PCA9539A output port 0 is now 0x32 (was 0x31); an unplug restores the power-on state.
 
 ## Gate G1
 - **Firmware/bitstream:** the driver uploads none. FX3 firmware and the FPGA bitstream load from onboard flash. Nothing has to be reproduced or carried. `INFERRED`, strong.
@@ -60,11 +60,11 @@ _Last updated: 2026-11-19, Phase 3 started (read-only probing done)._
 - The card sits behind a GenesysLogic USB 3.1 hub shared with an Ethernet adapter. Fine for now. Must retest on a direct Mac port before 1080p60 throughput tests.
 
 ## Next
-1. With approval: W1/W2 (release the ADV7604 reset), then read ADV7604 IO 0xFB (expect 0x68) and its chip revision (IO 0xEA/0xEB).
+1. With approval: W3–W5 (pulse PCA9539A pin 6, the ADV7604 reset), then read ADV7604 IO 0xFB (expect 0x68).
 2. `init --dry-run`: print the full bring-up sequence (FPGA, receiver, EDID) from the spec, then build allowlist entries for it in reviewed batches.
 3. `edid`: program the Ripsaw EDID and check that the Mac shows "Razer Ripsaw" as the display name.
 
 ## What the user must do
-- Approve or refuse W1/W2 (the first state-changing writes: two GPIO-expander register writes).
+- Approve or refuse W3–W5 (the driver's ADV7604 reset pulse on PCA9539A pin 6).
 - Decide on decision 003 (one read-only flash read, or not). No rush: it only matters at Phase 3 init.
 - Later (Phase 3): move the card to a direct USB-C/USB 3 port on the Mac, without the hub. Keep the Mac's HDMI output connected.

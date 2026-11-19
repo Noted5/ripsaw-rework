@@ -12,6 +12,7 @@ enum rs_status {
     RS_ERR_NO_DEVICE = -4,
     RS_ERR_MISMATCH = -5,  /* replay: packet differs from the recording */
     RS_ERR_ARG = -6,
+    RS_ERR_STATE = -7,     /* device state differs from what a guarded step requires */
 };
 
 typedef struct rs_transport rs_transport;

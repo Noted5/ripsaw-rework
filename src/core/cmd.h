@@ -14,4 +14,10 @@
 int rs_encode_i2c_read(uint8_t addr8, const uint8_t *wdata, uint8_t wlen, uint8_t rlen,
                        unsigned bus, uint8_t *out, size_t cap);
 
+/* I2C write of one register (opcode 0x01 on bus 0, 0x03 on bus 1):
+ * packet = op, addr8>>1, 1 (sub-address length), reg, data[n].
+ * Returns packet length or -1 (address 0xA0, odd address, sizes, NULL data). */
+int rs_encode_i2c_write(uint8_t addr8, uint8_t reg, const uint8_t *data, uint8_t n,
+                        unsigned bus, uint8_t *out, size_t cap);
+
 #endif

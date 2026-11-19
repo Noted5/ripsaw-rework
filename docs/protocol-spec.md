@@ -14,7 +14,10 @@ All `OBSERVED` on the card, serial 201134600209, through the GenesysLogic hub at
 - **Command channel confirmed:** a command on EP 0x01 gets its reply on EP 0x81. A one-byte register read returns exactly 1 byte.
 - **FPGA version = 0x64** (I²C 0x20 reg 0x00, opcode 0x02, bus 0). Stable over 4 reads.
 - **PCA9539A at 0xE8 answers on bus 0** (opcode 0x02): input P0 0x31, input P1 0x46, output P0 0x31, output P1 0xCF, config P0 0x00, config P1 0x89. So the I²C tunnel returns real register contents, and the card's own firmware has already configured the expander (config P0 is not the power-on default 0xFF).
-- **ADV7604 IO map (0x40) does not answer**: the OUT packet is accepted, and no reply arrives within 1 s. The command channel stays healthy afterwards (no late byte). `INFERRED`: the FX3 sends no reply when the I²C target NAKs, and the ADV7604 is held in reset by PCA9539A port 0 pin 1 (currently 0; the driver's constructor sets it to 1).
+- **ADV7604 IO map (0x40) does not answer**: the OUT packet is accepted, and no reply arrives within 1 s. The command channel stays healthy afterwards (no late byte). `INFERRED`: the FX3 sends no reply when the I²C target NAKs.
+- **I²C write path confirmed:** `01 74 01 02 33` then `01 74 01 02 32` changed PCA9539A output port 0 from 0x31 to 0x32 (readback and input register both 0x32). Opcode 0x01 layout `01, addr7, sublen=1, reg, value` is correct.
+- **Correction:** PCA9539A port 0 pins 0 and 1 are not the ADV7604 reset. The constructor drives them according to a device mode field (`dev+0xE8`): mode ≠ 3 → pin 0 = 0, pin 1 = 1 (a mode or input-mux selection, `INFERRED`). After setting them, the ADV7604 still does not answer.
+- **ADV7604 reset = PCA9539A port 0 pin 6**, active low: `CRXADV7604::TVAPP_MainReset` (`0x41160`, log text "Reset ADV7604") pulses it 1 → 0 → 1 with 10 ms steps (`OBSERVED` in code). On the card it reads 0 (reset asserted).
 
 ## 0. Never-send list
 These code paths exist in the driver. Nothing reached from them may ever be sent to the card, whatever the analysis shows:

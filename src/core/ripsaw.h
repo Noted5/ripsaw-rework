@@ -18,4 +18,10 @@ int rs_fpga_read_version(rs_transport *t, uint8_t *version);
  * with allowlist entry P2. */
 int rs_adv7604_read_id(rs_transport *t, uint8_t *value);
 
+/* Releases the ADV7604 reset the way the Windows driver's constructor does:
+ * PCA9539A output port 0 pin 1 := 1, then pin 0 := 0 (allowlist W1, W2).
+ * Guarded: refuses (RS_ERR_STATE, nothing written) unless config port 0 is
+ * 0x00 and output port 0 is 0x31; reads back 0x32 afterwards. */
+int rs_release_receiver_reset(rs_transport *t);
+
 #endif

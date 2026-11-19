@@ -227,8 +227,104 @@ static void test_generic_i2c_read8_from_replay(void)
     t->close(t);
 }
 
+static void test_i2c_write_encodes_pca9539a_output_write(void)
+{
+    uint8_t out[16];
+    int n = rs_encode_i2c_write(0xE8, 0x02, (const uint8_t[]){0x33}, 1, 0, out, sizeof out);
+    const uint8_t expect[] = {0x01, 0x74, 0x01, 0x02, 0x33};
+    CHECK(n == 5 && memcmp(out, expect, 5) == 0);
+}
+
+static void test_i2c_write_refuses_eeprom_and_bad_args(void)
+{
+    uint8_t out[16];
+    CHECK(rs_encode_i2c_write(0xA0, 0x00, (const uint8_t[]){0}, 1, 0, out, sizeof out) == -1);
+    CHECK(rs_encode_i2c_write(0xE8, 0x02, NULL, 1, 0, out, sizeof out) == -1);
+    CHECK(rs_encode_i2c_write(0xE8, 0x02, (const uint8_t[]){0}, 0, 0, out, sizeof out) == -1);
+    CHECK(rs_encode_i2c_write(0xE8, 0x02, (const uint8_t[]){0}, 1, 0, out, 4) == -1);
+}
+
+static void test_allowlist_accepts_w1_w2_only(void)
+{
+    const uint8_t w1[] = {0x01, 0x74, 0x01, 0x02, 0x33};
+    const uint8_t w2[] = {0x01, 0x74, 0x01, 0x02, 0x32};
+    const uint8_t other[] = {0x01, 0x74, 0x01, 0x02, 0x30};
+    const uint8_t cfg[] = {0x01, 0x74, 0x01, 0x06, 0xff};
+    const char *id = NULL;
+    CHECK(rs_allowlist_check(0x01, w1, sizeof w1, &id) && strcmp(id, "W1") == 0);
+    CHECK(rs_allowlist_check(0x01, w2, sizeof w2, &id) && strcmp(id, "W2") == 0);
+    CHECK(!rs_allowlist_check(0x01, other, sizeof other, &id));
+    CHECK(!rs_allowlist_check(0x01, cfg, sizeof cfg, &id));
+}
+
+static void test_release_receiver_reset_happy_path(void)
+{
+    rs_transport *t = rs_replay_open_mem(
+        "OUT ep=0x01 len=5 data=0274010106 status=OK transferred=5\n"
+        "IN ep=0x81 cap=1024 status=OK transferred=1 data=00\n"
+        "OUT ep=0x01 len=5 data=0274010102 status=OK transferred=5\n"
+        "IN ep=0x81 cap=1024 status=OK transferred=1 data=31\n"
+        "OUT ep=0x01 len=5 data=0174010233 status=OK transferred=5\n"
+        "OUT ep=0x01 len=5 data=0174010232 status=OK transferred=5\n"
+        "OUT ep=0x01 len=5 data=0274010102 status=OK transferred=5\n"
+        "IN ep=0x81 cap=1024 status=OK transferred=1 data=32\n");
+    CHECK(t != NULL);
+    if (!t) return;
+    CHECK(rs_release_receiver_reset(t) == RS_OK);
+    t->close(t);
+}
+
+static void test_release_receiver_reset_refuses_unexpected_state(void)
+{
+    /* Output register is 0x30, not the measured 0x31: nothing may be written. */
+    rs_transport *t = rs_replay_open_mem(
+        "OUT ep=0x01 len=5 data=0274010106 status=OK transferred=5\n"
+        "IN ep=0x81 cap=1024 status=OK transferred=1 data=00\n"
+        "OUT ep=0x01 len=5 data=0274010102 status=OK transferred=5\n"
+        "IN ep=0x81 cap=1024 status=OK transferred=1 data=30\n");
+    CHECK(t != NULL);
+    if (!t) return;
+    CHECK(rs_release_receiver_reset(t) == RS_ERR_STATE);
+    t->close(t);
+}
+
+static void test_release_receiver_reset_refuses_when_pins_are_inputs(void)
+{
+    rs_transport *t = rs_replay_open_mem(
+        "OUT ep=0x01 len=5 data=0274010106 status=OK transferred=5\n"
+        "IN ep=0x81 cap=1024 status=OK transferred=1 data=ff\n");
+    CHECK(t != NULL);
+    if (!t) return;
+    CHECK(rs_release_receiver_reset(t) == RS_ERR_STATE);
+    t->close(t);
+}
+
+static void test_release_receiver_reset_reports_failed_readback(void)
+{
+    rs_transport *t = rs_replay_open_mem(
+        "OUT ep=0x01 len=5 data=0274010106 status=OK transferred=5\n"
+        "IN ep=0x81 cap=1024 status=OK transferred=1 data=00\n"
+        "OUT ep=0x01 len=5 data=0274010102 status=OK transferred=5\n"
+        "IN ep=0x81 cap=1024 status=OK transferred=1 data=31\n"
+        "OUT ep=0x01 len=5 data=0174010233 status=OK transferred=5\n"
+        "OUT ep=0x01 len=5 data=0174010232 status=OK transferred=5\n"
+        "OUT ep=0x01 len=5 data=0274010102 status=OK transferred=5\n"
+        "IN ep=0x81 cap=1024 status=OK transferred=1 data=31\n");
+    CHECK(t != NULL);
+    if (!t) return;
+    CHECK(rs_release_receiver_reset(t) == RS_ERR_STATE);
+    t->close(t);
+}
+
 int main(void)
 {
+    test_i2c_write_encodes_pca9539a_output_write();
+    test_i2c_write_refuses_eeprom_and_bad_args();
+    test_allowlist_accepts_w1_w2_only();
+    test_release_receiver_reset_happy_path();
+    test_release_receiver_reset_refuses_unexpected_state();
+    test_release_receiver_reset_refuses_when_pins_are_inputs();
+    test_release_receiver_reset_reports_failed_readback();
     test_allowlist_accepts_pca9539a_register_reads();
     test_allowlist_refuses_pca9539a_polarity_register_read();
     test_generic_i2c_read8_from_replay();

@@ -34,3 +34,37 @@ int rs_adv7604_read_id(rs_transport *t, uint8_t *value)
 {
     return rs_i2c_read8(t, RS_ADV7604_IO_ADDR, 0xFB, value);
 }
+
+static int i2c_write8(rs_transport *t, uint8_t addr8, uint8_t reg, uint8_t value)
+{
+    uint8_t pkt[8];
+    int n = rs_encode_i2c_write(addr8, reg, &value, 1, 0, pkt, sizeof pkt);
+    if (n < 0) return RS_ERR_ARG;
+    size_t got = 0;
+    int r = t->bulk_out(t, RS_EP_CMD_OUT, pkt, (size_t)n, &got, RS_CMD_TIMEOUT_MS);
+    if (r != RS_OK) return r;
+    return got == (size_t)n ? RS_OK : RS_ERR_IO;
+}
+
+#define RS_PCA9539A_ADDR 0xE8
+#define RS_PCA_OUT0 0x02
+#define RS_PCA_CFG0 0x06
+
+int rs_release_receiver_reset(rs_transport *t)
+{
+    if (t == NULL) return RS_ERR_ARG;
+    uint8_t cfg = 0, out = 0;
+    int r = rs_i2c_read8(t, RS_PCA9539A_ADDR, RS_PCA_CFG0, &cfg);
+    if (r != RS_OK) return r;
+    if (cfg != 0x00) return RS_ERR_STATE; /* pins must already be outputs */
+    r = rs_i2c_read8(t, RS_PCA9539A_ADDR, RS_PCA_OUT0, &out);
+    if (r != RS_OK) return r;
+    if (out != 0x31) return RS_ERR_STATE; /* W1/W2 were computed for 0x31 */
+    r = i2c_write8(t, RS_PCA9539A_ADDR, RS_PCA_OUT0, 0x33); /* W1: pin 1 := 1 */
+    if (r != RS_OK) return r;
+    r = i2c_write8(t, RS_PCA9539A_ADDR, RS_PCA_OUT0, 0x32); /* W2: pin 0 := 0 */
+    if (r != RS_OK) return r;
+    r = rs_i2c_read8(t, RS_PCA9539A_ADDR, RS_PCA_OUT0, &out);
+    if (r != RS_OK) return r;
+    return out == 0x32 ? RS_OK : RS_ERR_STATE;
+}
