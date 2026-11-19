@@ -9,6 +9,7 @@
  *   ripsawctl edid --send FILE      send batch E (approved 2026-11-19), then read the EDID RAM back
  *   ripsawctl rxpower --dry-run     read every register batch P touches and print the planned writes
  *   ripsawctl rxpower --send        send batch P (approved 2026-11-19) if the card matches the dry run
+ *   ripsawctl stream --dry-run      print batch F (FPGA format, stream start, 128 x 64 KiB reads, stop); reads only
  *   ripsawctl i2cget ADDR REG   one-byte I2C read (hex); refused unless on the allowlist
  * Every run writes a transcript to captures/transcripts/ (or --transcript FILE). */
 #include <libusb.h>
@@ -43,7 +44,7 @@ static const char *speed_name(int s)
 
 static int usage(void)
 {
-    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|edid --dry-run|--send FILE|rxpower --dry-run|--send\n");
+    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run\n");
     return 2;
 }
 
@@ -62,15 +63,18 @@ int main(int argc, char **argv)
     int is_dump = strcmp(cmd, "i2cdump") == 0;
     int is_edid = strcmp(cmd, "edid") == 0;
     int is_rxpower = strcmp(cmd, "rxpower") == 0;
+    int is_stream = strcmp(cmd, "stream") == 0;
     int is_release = strcmp(cmd, "release") == 0;
     int is_rxreset = strcmp(cmd, "rxreset") == 0;
     int is_rxstatus = strcmp(cmd, "rxstatus") == 0;
     if (strcmp(cmd, "list") != 0 && strcmp(cmd, "probe") != 0 && !is_get && !is_release && !is_rxreset &&
-        !is_rxstatus && !is_dump && !is_edid && !is_rxpower)
+        !is_rxstatus && !is_dump && !is_edid && !is_rxpower && !is_stream)
         return usage();
     unsigned long gaddr = 0, greg = 0, gcount = 1;
     static uint8_t edid[256];
-    if (is_rxpower) {
+    if (is_stream) {
+        if (nargs != 1 || strcmp(args[0], "--dry-run") != 0) return usage();
+    } else if (is_rxpower) {
         if (nargs != 1 || (strcmp(args[0], "--dry-run") != 0 && strcmp(args[0], "--send") != 0)) return usage();
     } else if (is_edid) {
         if (nargs != 2 || (strcmp(args[0], "--dry-run") != 0 && strcmp(args[0], "--send") != 0)) return usage();
@@ -197,6 +201,40 @@ int main(int argc, char **argv)
             printf("IO 0xF3..0xFE (sub-map addresses) =");
             for (int k = 0; k < 12; k++) printf(" %02X", rx.io_map_addr[k]);
             printf("\n");
+        }
+    }
+    if (is_stream) {
+        uint8_t ver = 0, r05 = 0, r06 = 0;
+        rs_rx_status rx;
+        int r = rs_fpga_read_version(t, &ver);
+        if (r == RS_OK) r = rs_i2c_read8(t, 0x20, 0x05, &r05);
+        if (r == RS_OK) r = rs_i2c_read8(t, 0x20, 0x06, &r06);
+        if (r == RS_OK) r = rs_rx_read_status(t, &rx);
+        if (r != RS_OK) { printf("guard reads failed: %s\n", rs_status_name(r)); rc = 1; }
+        else {
+            unsigned w = ((unsigned)rx.hdmi_07 << 8 | rx.hdmi_08) & 0xFFFu;
+            unsigned h = ((unsigned)rx.hdmi_09 << 8 | rx.hdmi_0a) & 0xFFFu;
+            int locked = (rx.io_6a & 0xE0) == 0xE0;
+            printf("guard state: FPGA version 0x%02X, SYS_CTL 0x%02X, CLR_FMT 0x%02X; receiver %s, %u x %u, power IO 0x0C=0x%02X\n",
+                   ver, r05, r06, locked ? "TMDS locked" : "NOT locked", w, h, rx.io_0c);
+            static rs_batch b;
+            if (ver != 0x64 || r05 != 0x00 || r06 != 0x00 || !locked || w != 1920 || h != 1080 ||
+                rs_build_fpga_stream_batch(r05, 128, 65536, &b) != 0) {
+                printf("guard failed: expected FPGA 64/00/00 and the receiver locked at 1920 x 1080\n");
+                rc = 1;
+            } else {
+                printf("DRY RUN, nothing sent. Batch F, %zu steps:\n", b.n);
+                for (size_t k = 0; k < b.n; k++) {
+                    const rs_step *sp = &b.step[k];
+                    if (sp->kind == RS_STEP_WRITE) {
+                        printf("  %zu WRITE ", k);
+                        for (int q = 0; q < sp->len; q++) printf("%02x ", sp->pkt[q]);
+                        printf("  %s\n", sp->note);
+                    } else if (sp->kind == RS_STEP_SLEEP) printf("  %zu SLEEP %u ms  %s\n", k, sp->ms, sp->note);
+                    else if (sp->kind == RS_STEP_STREAM)
+                        printf("  %zu STREAM %u x %zu bytes, %u ms timeout each  %s\n", k, sp->count, sp->size, sp->ms, sp->note);
+                }
+            }
         }
     }
     if (is_rxpower) {

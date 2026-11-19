@@ -5,7 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-enum rs_step_kind { RS_STEP_WRITE, RS_STEP_SLEEP, RS_STEP_POLL };
+enum rs_step_kind { RS_STEP_WRITE, RS_STEP_SLEEP, RS_STEP_POLL, RS_STEP_STREAM };
 
 typedef struct {
     enum rs_step_kind kind;
@@ -13,6 +13,8 @@ typedef struct {
     uint8_t len;
     unsigned ms;     /* SLEEP: duration; POLL: timeout */
     uint8_t addr8, reg, mask; /* POLL: wait until (reg & mask) == mask */
+    unsigned count;  /* STREAM: number of bulk IN transfers on EP 0x83 */
+    size_t size;     /* STREAM: bytes per transfer */
     const char *note;
 } rs_step;
 
@@ -52,6 +54,20 @@ int rs_rmw_registers(const rs_rmw *ops, size_t n, rs_regval *out, size_t cap);
  * changes its register. Returns 0, or -1 if a register has no initial value
  * or the batch is full. */
 int rs_plan_rmw(const rs_rmw *ops, size_t n, const rs_regval *initial, size_t ninit, rs_batch *b);
+
+/* Batch F (docs/batches/F-fpga-stream.md): FPGA input format 1920x1080 60p
+ * UYVY, work mode, stream start, `transfers` bulk reads of `size` bytes on
+ * EP 0x83, stream stop. reg05 is the value read from FPGA reg 0x05 (SYS_CTL).
+ * Returns 0, or -1 on invalid input. */
+int rs_build_fpga_stream_batch(uint8_t reg05, unsigned transfers, size_t size, rs_batch *b);
+
+/* Receives stream data during an RS_STEP_STREAM step. */
+typedef void (*rs_stream_sink)(void *ctx, const uint8_t *data, size_t len, int status);
+
+/* As rs_run_batch, with a sink for RS_STEP_STREAM data (may be NULL). A
+ * stream transfer that times out or fails is passed to the sink with its
+ * status and does not stop the batch, so that the stop step is always sent. */
+int rs_run_batch_ex(rs_transport *t, const rs_batch *b, size_t *failed_step, rs_stream_sink sink, void *ctx);
 
 /* Sends a batch step by step and stops at the first failure.
  * Returns RS_OK, or the failing status with *failed_step set. */

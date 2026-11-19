@@ -1,6 +1,7 @@
 /* Batch builders. Each batch is pure data: building one sends nothing. */
 #include "batch.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 #include "cmd.h"
@@ -116,33 +117,7 @@ static unsigned long now_ms(void)
 
 int rs_run_batch(rs_transport *t, const rs_batch *b, size_t *failed_step)
 {
-    if (t == NULL || b == NULL) return RS_ERR_ARG;
-    for (size_t i = 0; i < b->n; i++) {
-        const rs_step *s = &b->step[i];
-        int r = RS_OK;
-        if (s->kind == RS_STEP_WRITE) {
-            size_t got = 0;
-            r = t->bulk_out(t, 0x01, s->pkt, s->len, &got, 1000);
-            if (r == RS_OK && got != s->len) r = RS_ERR_IO;
-        } else if (s->kind == RS_STEP_SLEEP) {
-            sleep_ms(s->ms);
-        } else {
-            unsigned long start = now_ms();
-            for (;;) {
-                uint8_t v = 0;
-                r = rs_i2c_read8(t, s->addr8, s->reg, &v);
-                if (r != RS_OK) break;
-                if ((v & s->mask) == s->mask) break;
-                if (now_ms() - start >= s->ms) { r = RS_ERR_TIMEOUT; break; }
-                sleep_ms(1);
-            }
-        }
-        if (r != RS_OK) {
-            if (failed_step) *failed_step = i;
-            return r;
-        }
-    }
-    return RS_OK;
+    return rs_run_batch_ex(t, b, failed_step, NULL, NULL);
 }
 
 static int find_reg(const rs_regval *v, size_t n, uint8_t addr8, uint8_t reg)
@@ -185,4 +160,83 @@ int rs_plan_rmw(const rs_rmw *ops, size_t n, const rs_regval *initial, size_t ni
         shadow[k].value = nv;
     }
     return 0;
+}
+
+#define FPGA 0x20
+#define RS_STREAM_MAX_TRANSFERS 1024u
+#define RS_STREAM_MAX_SIZE ((size_t)1 << 20)
+
+int rs_build_fpga_stream_batch(uint8_t reg05, unsigned transfers, size_t size, rs_batch *b)
+{
+    if (b == NULL || transfers == 0 || transfers > RS_STREAM_MAX_TRANSFERS || size == 0 ||
+        size > RS_STREAM_MAX_SIZE)
+        return -1;
+    b->n = 0;
+    int r = add_write(b, FPGA, 0x06, 0x00, "FPGA 0x06 VI_CLR_FMT := UYVY (0)");
+    if (r == 0) r = add_write(b, FPGA, 0x01, 0x0C, "FPGA 0x01 VI_RES := 1920x1080 (12)");
+    if (r == 0) r = add_write(b, FPGA, 0x02, 0x00, "FPGA 0x02 VI_FR := 60p (0)");
+    if (r == 0) r = add_write(b, FPGA, 0x05, (uint8_t)(reg05 | 0x02), "FPGA 0x05 SYS_CTL |= 0x02 (work mode)");
+    if (r == 0) r = add_write(b, FPGA, 0x08, 0x03, "FPGA 0x08 := 3 (stream start)");
+    if (r == 0) r = add_sleep(b, 100, "driver waits 100 ms before queueing reads");
+    if (r == 0 && b->n < RS_BATCH_MAX) {
+        rs_step *s = &b->step[b->n++];
+        memset(s, 0, sizeof *s);
+        s->kind = RS_STEP_STREAM;
+        s->count = transfers;
+        s->size = size;
+        s->ms = 1000;
+        s->note = "bulk IN on EP 0x83";
+    } else if (r == 0) {
+        r = -1;
+    }
+    if (r == 0) r = add_write(b, FPGA, 0x08, 0x01, "FPGA 0x08 := 1 (stream stop)");
+    return r;
+}
+
+static int run_stream(rs_transport *t, const rs_step *s, rs_stream_sink sink, void *ctx)
+{
+    uint8_t *buf = malloc(s->size);
+    if (buf == NULL) return RS_ERR_IO;
+    int result = RS_OK;
+    for (unsigned i = 0; i < s->count; i++) {
+        size_t got = 0;
+        int r = t->bulk_in(t, 0x83, buf, s->size, &got, s->ms);
+        if (sink) sink(ctx, buf, got, r);
+        if (r == RS_ERR_NO_DEVICE) { result = r; break; }
+    }
+    free(buf);
+    return result;
+}
+
+int rs_run_batch_ex(rs_transport *t, const rs_batch *b, size_t *failed_step, rs_stream_sink sink, void *ctx)
+{
+    if (t == NULL || b == NULL) return RS_ERR_ARG;
+    for (size_t i = 0; i < b->n; i++) {
+        const rs_step *s = &b->step[i];
+        int r = RS_OK;
+        if (s->kind == RS_STEP_WRITE) {
+            size_t got = 0;
+            r = t->bulk_out(t, 0x01, s->pkt, s->len, &got, 1000);
+            if (r == RS_OK && got != s->len) r = RS_ERR_IO;
+        } else if (s->kind == RS_STEP_SLEEP) {
+            sleep_ms(s->ms);
+        } else if (s->kind == RS_STEP_STREAM) {
+            r = run_stream(t, s, sink, ctx);
+        } else {
+            unsigned long start = now_ms();
+            for (;;) {
+                uint8_t v = 0;
+                r = rs_i2c_read8(t, s->addr8, s->reg, &v);
+                if (r != RS_OK) break;
+                if ((v & s->mask) == s->mask) break;
+                if (now_ms() - start >= s->ms) { r = RS_ERR_TIMEOUT; break; }
+                sleep_ms(1);
+            }
+        }
+        if (r != RS_OK) {
+            if (failed_step) *failed_step = i;
+            return r;
+        }
+    }
+    return RS_OK;
 }

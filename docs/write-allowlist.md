@@ -19,6 +19,8 @@ Opcodes 0x05, 0x06, 0x07, 0x08, 0x09 (AT88 security chip), 0x0D, 0x15 (flash wri
 | P2 | `02 20 01 01 FB` | up to 1024-byte buffer; 1 byte expected | I²C write-then-read on bus 0: device 0x40 (ADV7604 IO map, wire form 0x20), register 0xFB, 1 byte | ADV7604 IO-map address 0x40 from the driver's map table (spec §1.1) and its init trace (spec §5.5); Linux `adv7604` checks presence by reading IO 0xFB and expecting 0x68 (the reset default HDMI-map address) | Read of an address-assignment register. Proves the tunnel returns real register values, and identifies the receiver. | **allowed** (2026-11-19) |
 | P3a–f | `02 74 01 01 RR`, RR ∈ {00, 01, 02, 03, 06, 07} | 1 byte expected | I²C read on bus 0: PCA9539A GPIO expander (0xE8, wire 0x74): input port 0/1 (00/01), output port 0/1 (02/03), configuration port 0/1 (06/07) | Address 0xE8 from constructor `0x11c54`; `CPCA9539A::HardwareInit` (`0x57d38`) reads exactly 02, 03, 06, 07; 00/01 are the standard input registers (PCA9539A datasheet). Register 04/05 (polarity) not included | Reads of a GPIO expander. No state change on read. | **allowed** (2026-11-19) |
 
+| P4, P5 | `02 10 01 01 05`, `02 10 01 01 06` | 1 byte | FPGA (0x20) reg 0x05 `REG_LFE_SYS_CTL`, reg 0x06 `REG_LFE_VI_CLR_FMT` | The driver reads both before a read-modify-write (`SetWorkMode` `0x3cf04`, `SetVideoInputFormat` `0x3c9dc`; spec §9) | Reads. FPGA registers the driver never reads (0x01, 0x02, 0x08) are not readable this way | **allowed** (2026-11-19) |
+
 ## Read patterns (decision 004)
 | ID | Pattern on EP 0x01 | Meaning | Evidence |
 |---|---|---|---|

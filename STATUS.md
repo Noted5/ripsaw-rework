@@ -3,7 +3,7 @@
 _Last updated: 2026-11-19, Phase 3 started (read-only probing done)._
 
 ## Current phase
-**Phase 3 in progress. Milestone reached: the EDID is programmed and macOS now names the display "Razer Ripsaw"** (batch E, `docs/batches/E-edid.md`). **Batch P sent: the receiver is powered up and locked to the Mac's 1080p60 HDMI signal (1920 × 1080, HDMI mode, InfoFrames present).** Next: batch F (FPGA format and stream start) and the first bytes on EP 0x83.
+**Phase 3 in progress. Milestone reached: the EDID is programmed and macOS now names the display "Razer Ripsaw"** (batch E, `docs/batches/E-edid.md`). **Batch P sent: the receiver is powered up and locked to the Mac's 1080p60 HDMI signal (1920 × 1080, HDMI mode, InfoFrames present).** **Batch F (FPGA format, stream start, bounded read of EP 0x83) is ready for review: `docs/batches/F-fpga-stream.md`.**
 
 ## Phase 3 results (on the real card, 2026-11-19)
 - Interface 0 claims from userspace libusb without root or any driver. **No DriverKit or system extension is needed.**
@@ -67,6 +67,6 @@ _Last updated: 2026-11-19, Phase 3 started (read-only probing done)._
 2. Move the card to a direct Mac port before throughput testing.
 
 ## What the user must do
-- Nothing right now; batch F will come for review.
+- Review and approve (or refuse) batch F, `docs/batches/F-fpga-stream.md`.
 - Decide on decision 003 (one read-only flash read, or not). No rush: it only matters at Phase 3 init.
 - Later (Phase 3): move the card to a direct USB-C/USB 3 port on the Mac, without the hub. Keep the Mac's HDMI output connected.

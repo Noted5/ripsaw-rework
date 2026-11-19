@@ -1,0 +1,30 @@
+# ripsawctl i2cget
+# 2026-11-19T23:02:55.724 open 1532:0D00: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-19T23:02:55.725 GET_DESCRIPTOR(string, serial): OK
+# 2026-11-19T23:02:55.725 kernel driver active on interface 0: no
+# 2026-11-19T23:02:55.726 claim interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-19T23:02:55.726 allowlist P1
+OUT ep=0x01 len=5 data=0210010100 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=64
+# 2026-11-19T23:02:55.727 release interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-19T23:02:55.728 closed
+# ripsawctl i2cget
+# 2026-11-19T23:02:55.773 open 1532:0D00: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-19T23:02:55.774 GET_DESCRIPTOR(string, serial): OK
+# 2026-11-19T23:02:55.774 kernel driver active on interface 0: no
+# 2026-11-19T23:02:55.775 claim interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-19T23:02:55.775 allowlist P4
+OUT ep=0x01 len=5 data=0210010105 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-19T23:02:55.776 release interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-19T23:02:55.776 closed
+# ripsawctl i2cget
+# 2026-11-19T23:02:55.816 open 1532:0D00: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-19T23:02:55.816 GET_DESCRIPTOR(string, serial): OK
+# 2026-11-19T23:02:55.817 kernel driver active on interface 0: no
+# 2026-11-19T23:02:55.817 claim interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-19T23:02:55.817 allowlist P5
+OUT ep=0x01 len=5 data=0210010106 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-19T23:02:55.818 release interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-19T23:02:55.819 closed

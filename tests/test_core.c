@@ -64,7 +64,7 @@ static void test_allowlist_accepts_p1_exactly(void)
 
 static void test_allowlist_refuses_other_register_wrong_endpoint_and_longer_packet(void)
 {
-    const uint8_t other_reg[] = {0x02, 0x10, 0x01, 0x01, 0x06};
+    const uint8_t other_reg[] = {0x02, 0x10, 0x01, 0x01, 0x08}; /* FPGA reg 0x08: not readable */
     const uint8_t longer[] = {0x02, 0x10, 0x01, 0x01, 0x00, 0x00};
     const uint8_t p1[] = {0x02, 0x10, 0x01, 0x01, 0x00};
     const char *id = NULL;
@@ -660,8 +660,87 @@ static void test_allowlist_refuses_near_misses_of_batch_p(void)
     CHECK(!rs_allowlist_check(0x01, bcaps, 5, &id));
 }
 
+static void test_allowlist_accepts_driver_observed_fpga_reads_only(void)
+{
+    const uint8_t r05[] = {0x02, 0x10, 0x01, 0x01, 0x05};
+    const uint8_t r06[] = {0x02, 0x10, 0x01, 0x01, 0x06};
+    const uint8_t r08[] = {0x02, 0x10, 0x01, 0x01, 0x08};
+    const char *id = NULL;
+    CHECK(rs_allowlist_check(0x01, r05, 5, &id) && strcmp(id, "P4") == 0);
+    CHECK(rs_allowlist_check(0x01, r06, 5, &id) && strcmp(id, "P5") == 0);
+    CHECK(!rs_allowlist_check(0x01, r08, 5, &id));
+}
+
+static void test_fpga_stream_batch_layout(void)
+{
+    static rs_batch b;
+    CHECK(rs_build_fpga_stream_batch(0x00, 64, 65536, &b) == 0);
+    CHECK(b.n == 8);
+    const uint8_t fmt[] = {0x01, 0x10, 0x01, 0x06, 0x00};
+    const uint8_t res[] = {0x01, 0x10, 0x01, 0x01, 0x0c};
+    const uint8_t fr[] = {0x01, 0x10, 0x01, 0x02, 0x00};
+    const uint8_t work[] = {0x01, 0x10, 0x01, 0x05, 0x02};
+    const uint8_t start[] = {0x01, 0x10, 0x01, 0x08, 0x03};
+    const uint8_t stop[] = {0x01, 0x10, 0x01, 0x08, 0x01};
+    CHECK(memcmp(b.step[0].pkt, fmt, 5) == 0);
+    CHECK(memcmp(b.step[1].pkt, res, 5) == 0);
+    CHECK(memcmp(b.step[2].pkt, fr, 5) == 0);
+    CHECK(memcmp(b.step[3].pkt, work, 5) == 0);
+    CHECK(memcmp(b.step[4].pkt, start, 5) == 0);
+    CHECK(b.step[5].kind == RS_STEP_SLEEP && b.step[5].ms == 100);
+    CHECK(b.step[6].kind == RS_STEP_STREAM && b.step[6].count == 64 && b.step[6].size == 65536);
+    CHECK(b.step[7].kind == RS_STEP_WRITE && memcmp(b.step[7].pkt, stop, 5) == 0);
+}
+
+static void test_fpga_stream_batch_keeps_other_sys_ctl_bits_and_limits_reads(void)
+{
+    static rs_batch b;
+    CHECK(rs_build_fpga_stream_batch(0x41, 1, 65536, &b) == 0);
+    CHECK(b.step[3].pkt[4] == 0x43);
+    CHECK(rs_build_fpga_stream_batch(0x00, 0, 65536, &b) == -1);
+    CHECK(rs_build_fpga_stream_batch(0x00, 1025, 65536, &b) == -1);
+    CHECK(rs_build_fpga_stream_batch(0x00, 1, 0, &b) == -1);
+    CHECK(rs_build_fpga_stream_batch(0x00, 1, (size_t)4 << 20, &b) == -1);
+}
+
+typedef struct { size_t bytes, calls, failures; } sink_count;
+static void count_sink(void *ctx, const uint8_t *data, size_t len, int status)
+{
+    (void)data;
+    sink_count *c = ctx;
+    c->calls++;
+    c->bytes += len;
+    if (status != RS_OK) c->failures++;
+}
+
+static void test_run_batch_ex_streams_and_always_sends_stop(void)
+{
+    static rs_batch b;
+    CHECK(rs_build_fpga_stream_batch(0x00, 2, 16, &b) == 0);
+    rs_transport *t = rs_replay_open_mem(
+        "OUT ep=0x01 len=5 data=0110010600 status=OK transferred=5\n"
+        "OUT ep=0x01 len=5 data=011001010c status=OK transferred=5\n"
+        "OUT ep=0x01 len=5 data=0110010200 status=OK transferred=5\n"
+        "OUT ep=0x01 len=5 data=0110010502 status=OK transferred=5\n"
+        "OUT ep=0x01 len=5 data=0110010803 status=OK transferred=5\n"
+        "IN ep=0x83 cap=16 status=OK transferred=4 data=00ffffc0\n"
+        "IN ep=0x83 cap=16 status=TIMEOUT transferred=0 data=\n"
+        "OUT ep=0x01 len=5 data=0110010801 status=OK transferred=5\n");
+    CHECK(t != NULL);
+    if (!t) return;
+    sink_count c = {0, 0, 0};
+    size_t failed = 99;
+    CHECK(rs_run_batch_ex(t, &b, &failed, count_sink, &c) == RS_OK);
+    CHECK(c.calls == 2 && c.bytes == 4 && c.failures == 1);
+    t->close(t);
+}
+
 int main(void)
 {
+    test_fpga_stream_batch_layout();
+    test_fpga_stream_batch_keeps_other_sys_ctl_bits_and_limits_reads();
+    test_run_batch_ex_streams_and_always_sends_stop();
+    test_allowlist_accepts_driver_observed_fpga_reads_only();
     test_batch_p_plan_reproduces_the_approved_packets();
     test_allowlist_accepts_every_approved_batch_p_packet();
     test_allowlist_refuses_near_misses_of_batch_p();
