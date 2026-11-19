@@ -154,8 +154,27 @@ Powers the receiver objects again, sets the ADV7604 operating mode, runs `0x4b90
 - PCA9539A encoding (`0x57fac`) `OBSERVED`: standard registers (2/3 output port 0/1, 6/7 configuration port 0/1; 1 = input). `SetGPIO(port, pin, dir, value)` does read-modify-write on register `6+port` (clear the pin's bit for output), then on register `2+port` (set or clear the bit). So the hot-plug line is **port 0, bit mask 0x04**. On the wire, a register read is `02 74 01 01 <reg>` (1-byte reply) and a write is `01 74 01 <reg> <val>` (0xE8 >> 1 = 0x74).
 - `CPCA9539A::HardwareInit` (`0x57d38`) only reads registers 2, 3, 6, 7. A second variant (`0x57e8c`) writes all four from arguments; its callers and values are not traced yet.
 
-### 5.5 Not yet recovered
-- The ADV7604 register programming done by ADI's reference stack (`TVAPP_TvInit`, `ADIAPI_TvSetOperatingMode`, `APP_SelectInput`, `ADIAPI_TvSetAuxInterface` with tables at VA `0x72680`): about 94 functions, 61 KB of code. Next step: extract the register writes in order, and cross-check them against the public ADV7604 register documentation and the Linux `adv7604` driver.
+### 5.5 ADV7604 bring-up, recovered by emulation
+Method: Ghidra's p-code emulator ran the driver's own routines on a fake receiver object, with every I²C helper replaced by a stub that logs the access and returns 0 for reads (`tools/ghidra/EmuAdv.java`). Sequence: constructor `0x40390` → `HardwareInit` `0x40fe8` → `TvSetOperatingMode(1)` `0x49254` → `0x4b900` → one poll pass (interrupt routine `0x46540`, `0x4f30c`). Result: 1,548 ordered operations. The raw trace stays outside the repo (`~/Code/ripsaw-build/ghidra/out/emu_full.txt`, SHA-256 prefix `e39d8460bcb1a9ae`).
+
+Limits: every read returned 0, so the trace is the "no signal, all status bits clear" path. Branches taken when a signal is present are not in it. All of it is `INFERRED` (emulated driver behaviour, not a wire capture).
+
+Order, summarised (8-bit I²C addresses; map names from the ADV7604 public register map and the Linux `adv7604` driver):
+1. **Constructor:** PCA9539A port 0: pin 0 := 1, pin 1 := 1, pin 0 := 0, pin 1 := 1 (all outputs). `INFERRED`: receiver reset / power-enable lines.
+2. **Sub-map addresses:** IO map (0x40) registers 0xF4, 0xF5, 0xF6, 0xF7, 0xF8, 0xF9, 0xFA, 0xFB, 0xFC, 0xFD, 0xFE, 0xF3 get the 7-bit addresses 0x40, 0x3E, 0x38, 0x3C, 0x26, 0x32, 0x36, 0x34, 0x29, 0x22, 0x24, 0x42 (in bits 7:1). Doubled, these are the 8-bit addresses in the map table (§1.1): 0x80, 0x7C, 0x70, 0x78, 0x4C, 0x64, 0x6C, 0x68, 0x52, 0x44, 0x48, 0x84. This is the standard ADV7604 step that assigns I²C addresses to its sub-maps. From the public map: 0x6C = EDID, 0x68 = HDMI, 0x64 = repeater/KSV, 0x4C = AFE, 0x44 = CP.
+3. IO 0x0C bit 5 := 1 (power control).
+4. **EDID load** (§5.4): repeater (0x64) reg 0x77 bit 0 := 1, hot-plug low, 256 bytes to 0x6C, hot-plug pulse.
+5. HDMI map (0x68) reg 0x01 bits 3–6 set, bit 7 clear; repeater 0x77 cleared; HDMI 0x5A bit 3; repeater 0x76 := 0xAC and further 0x77 bits; repeater 0x70–0x75 read and written back in pairs; repeater 0x77 stepped through 0x01, 0x02, 0x04, 0x08, 0x00. `INFERRED`: per-port EDID enables and source-physical-address setup.
+6. **Input select** (`APP_SelectInput` `0x4a904`): polls HDMI 0x01; PCA9539A **port 0 pin 6** pulse 1 → 0 → 1 with 10 ms steps; another hot-plug pulse; HDMI 0x02 bit 3 := 0; the EDID is written a second time.
+7. Operating-mode setup: IO 0x01 low nibble := 6, IO 0x00 := 0x02 (6 bits), IO 0x0B bit 2, IO 0x0C bit 1, IO 0x15 bits 1–4 cleared, HDMI 0x0D bit 7. `INFERRED` (public map): primary mode HDMI, video standard selection, output drive / tristate controls.
+8. **ADI recommended HDMI settings** (`0x41a64`), HDMI map 0x68: 0x3D = 0x10, 0x3E = 0x39, 0x4E = 0x3B, 0x57 = 0xB6, 0x58 = 0x03, 0x8D = 0x18, 0x8E = 0x34, 0x93 = 0x8B, 0x94 = 0x2D, 0x96 = 0x01, plus a few more on 0x68, 0x4C (AFE) and 0x44 (CP). **Cross-check:** these ten values are identical to the "ADV7604 Register Settings Recommendations (rev. 2.5)" HDMI table in the Linux `adv7604` driver. This confirms 0x68 as the HDMI map and the trace's validity. `OBSERVED` match.
+9. **Interrupt setup** (`0x45068`, `0x3dc90`): IO-map registers in 5-register blocks from 0x40 upwards (the ADV7604 interrupt raw / status / clear / mask layout) are read and written: masks programmed, status cleared. IO 0x41 is polled up to 46 times.
+10. Poll pass with no signal: reads of status registers and a few writes in `0x3e73c` / `0x47700`. No video-path configuration happens without a signal.
+
+**Implementation plan for the receiver** (decision to record at Phase 3): write our own ADV7604 set-up from the public register documentation (ADI register map, "Register Settings Recommendations", the Linux driver as an executable reference), ordered as above, and check it entry by entry against this trace. Do not replay the trace blindly: it is the no-signal path only.
+
+### 5.6 Not yet recovered
+- The signal-present path of the ADV7604 poll loop (mode detection → CP/HDMI configuration for the detected timing). Approach: read ADV7604 status on the real card at Phase 3 (read-only), and feed those values into the emulator to drive the same branches.
 - VX8897 role and init.
 - The PCA9539A pin map apart from port 0 pin 2 (hot-plug).
 

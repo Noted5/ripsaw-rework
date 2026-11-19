@@ -1,15 +1,16 @@
 # STATUS
 
-_Last updated: 2026-11-19, Phase 1 nearly done; G1 provisional GO._
+_Last updated: 2026-11-19, Phase 1 essentially done; G1 GO._
 
 ## Current phase
-Phase 1 (static analysis) mostly done. **Gate G1: provisional GO** (details below). Remaining Phase 1 item: the ADV7604 register programming done by ADI's reference stack.
+Phase 1 (static analysis) essentially done. **Gate G1: GO** (details below). Ready to start Phase 3 preparation (write allowlist, read-only probing).
 
-## Gate G1 (provisional)
+## Gate G1
 - **Firmware/bitstream:** the driver uploads none. FX3 firmware and the FPGA bitstream load from onboard flash. Nothing has to be reproduced or carried. `INFERRED`, strong.
 - **Stream format:** recovered. Framing `00 FF FF C0/C1/58` with checksummed headers (spec §7), default pixel format UYVY 4:2:2 (spec §7.6, §9).
 - **Start-up sequence:** largely recovered. Transport (all bulk, EP 0x01/0x81/0x83), opcode map, chip I²C addresses, FX3 GPIO reset, FPGA register map and bring-up order, EDID write to ADV7604 0x6C plus hot-plug pulse, stream start/stop (spec §4, §5, §9).
-- **Still `GUESSED` or missing:** the ADV7604 register script (ADI stack, ~61 KB of code), the PCA9539A pin encoding, VX8897's role, the meaning of FPGA reg 0x08, audio in the `58` block, HDCP and no-signal detection.
+- **ADV7604 bring-up:** recovered in order by emulating the driver's own init (no-signal path; spec §5.5). The HDMI-map values match ADI's published recommended settings (checked against the Linux `adv7604` driver).
+- **Still `GUESSED` or missing:** the signal-present branch of the receiver's poll loop, VX8897's role, the meaning of FPGA reg 0x08, audio in the `58` block, HDCP and no-signal detection.
 - **Feasibility:** unchanged or better. Nothing found so far blocks a userspace implementation over libusb.
 
 ## Decisions needing the user (before Phase 3 sends anything beyond reads)
@@ -51,7 +52,7 @@ Phase 1 (static analysis) mostly done. **Gate G1: provisional GO** (details belo
 - The card sits behind a GenesysLogic USB 3.1 hub shared with an Ethernet adapter. Fine for now. Must retest on a direct Mac port before 1080p60 throughput tests.
 
 ## Next
-1. Finish Phase 1: extract the ADV7604 register writes in order (ADI stack), decode the PCA9539A `SetGPIO` encoding, and trace which pixel format the capture pin asks for.
+1. Close Phase 1: the audio `58` block sink, HDCP / no-signal flags. Neither blocks Phase 3.
 2. Phase 3 prep: write `docs/write-allowlist.md` (exact bulk packets with evidence) and build `ripsawctl list` (claim the interface) and `probe` (FPGA version read only).
 
 ## What the user must do
