@@ -1,9 +1,18 @@
 # STATUS
 
-_Last updated: 2026-11-19, end of Phase 0._
+_Last updated: 2026-11-19, Phase 1 in progress._
 
 ## Current phase
-Phase 0 is done. **Gate G0 = G0-B** (vendor-specific interface, nothing binds). User answers are in (below). Phase 1 (static analysis) is next.
+Phase 0 done (**G0-B**). **Phase 1 (static analysis) in progress**: transport, command opcodes and stream framing are recovered; initialisation sequence, EDID write and pixel format are not yet. Gate G1 not decided yet.
+
+## Phase 1 results so far (details in `docs/protocol-spec.md`)
+- **No vendor control requests exist in the driver.** All commands are bulk packets on EP 0x01, replies on EP 0x81, video stream on EP 0x83 (`INFERRED` from pipe selection for a one-interface configuration).
+- Command packets start with an opcode byte. I²C write and write-then-read on two buses (0x01–0x04) look like the main tool for talking to the chips.
+- **Opcodes 0x0D, 0x0E, 0x15, 0x16 are a 24-bit-address memory interface shaped like SPI flash. They are on the never-send list.**
+- No firmware or FPGA bitstream is embedded in the driver: the only high-entropy region is the code signature. So the card configures itself from onboard flash (`INFERRED`). This is the good branch for Gate G1.
+- The FPGA is a Lattice ECP3 (`INFERRED` from class name `CLFE3`).
+- Stream framing is recovered from the parser: `00 FF FF C0` + 4-byte checksummed header, video payload, `00 FF FF C1` + 5-byte checksummed trailer, optional `00 FF FF 58` + length + data block (probably audio, `GUESSED`).
+- The embedded "Razer Ripsaw" EDID (AVerMedia `AVX`, 1080p60 native) is found. The card serves **no** EDID until the host programs it (`OBSERVED` from the Mac's display side).
 
 ## User answers (2026-11-19)
 - **No x64 Windows PC.** Phase 2 traces are not possible. Every protocol fact will be at best `INFERRED` from static analysis, and Phase 3 needs extra care. Practical alternative if this stalls: any x64 Windows PC running the card and sending video to the Mac over NDI/SRT.
@@ -29,7 +38,7 @@ Phase 0 is done. **Gate G0 = G0-B** (vendor-specific interface, nothing binds). 
 - The card sits behind a GenesysLogic USB 3.1 hub shared with an Ethernet adapter. Fine for now. Must retest on a direct Mac port before 1080p60 throughput tests.
 
 ## Next
-1. Phase 1: install Ghidra + JDK (`brew install --cask ghidra`, `brew install openjdk@21`), import `re/input/Ripsawx64.sys`, catalogue every URB / control and bulk command, start `docs/protocol-spec.md`.
+1. Phase 1, continued: trace the start-up sequence (which I²C writes go to which chip, in what order), how the EDID reaches the receiver, the FPGA register map (`CLFE3::ReadRegister`/`WriteRegister` → opcodes), the FPGA version read and "FPGA workaround", input detection, pixel format, and confirm or reject the audio guess. Then decide Gate G1.
 2. No Windows capture guide for now (no x64 PC).
 
 ## What the user must do

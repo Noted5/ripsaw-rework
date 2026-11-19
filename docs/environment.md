@@ -22,5 +22,8 @@
 - Corsair VirtualHIDDeviceDriver and seven DevGuru Samsung DriverKit dexts: enabled. None of them is bound to the Ripsaw (see `docs/device-enumeration.md`).
 - No developer mode was enabled, and nothing was changed.
 
-## Not yet installed
-- Ghidra + JDK (Phase 1). Will be installed with `brew install --cask ghidra` and `brew install openjdk@21` when Phase 1 starts.
+## Installed for Phase 1 (2026-11-19)
+- `brew install openjdk@21` (21.0.13.1).
+- `brew install ghidra`: Ghidra 12.2. It is a formula now (the cask no longer exists), and it pulled in `openjdk@25` as a dependency. Headless analyser: `$(brew --prefix ghidra)/libexec/support/analyzeHeadless`.
+- Ghidra project and decompiled output: `~/Code/ripsaw-build/ghidra/` (outside the repo, because it contains decompiled Razer code). Scripts used: `ExportAll.java`, `VtableFuncs.java` in `~/Code/ripsaw-build/ghidra/scripts/`.
+- To uninstall: `brew uninstall ghidra openjdk@25 openjdk@21`.

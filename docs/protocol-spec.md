@@ -113,7 +113,46 @@ _Not started._
 _Not started._
 
 ## 7. Stream format
-_Not started. Entry points: `ParseAVerData::copyVideoDataToFrameBuffer`, `VideoParseBuffer::copyData`._
+
+Source: the KS-pin reader object (`0x252e4` setup, `0x25638` submit, `0x25794` completion) and the parser `0x25c10` with helpers `0x26438`, `0x26554`, `0x265d0`, `0x26720`, `0x267bc`, `0x26958`. All facts below are `OBSERVED` in the parser logic. Whether the card actually produces them is `INFERRED` until a capture on the Mac confirms it.
+
+### 7.1 Transfers
+- 8 bulk IN transfers are kept outstanding. Size = `wMaxPacketSize × 32` = **32 KiB**, or `× 64` = 64 KiB in the other mode the setup selects. A second, simpler reader (`0x23a70`) uses 64 KiB. Either is a reasonable starting point.
+- A transfer with status error increments a retry counter. After 11 consecutive errors the reader stops resubmitting.
+- The parser keeps state across transfers: markers, headers and lengths may be split across buffer boundaries, and the parser buffers partial headers (4 or 5 bytes) between calls.
+
+### 7.2 Markers
+A marker is the 4 bytes **`00 FF FF cc`**, where `cc` is one of:
+| `cc` | Name used here | Followed by |
+|---|---|---|
+| `0xC0` | start of video unit | 4-byte header |
+| `0xC1` | end of video unit | 5-byte trailer |
+| `0x58` ('X') | side-data block | 4-byte big-endian length L, then L bytes |
+Any other `cc` value is not a marker. The search steps through the buffer looking for `FF FF` and then checks the byte before (`00`) and after (`cc`).
+
+### 7.3 Video unit
+```
+00 FF FF C0  id  a  flags  ck1     ck1 = (id + a + flags + 0xC0) mod 256
+<video payload bytes ...>          may span many USB transfers
+00 FF FF C1  id  b  c  d  ck2      id must equal the header's id; ck2 = (id + b + c + d + 0xC1) mod 256
+```
+- A header or trailer whose checksum fails, or a trailer with a different `id`, resets the parser to "hunting" (state 0). Mismatched ids are counted.
+- `flags` bit 0 = 1: progressive. Bit 0 = 0: interlaced field; then bit 7 = 1 means field 2, otherwise field 1, and the expected unit size is half a frame.
+- The payload bytes between the end of the header and the start of the `C1` marker are copied, chunk by chunk, into the frame buffer. One unit = **one frame** (or one field). The driver counts payload bytes and compares the total against the expected frame size; a shortfall that is a multiple of 16 KiB is counted as a lost transfer.
+- `a`, `b`, `c`, `d`: meaning unknown (not used for framing). `GUESSED`: counters or a timestamp.
+- At the end of a buffer inside a unit, the parser holds back up to 4 trailing bytes that could be the start of a split `00 FF FF` marker.
+- Note on stuffing: if video data itself could contain `00 FF FF C0/C1/58`, the format would need escaping. No escape handling exists in the parser. `INFERRED`: the card avoids those byte values in the payload, for example because YUV video in limited range never contains 0x00 or 0xFF. To check on real data.
+
+### 7.4 Side-data block ('X')
+- Accepted only right after a complete video unit (state after `C1`).
+- 4-byte big-endian length L, then L bytes, which may cross transfers. They are passed to a second sink (`0x24a0c` → `0x21414` / `0x24ab0`) that has its own ring buffer.
+- `GUESSED`: this is the **audio** (HDMI PCM, interleaved with video). Not yet confirmed; the sink class has no telling strings yet.
+
+### 7.5 Unit order (state machine)
+`hunt → C0 header → payload → C1 trailer → [X length + data] → C0 …`. A `C0` seen while a unit is still open is counted and restarts the unit.
+
+### 7.6 Pixel format
+Not yet known. The expected frame size comes from the mode set on the FPGA. Strings mention YUY2 and RGB24. To be settled by the init analysis and by a capture.
 
 ## 8. Audio
 _Not started._
