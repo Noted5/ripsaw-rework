@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "allowlist.h"
+#include "batch.h"
 #include "cmd.h"
 #include "ripsaw.h"
 #include "transcript.h"
@@ -385,25 +386,113 @@ static void test_allowlist_read_pattern_accepts_any_adv7604_io_and_hdmi_register
     CHECK(rs_allowlist_check(0x01, hdmi_ff, sizeof hdmi_ff, &id) && strcmp(id, "R2") == 0);
 }
 
+static void test_allowlist_read_pattern_accepts_repeater_and_edid_maps(void)
+{
+    const uint8_t rep_77[] = {0x02, 0x32, 0x01, 0x01, 0x77};
+    const uint8_t edid_00[] = {0x02, 0x36, 0x01, 0x01, 0x00};
+    const char *id = NULL;
+    CHECK(rs_allowlist_check(0x01, rep_77, sizeof rep_77, &id) && strcmp(id, "R3") == 0);
+    CHECK(rs_allowlist_check(0x01, edid_00, sizeof edid_00, &id) && strcmp(id, "R4") == 0);
+}
+
 static void test_allowlist_read_pattern_refuses_other_shapes_and_maps(void)
 {
     const uint8_t two_bytes[] = {0x02, 0x20, 0x01, 0x02, 0x6A};    /* rlen 2 */
     const uint8_t wlen2[] = {0x02, 0x20, 0x02, 0x01, 0x6A, 0x00}; /* wlen 2 */
-    const uint8_t edid_map[] = {0x02, 0x36, 0x01, 0x01, 0x00};     /* 0x6C not in pattern */
+    const uint8_t unknown_map[] = {0x02, 0x37, 0x01, 0x01, 0x00};  /* 0x6E: no such map */
     const uint8_t bus1[] = {0x04, 0x20, 0x01, 0x01, 0x6A};         /* opcode 0x04 */
     const uint8_t io_write[] = {0x01, 0x20, 0x01, 0x6A, 0x00};     /* a write, not a read */
     const char *id = NULL;
     CHECK(!rs_allowlist_check(0x01, two_bytes, sizeof two_bytes, &id));
     CHECK(!rs_allowlist_check(0x01, wlen2, sizeof wlen2, &id));
-    CHECK(!rs_allowlist_check(0x01, edid_map, sizeof edid_map, &id));
+    CHECK(!rs_allowlist_check(0x01, unknown_map, sizeof unknown_map, &id));
     CHECK(!rs_allowlist_check(0x01, bus1, sizeof bus1, &id));
     CHECK(!rs_allowlist_check(0x01, io_write, sizeof io_write, &id));
 }
 
+/* Synthetic EDID (not the Razer one): base block + CEA extension with an
+ * HDMI vendor block at extension offset 4, physical address 1.0.0.0. */
+static void make_test_edid(uint8_t e[256])
+{
+    memset(e, 0, 256);
+    const uint8_t hdr[8] = {0x00, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x00};
+    memcpy(e, hdr, 8);
+    e[126] = 1; /* one extension */
+    uint8_t *x = e + 128;
+    x[0] = 0x02; x[1] = 0x03;
+    x[4] = 0x65;               /* tag 3 (vendor), length 5 */
+    x[5] = 0x03; x[6] = 0x0c; x[7] = 0x00; /* OUI 00-0C-03, little endian */
+    x[8] = 0x10; x[9] = 0x00;  /* physical address 1.0.0.0 */
+    x[2] = 10;                 /* DTDs start after the data block */
+    for (int blk = 0; blk < 2; blk++) {
+        unsigned sum = 0;
+        for (int i = 0; i < 127; i++) sum += e[blk * 128 + i];
+        e[blk * 128 + 127] = (uint8_t)(256u - (sum & 0xffu));
+    }
+}
+
+static void test_edid_spa_location_finds_hdmi_vendor_block(void)
+{
+    uint8_t e[256];
+    make_test_edid(e);
+    CHECK(rs_edid_spa_location(e) == 128 + 8);
+}
+
+static void test_edid_spa_location_rejects_edid_without_vendor_block(void)
+{
+    uint8_t e[256];
+    make_test_edid(e);
+    e[128 + 5] = 0x00; /* break the OUI */
+    CHECK(rs_edid_spa_location(e) == -1);
+}
+
+static void test_edid_batch_layout(void)
+{
+    uint8_t e[256];
+    make_test_edid(e);
+    static rs_batch b;
+    CHECK(rs_build_edid_batch(e, 0x72, &b) == 0);
+    /* SPA location, 256 EDID bytes, enable, poll, HPD high, sleep, HPD low */
+    CHECK(b.n == 1 + 256 + 1 + 1 + 1 + 1 + 1);
+    const uint8_t spa[] = {0x01, 0x32, 0x01, 0x76, 0x88};
+    CHECK(b.step[0].kind == RS_STEP_WRITE && b.step[0].len == 5 && memcmp(b.step[0].pkt, spa, 5) == 0);
+    const uint8_t e1[] = {0x01, 0x36, 0x01, 0x01, 0xff};
+    CHECK(b.step[2].kind == RS_STEP_WRITE && memcmp(b.step[2].pkt, e1, 5) == 0);
+    const uint8_t last[] = {0x01, 0x36, 0x01, 0xff, e[255]};
+    CHECK(memcmp(b.step[256].pkt, last, 5) == 0);
+    const uint8_t en[] = {0x01, 0x32, 0x01, 0x77, 0x01};
+    CHECK(memcmp(b.step[257].pkt, en, 5) == 0);
+    CHECK(b.step[258].kind == RS_STEP_POLL && b.step[258].addr8 == 0x64 && b.step[258].reg == 0x7d &&
+          b.step[258].mask == 0x01 && b.step[258].ms == 1000);
+    const uint8_t hpd_hi[] = {0x01, 0x74, 0x01, 0x02, 0x76};
+    const uint8_t hpd_lo[] = {0x01, 0x74, 0x01, 0x02, 0x72};
+    CHECK(memcmp(b.step[259].pkt, hpd_hi, 5) == 0);
+    CHECK(b.step[260].kind == RS_STEP_SLEEP && b.step[260].ms == 100);
+    CHECK(memcmp(b.step[261].pkt, hpd_lo, 5) == 0);
+}
+
+static void test_edid_batch_refuses_bad_inputs(void)
+{
+    uint8_t e[256];
+    make_test_edid(e);
+    static rs_batch b;
+    CHECK(rs_build_edid_batch(e, 0x76, &b) == -1); /* hot-plug pin already high */
+    e[127] ^= 1;                                     /* bad checksum */
+    CHECK(rs_build_edid_batch(e, 0x72, &b) == -1);
+    make_test_edid(e);
+    e[0] = 0x01;                                     /* bad header */
+    CHECK(rs_build_edid_batch(e, 0x72, &b) == -1);
+}
+
 int main(void)
 {
+    test_edid_spa_location_finds_hdmi_vendor_block();
+    test_edid_spa_location_rejects_edid_without_vendor_block();
+    test_edid_batch_layout();
+    test_edid_batch_refuses_bad_inputs();
     test_allowlist_read_pattern_accepts_any_adv7604_io_and_hdmi_register();
     test_allowlist_read_pattern_refuses_other_shapes_and_maps();
+    test_allowlist_read_pattern_accepts_repeater_and_edid_maps();
     test_allowlist_accepts_w3_w5_reset_pulse_bytes();
     test_reset_pulse_happy_path();
     test_reset_pulse_refuses_unexpected_output_state();

@@ -4,6 +4,8 @@
  *   ripsawctl release   release the ADV7604 reset (W1/W2, guarded), then read its id register
  *   ripsawctl rxreset   pulse the ADV7604 reset (W3-W5, guarded), wait 50 ms, read its id register
  *   ripsawctl rxstatus  read-only ADV7604 status (power, TMDS, cable, HDMI mode, size)
+ *   ripsawctl i2cdump ADDR FROM COUNT   COUNT one-byte reads from FROM (hex); each must be on the allowlist
+ *   ripsawctl edid --dry-run FILE   print batch E (EDID load) for review; sends reads only
  *   ripsawctl i2cget ADDR REG   one-byte I2C read (hex); refused unless on the allowlist
  * Every run writes a transcript to captures/transcripts/ (or --transcript FILE). */
 #include <libusb.h>
@@ -12,8 +14,16 @@
 #include <string.h>
 #include <time.h>
 
+#include <CommonCrypto/CommonDigest.h>
+
+#include "batch.h"
 #include "ripsaw.h"
 #include "usb.h"
+
+/* SHA-256 of the 256-byte "Razer Ripsaw" EDID embedded in the Windows driver
+ * (spec §3). The bytes are not in this repository; the file is loaded at run
+ * time from re/extracted/ and must match this hash. */
+#define RS_RIPSAW_EDID_SHA256 "e01e7501a633651b6a0fbc865ca1a128c55685ccc2572c38aa498b14502fab6b"
 
 static const char *speed_name(int s)
 {
@@ -28,30 +38,58 @@ static const char *speed_name(int s)
 
 static int usage(void)
 {
-    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG\n");
+    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|edid --dry-run FILE\n");
     return 2;
 }
 
 int main(int argc, char **argv)
 {
-    const char *tpath = NULL, *cmd = NULL, *args[2] = {NULL, NULL};
+    const char *tpath = NULL, *cmd = NULL, *args[3] = {NULL, NULL, NULL};
     int nargs = 0;
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--transcript") == 0 && i + 1 < argc) tpath = argv[++i];
         else if (!cmd) cmd = argv[i];
-        else if (nargs < 2) args[nargs++] = argv[i];
+        else if (nargs < 3) args[nargs++] = argv[i];
         else return usage();
     }
     if (!cmd) return usage();
     int is_get = strcmp(cmd, "i2cget") == 0;
+    int is_dump = strcmp(cmd, "i2cdump") == 0;
+    int is_edid = strcmp(cmd, "edid") == 0;
     int is_release = strcmp(cmd, "release") == 0;
     int is_rxreset = strcmp(cmd, "rxreset") == 0;
     int is_rxstatus = strcmp(cmd, "rxstatus") == 0;
     if (strcmp(cmd, "list") != 0 && strcmp(cmd, "probe") != 0 && !is_get && !is_release && !is_rxreset &&
-        !is_rxstatus)
+        !is_rxstatus && !is_dump && !is_edid)
         return usage();
-    unsigned long gaddr = 0, greg = 0;
-    if (is_get) {
+    unsigned long gaddr = 0, greg = 0, gcount = 1;
+    static uint8_t edid[256];
+    if (is_edid) {
+        /* Only the dry run exists until the user approves batch E. */
+        if (nargs != 2 || strcmp(args[0], "--dry-run") != 0) return usage();
+        FILE *ef = fopen(args[1], "rb");
+        if (!ef) { perror(args[1]); return 1; }
+        size_t got = fread(edid, 1, sizeof edid, ef);
+        int extra = fgetc(ef);
+        fclose(ef);
+        unsigned char md[CC_SHA256_DIGEST_LENGTH];
+        CC_SHA256(edid, (CC_LONG)got, md);
+        char hex[2 * CC_SHA256_DIGEST_LENGTH + 1];
+        for (int k = 0; k < CC_SHA256_DIGEST_LENGTH; k++) snprintf(hex + 2 * k, 3, "%02x", md[k]);
+        if (got != 256 || extra != EOF || strcmp(hex, RS_RIPSAW_EDID_SHA256) != 0) {
+            fprintf(stderr, "EDID file must be the 256-byte Ripsaw EDID (sha256 %s); got %zu bytes, sha256 %s\n",
+                    RS_RIPSAW_EDID_SHA256, got, hex);
+            return 1;
+        }
+    } else if (is_dump) {
+        char *e1 = NULL, *e2 = NULL, *e3 = NULL;
+        if (nargs != 3) return usage();
+        gaddr = strtoul(args[0], &e1, 16);
+        greg = strtoul(args[1], &e2, 16);
+        gcount = strtoul(args[2], &e3, 16);
+        if (*e1 || *e2 || *e3 || gaddr > 0xff || greg > 0xff || gcount == 0 || greg + gcount > 0x100)
+            return usage();
+    } else if (is_get) {
         char *e1 = NULL, *e2 = NULL;
         if (nargs != 2) return usage();
         gaddr = strtoul(args[0], &e1, 16);
@@ -153,6 +191,49 @@ int main(int argc, char **argv)
             for (int k = 0; k < 12; k++) printf(" %02X", rx.io_map_addr[k]);
             printf("\n");
         }
+    }
+    if (is_edid) {
+        uint8_t cfg = 0, out = 0, r77 = 0, r76 = 0, r7d = 0;
+        int r = rs_i2c_read8(t, 0xE8, 0x06, &cfg);
+        if (r == RS_OK) r = rs_i2c_read8(t, 0xE8, 0x02, &out);
+        if (r == RS_OK) r = rs_i2c_read8(t, 0x64, 0x77, &r77);
+        if (r == RS_OK) r = rs_i2c_read8(t, 0x64, 0x76, &r76);
+        if (r == RS_OK) r = rs_i2c_read8(t, 0x64, 0x7D, &r7d);
+        if (r != RS_OK) { printf("guard reads failed: %s\n", rs_status_name(r)); rc = 1; }
+        else {
+            printf("guard state: PCA cfg0=0x%02X out0=0x%02X  repeater 0x77=0x%02X 0x76=0x%02X 0x7D=0x%02X\n",
+                   cfg, out, r77, r76, r7d);
+            static rs_batch b;
+            if (cfg != 0x00 || r77 != 0x00 || rs_build_edid_batch(edid, out, &b) != 0) {
+                printf("guard failed: expected cfg0=0x00, repeater 0x77=0x00, hot-plug pin low\n");
+                rc = 1;
+            } else {
+                printf("DRY RUN, nothing sent. Batch E, %zu steps:\n", b.n);
+                for (size_t k = 0; k < b.n; k++) {
+                    const rs_step *sp = &b.step[k];
+                    if (sp->kind == RS_STEP_WRITE) {
+                        int is_edid_byte = sp->pkt[1] == 0x36;
+                        if (is_edid_byte && sp->pkt[3] > 2 && sp->pkt[3] < 0xfe) continue;
+                        printf("  %3zu WRITE ", k);
+                        for (int q = 0; q < sp->len; q++) printf("%02x ", sp->pkt[q]);
+                        printf("  %s\n", sp->note);
+                        if (is_edid_byte && sp->pkt[3] == 2) printf("      ... 250 more EDID RAM writes, 01 36 01 <offset> <EDID byte> ...\n");
+                    } else if (sp->kind == RS_STEP_SLEEP) printf("  %3zu SLEEP %u ms  %s\n", k, sp->ms, sp->note);
+                    else printf("  %3zu POLL  i2c 0x%02X reg 0x%02X until bits 0x%02X set, max %u ms  %s\n", k,
+                                sp->addr8, sp->reg, sp->mask, sp->ms, sp->note);
+                }
+            }
+        }
+    }
+    if (is_dump) {
+        for (unsigned long k = 0; k < gcount; k++) {
+            uint8_t v = 0;
+            int r = rs_i2c_read8(t, (uint8_t)gaddr, (uint8_t)(greg + k), &v);
+            if ((k % 16) == 0) printf("%s%02lx:", k ? "\n" : "", greg + k);
+            if (r == RS_OK) printf(" %02x", v);
+            else { printf(" --\n%s at reg 0x%02lx, stopping\n", rs_status_name(r), greg + k); rc = 1; break; }
+        }
+        printf("\n");
     }
     if (is_get) {
         uint8_t v = 0;

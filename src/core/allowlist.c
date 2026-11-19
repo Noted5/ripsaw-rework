@@ -45,10 +45,12 @@ bool rs_allowlist_check(uint8_t ep, const uint8_t *pkt, size_t len, const char *
         }
     }
     /* Read patterns (decision 004): single-byte register reads, opcode 0x02,
-     * of the ADV7604 IO map (0x40 -> wire 0x20) and HDMI map (0x68 -> 0x34). */
+     * of the ADV7604 IO (0x40), HDMI (0x68), repeater (0x64) and EDID (0x6C) maps. */
     static const struct { const char *id; uint8_t addr7; } READ_PATTERN[] = {
         {"R1", 0x20},
         {"R2", 0x34},
+        {"R3", 0x32}, /* repeater/KSV map 0x64 (IO 0xF9 = 0x64 on the card) */
+        {"R4", 0x36}, /* EDID map 0x6C (IO 0xFA = 0x6C on the card) */
     };
     if (ep == 0x01 && len == 5 && pkt[0] == 0x02 && pkt[2] == 0x01 && pkt[3] == 0x01) {
         for (size_t i = 0; i < sizeof READ_PATTERN / sizeof READ_PATTERN[0]; i++) {

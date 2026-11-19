@@ -22,7 +22,8 @@ add_library(ripsaw_core STATIC
   src/core/cmd.c
   src/core/transcript.c
   src/core/transport_replay.c
-  src/core/ripsaw.c)
+  src/core/ripsaw.c
+  src/core/batch.c)
 target_include_directories(ripsaw_core PUBLIC src/core)
 target_compile_options(ripsaw_core PRIVATE ${RS_WARN} ${RS_SAN})
 
