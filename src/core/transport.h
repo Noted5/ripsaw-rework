@@ -15,6 +15,9 @@ enum rs_status {
     RS_ERR_STATE = -7,     /* device state differs from what a guarded step requires */
 };
 
+/* Receives stream data; status is an rs_status for that transfer. */
+typedef void (*rs_stream_sink)(void *ctx, const uint8_t *data, size_t len, int status);
+
 typedef struct rs_transport rs_transport;
 struct rs_transport {
     /* Bulk OUT. *transferred may be NULL. */
@@ -24,6 +27,10 @@ struct rs_transport {
     int (*bulk_in)(rs_transport *t, uint8_t ep, uint8_t *buf, size_t cap,
                    size_t *transferred, unsigned timeout_ms);
     void (*close)(rs_transport *t);
+    /* Optional: `count` bulk IN transfers of `size` bytes on ep, overlapped,
+     * delivered to sink in order. NULL means callers fall back to bulk_in. */
+    int (*stream_in)(rs_transport *t, uint8_t ep, unsigned count, size_t size, unsigned timeout_ms,
+                     rs_stream_sink sink, void *ctx);
 };
 
 const char *rs_status_name(int status);

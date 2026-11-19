@@ -3,7 +3,7 @@
 _Last updated: 2026-11-19, Phase 3 started (read-only probing done)._
 
 ## Current phase
-**Phase 3 in progress. Milestone reached: the EDID is programmed and macOS now names the display "Razer Ripsaw"** (batch E, `docs/batches/E-edid.md`). **Batch P sent: the receiver is powered up and locked to the Mac's 1080p60 HDMI signal (1920 × 1080, HDMI mode, InfoFrames present).** **Batch F sent: the card streams. The recovered framing is confirmed on hardware (checksummed C0/C1 headers, UYVY payload, audio-sized 58 blocks). The picture is colour bars, not the Mac's desktop yet.**
+**Phase 3 in progress. Milestone reached: the EDID is programmed and macOS now names the display "Razer Ripsaw"** (batch E, `docs/batches/E-edid.md`). **Batch P sent: the receiver is powered up and locked to the Mac's 1080p60 HDMI signal (1920 × 1080, HDMI mode, InfoFrames present).** **Batch F sent: the card streams and the framing is confirmed on hardware. The picture is colour bars. Diagnosis: the INF shows the Ripsaw runs a board configuration (BoardIndex 1, scaler enabled) that our bring-up did not follow: the VX8897 output enable and PCA9539A port 1 pin 7 are missing. A second stream attempt gave no data (stream wedged after the first stall); a replug is needed for a clean test.**
 
 ## Phase 3 results (on the real card, 2026-11-19)
 - Interface 0 claims from userspace libusb without root or any driver. **No DriverKit or system extension is needed.**
@@ -11,6 +11,7 @@ _Last updated: 2026-11-19, Phase 3 started (read-only probing done)._
 - FPGA version = **0x64**.
 - PCA9539A GPIO expander answers with real register values. Port 0 pin 6 is the ADV7604 reset (active low): after the driver's reset pulse the **ADV7604 answers (IO 0xFB = 0x68)**. Pins 0/1 are a mode selection, not a reset (W1/W2 taught us that).
 - The allowlist is enforced in code: an unlisted packet was refused before reaching USB (tested on the real device).
+- **Stream parser (C, 21 tests) and overlapped USB reader done** (`ripsaw-parse` agrees with the Python scan).
 - **Stream: confirmed** (batch F): EP 0x83 delivers correctly framed UYVY 1920-wide video. Content = colour bars (FPGA test pattern or no-input fallback, open). The stream stalled after 56 transfers with the slow probe reader.
 - **HDMI pass-through is dark** (reported by the user): not set up yet.
 - **Receiver: powered up and TMDS-locked** at 1920 × 1080 HDMI, 1 s after batch P (`docs/batches/P-power-up.md`).
@@ -65,12 +66,11 @@ _Last updated: 2026-11-19, Phase 3 started (read-only probing done)._
 - The card sits behind a GenesysLogic USB 3.1 hub shared with an Ethernet adapter. Fine for now. Must retest on a direct Mac port before 1080p60 throughput tests.
 
 ## Next
-1. Stream parser in C (TDD, spec §7), fed by the real capture as a fixture; then an asynchronous reader (8+ overlapping transfers) so whole frames arrive and the stall can be judged.
-2. Diagnose the colour bars, starting with no writes: compare the driver's stream-start path once more (what decides between pattern and live video, reg 0x08 values, VX8897 presence), then propose a small reviewed batch to test the leading hypothesis.
-3. Look at the HDMI pass-through path (VX8897) after live video works.
-4. Move the card to a direct Mac port before throughput testing.
+1. Emulate the driver's init with the INF registry values (BoardIndex 1, ENABLE_SCALER 1, SCALER_OP_MODE 2) to recover the exact PCA9539A port-1 and VX8897 sequence, then propose it as batch V (dry run, for review).
+2. After a replug: run the whole approved bring-up from power-on (W1/W2, W3–W5, E, P), then batch V, then batch F with the overlapped reader, and parse whole frames.
+3. HDMI pass-through: re-check after batch V.
 
 ## What the user must do
-- Nothing right now. Optional: tell me if the Ripsaw's LED changed during the stream test.
+- Unplug and replug the card when convenient (into a direct Mac port if you have a USB-C-to-A adapter rather than the hub), so the next test starts from a clean power-on state.
 - Decide on decision 003 (one read-only flash read, or not). No rush: it only matters at Phase 3 init.
 - Later (Phase 3): move the card to a direct USB-C/USB 3 port on the Mac, without the hub. Keep the Mac's HDMI output connected.

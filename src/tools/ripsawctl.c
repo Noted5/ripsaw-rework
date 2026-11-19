@@ -10,7 +10,7 @@
  *   ripsawctl rxpower --dry-run     read every register batch P touches and print the planned writes
  *   ripsawctl rxpower --send        send batch P (approved 2026-11-19) if the card matches the dry run
  *   ripsawctl stream --dry-run      print batch F (FPGA format, stream start, 128 x 64 KiB reads, stop); reads only
- *   ripsawctl stream --send FILE    send batch F (approved 2026-11-19); stream bytes go to FILE
+ *   ripsawctl stream --send FILE [N] send batch F (approved 2026-11-19) with N x 64 KiB reads (default 128, max 1024); stream bytes go to FILE
  *   ripsawctl i2cget ADDR REG   one-byte I2C read (hex); refused unless on the allowlist
  * Every run writes a transcript to captures/transcripts/ (or --transcript FILE). */
 #include <libusb.h>
@@ -67,7 +67,7 @@ static const char *speed_name(int s)
 
 static int usage(void)
 {
-    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE\n");
+    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]\n");
     return 2;
 }
 
@@ -96,8 +96,16 @@ int main(int argc, char **argv)
     unsigned long gaddr = 0, greg = 0, gcount = 1;
     static uint8_t edid[256];
     if (is_stream) {
-        if (!((nargs == 1 && strcmp(args[0], "--dry-run") == 0) || (nargs == 2 && strcmp(args[0], "--send") == 0)))
+        if (!((nargs == 1 && strcmp(args[0], "--dry-run") == 0) ||
+              ((nargs == 2 || nargs == 3) && strcmp(args[0], "--send") == 0)))
             return usage();
+        if (nargs == 3) {
+            char *e = NULL;
+            gcount = strtoul(args[2], &e, 10);
+            if (*e || gcount == 0 || gcount > 1024) return usage();
+        } else {
+            gcount = 128;
+        }
     } else if (is_rxpower) {
         if (nargs != 1 || (strcmp(args[0], "--dry-run") != 0 && strcmp(args[0], "--send") != 0)) return usage();
     } else if (is_edid) {
@@ -242,12 +250,14 @@ int main(int argc, char **argv)
             printf("guard state: FPGA version 0x%02X, SYS_CTL 0x%02X, CLR_FMT 0x%02X; receiver %s, %u x %u, power IO 0x0C=0x%02X\n",
                    ver, r05, r06, locked ? "TMDS locked" : "NOT locked", w, h, rx.io_0c);
             static rs_batch b;
-            if (ver != 0x64 || r05 != 0x00 || r06 != 0x00 || !locked || w != 1920 || h != 1080 ||
-                rs_build_fpga_stream_batch(r05, 128, 65536, &b) != 0) {
-                printf("guard failed: expected FPGA 64/00/00 and the receiver locked at 1920 x 1080\n");
+            /* r05 0x02 = work mode left set by a previous batch F run (stop only resets reg 0x08);
+             * the planned packet is then the same approved F-WORK bytes. */
+            if (ver != 0x64 || (r05 != 0x00 && r05 != 0x02) || r06 != 0x00 || !locked || w != 1920 || h != 1080 ||
+                rs_build_fpga_stream_batch(r05, (unsigned)gcount, 65536, &b) != 0) {
+                printf("guard failed: expected FPGA 64/(00 or 02)/00 and the receiver locked at 1920 x 1080\n");
                 rc = 1;
             } else {
-                int send = nargs == 2;
+                int send = nargs >= 2;
                 printf("%s Batch F, %zu steps:\n", send ? "SENDING." : "DRY RUN, nothing sent.", b.n);
                 for (size_t k = 0; k < b.n; k++) {
                     const rs_step *sp = &b.step[k];

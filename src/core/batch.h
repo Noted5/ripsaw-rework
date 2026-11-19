@@ -61,8 +61,6 @@ int rs_plan_rmw(const rs_rmw *ops, size_t n, const rs_regval *initial, size_t ni
  * Returns 0, or -1 on invalid input. */
 int rs_build_fpga_stream_batch(uint8_t reg05, unsigned transfers, size_t size, rs_batch *b);
 
-/* Receives stream data during an RS_STEP_STREAM step. */
-typedef void (*rs_stream_sink)(void *ctx, const uint8_t *data, size_t len, int status);
 
 /* As rs_run_batch, with a sink for RS_STEP_STREAM data (may be NULL). A
  * stream transfer that times out or fails is passed to the sink with its

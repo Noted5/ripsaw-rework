@@ -195,6 +195,7 @@ int rs_build_fpga_stream_batch(uint8_t reg05, unsigned transfers, size_t size, r
 
 static int run_stream(rs_transport *t, const rs_step *s, rs_stream_sink sink, void *ctx)
 {
+    if (t->stream_in) return t->stream_in(t, 0x83, s->count, s->size, s->ms, sink, ctx);
     uint8_t *buf = malloc(s->size);
     if (buf == NULL) return RS_ERR_IO;
     int result = RS_OK;

@@ -22,6 +22,8 @@ The second `SetWorkMode` at stream start would write the same value again (0x02)
 ## Guard (checked before step 0; on failure nothing is sent)
 FPGA reg 0x00 = 0x64, reg 0x05 = 0x00, reg 0x06 = 0x00; receiver TMDS-locked (IO 0x6A & 0xE0 = 0xE0) at 1920 × 1080, powered (IO 0x0C = 0x42).
 
+Guard amendment (2026-11-19, after the first run): SYS_CTL may also read 0x02, the value batch F itself leaves behind (the driver's stop only resets reg 0x08). The planned packet is then byte-identical to the approved F-WORK (`01 10 01 05 02`). No new packet. Repeat runs may use more stream reads (up to 1024 × 64 KiB). Reads only; the writes are unchanged.
+
 ## Deliberately not in this batch
 - The FPGA's PWM/LED writes from `HardwareInit` (0x87, 0x89, 0x80–0x86): they look like LED control, not the video path. Added later if the stream does not start.
 - The VX8897 (I²C 0x30): only created when the unread DevConfig bit 1 is set (decision 003). Its register tables are frame-rate conversions; probably the pass-through output or a low-bandwidth mode (`INFERRED`). First suspect if no data arrives.

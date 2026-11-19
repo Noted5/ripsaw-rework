@@ -90,6 +90,101 @@ static int usb_in(rs_transport *t, uint8_t ep, uint8_t *buf, size_t cap, size_t 
     return e.status;
 }
 
+/* ---- overlapped stream reader ---- */
+#define RS_INFLIGHT 16
+#define RS_MAX_CONSEC_TIMEOUTS 16
+
+typedef struct {
+    rs_usb *u;
+    rs_stream_sink sink;
+    void *ctx;
+    unsigned count, submitted, completed, inflight, consec_timeouts;
+    int stopping, fatal;
+    size_t bytes, ok, timeouts, errors;
+} rs_stream_run;
+
+static void LIBUSB_CALL stream_cb(struct libusb_transfer *x)
+{
+    rs_stream_run *run = x->user_data;
+    run->inflight--;
+    run->completed++;
+    int st;
+    switch (x->status) {
+    case LIBUSB_TRANSFER_COMPLETED: st = RS_OK; break;
+    case LIBUSB_TRANSFER_TIMED_OUT: st = RS_ERR_TIMEOUT; break;
+    case LIBUSB_TRANSFER_NO_DEVICE: st = RS_ERR_NO_DEVICE; break;
+    case LIBUSB_TRANSFER_CANCELLED: st = RS_ERR_IO; break;
+    default: st = RS_ERR_IO; break;
+    }
+    if (x->status != LIBUSB_TRANSFER_CANCELLED && run->sink)
+        run->sink(run->ctx, x->buffer, (size_t)(x->actual_length > 0 ? x->actual_length : 0), st);
+    run->bytes += (size_t)(x->actual_length > 0 ? x->actual_length : 0);
+    if (st == RS_OK) { run->ok++; run->consec_timeouts = 0; }
+    else if (st == RS_ERR_TIMEOUT) { run->timeouts++; run->consec_timeouts++; }
+    else if (x->status != LIBUSB_TRANSFER_CANCELLED) run->errors++;
+    if (st != RS_OK && x->status != LIBUSB_TRANSFER_CANCELLED) {
+        char note[96];
+        snprintf(note, sizeof note, "transfer %u status %d actual %d", run->completed, (int)x->status, x->actual_length);
+        log_note(run->u->log, "stream:", note);
+    }
+    if (st == RS_ERR_NO_DEVICE) { run->fatal = RS_ERR_NO_DEVICE; run->stopping = 1; }
+    if (run->consec_timeouts >= RS_MAX_CONSEC_TIMEOUTS) run->stopping = 1;
+    if (!run->stopping && run->submitted < run->count) {
+        if (libusb_submit_transfer(x) == 0) { run->submitted++; run->inflight++; }
+        else run->stopping = 1;
+    }
+}
+
+static int usb_stream_in(rs_transport *t, uint8_t ep, unsigned count, size_t size, unsigned timeout_ms,
+                         rs_stream_sink sink, void *ctx)
+{
+    rs_usb *u = (rs_usb *)t;
+    if ((ep & 0x80) == 0 || size == 0 || size > (size_t)INT32_MAX || count == 0) return RS_ERR_ARG;
+    rs_stream_run run;
+    memset(&run, 0, sizeof run);
+    run.u = u;
+    run.sink = sink;
+    run.ctx = ctx;
+    run.count = count;
+    struct libusb_transfer *xf[RS_INFLIGHT] = {0};
+    unsigned char *bufs[RS_INFLIGHT] = {0};
+    int result = RS_OK;
+    char note[160];
+    snprintf(note, sizeof note, "start: ep 0x%02x, %u transfers of %zu bytes, %d in flight", ep, count, size, RS_INFLIGHT);
+    log_note(u->log, "stream", note);
+    for (int i = 0; i < RS_INFLIGHT; i++) {
+        xf[i] = libusb_alloc_transfer(0);
+        bufs[i] = malloc(size);
+        if (!xf[i] || !bufs[i]) { result = RS_ERR_IO; goto out; }
+        libusb_fill_bulk_transfer(xf[i], u->h, ep, bufs[i], (int)size, stream_cb, &run, timeout_ms);
+    }
+    for (int i = 0; i < RS_INFLIGHT && run.submitted < count; i++) {
+        int r = libusb_submit_transfer(xf[i]);
+        if (r) { log_note(u->log, "stream submit:", libusb_error_name(r)); result = map_err(r); break; }
+        run.submitted++;
+        run.inflight++;
+    }
+    while (run.inflight > 0) {
+        struct timeval tv = {0, 100000};
+        int r = libusb_handle_events_timeout_completed(u->ctx, &tv, NULL);
+        if (r && r != LIBUSB_ERROR_INTERRUPTED) {
+            log_note(u->log, "stream events:", libusb_error_name(r));
+            run.stopping = 1;
+            for (int i = 0; i < RS_INFLIGHT; i++) libusb_cancel_transfer(xf[i]);
+        }
+    }
+out:
+    for (int i = 0; i < RS_INFLIGHT; i++) {
+        if (xf[i]) libusb_free_transfer(xf[i]);
+        free(bufs[i]);
+    }
+    snprintf(note, sizeof note, "end: %u completed, %zu ok, %zu timeouts, %zu errors, %zu bytes", run.completed, run.ok,
+             run.timeouts, run.errors, run.bytes);
+    log_note(u->log, "stream", note);
+    if (run.fatal) return run.fatal;
+    return result;
+}
+
 static void usb_close(rs_transport *t)
 {
     rs_usb *u = (rs_usb *)t;
@@ -114,6 +209,7 @@ rs_transport *rs_usb_open(FILE *transcript, rs_usb_info *info, int *status, cons
     u->base.bulk_out = usb_out;
     u->base.bulk_in = usb_in;
     u->base.close = usb_close;
+    u->base.stream_in = usb_stream_in;
     int r = libusb_init_context(&u->ctx, NULL, 0);
     if (r) { *detail = libusb_error_name(r); free(u); return NULL; }
 
