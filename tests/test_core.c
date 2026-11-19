@@ -316,8 +316,70 @@ static void test_release_receiver_reset_reports_failed_readback(void)
     t->close(t);
 }
 
+static void test_allowlist_accepts_w3_w5_reset_pulse_bytes(void)
+{
+    const uint8_t hi[] = {0x01, 0x74, 0x01, 0x02, 0x72};
+    const char *id = NULL;
+    CHECK(rs_allowlist_check(0x01, hi, sizeof hi, &id) && strcmp(id, "W3/W5") == 0);
+}
+
+static const char *PULSE_OK =
+    "OUT ep=0x01 len=5 data=0274010106 status=OK transferred=5\n"
+    "IN ep=0x81 cap=1024 status=OK transferred=1 data=00\n"
+    "OUT ep=0x01 len=5 data=0274010102 status=OK transferred=5\n"
+    "IN ep=0x81 cap=1024 status=OK transferred=1 data=32\n"
+    "OUT ep=0x01 len=5 data=0174010272 status=OK transferred=5\n"
+    "OUT ep=0x01 len=5 data=0174010232 status=OK transferred=5\n"
+    "OUT ep=0x01 len=5 data=0174010272 status=OK transferred=5\n"
+    "OUT ep=0x01 len=5 data=0274010102 status=OK transferred=5\n"
+    "IN ep=0x81 cap=1024 status=OK transferred=1 data=72\n";
+
+static void test_reset_pulse_happy_path(void)
+{
+    rs_transport *t = rs_replay_open_mem(PULSE_OK);
+    CHECK(t != NULL);
+    if (!t) return;
+    CHECK(rs_pulse_receiver_reset(t) == RS_OK);
+    t->close(t);
+}
+
+static void test_reset_pulse_refuses_unexpected_output_state(void)
+{
+    rs_transport *t = rs_replay_open_mem(
+        "OUT ep=0x01 len=5 data=0274010106 status=OK transferred=5\n"
+        "IN ep=0x81 cap=1024 status=OK transferred=1 data=00\n"
+        "OUT ep=0x01 len=5 data=0274010102 status=OK transferred=5\n"
+        "IN ep=0x81 cap=1024 status=OK transferred=1 data=31\n");
+    CHECK(t != NULL);
+    if (!t) return;
+    CHECK(rs_pulse_receiver_reset(t) == RS_ERR_STATE);
+    t->close(t);
+}
+
+static void test_reset_pulse_reports_failed_readback(void)
+{
+    rs_transport *t = rs_replay_open_mem(
+        "OUT ep=0x01 len=5 data=0274010106 status=OK transferred=5\n"
+        "IN ep=0x81 cap=1024 status=OK transferred=1 data=00\n"
+        "OUT ep=0x01 len=5 data=0274010102 status=OK transferred=5\n"
+        "IN ep=0x81 cap=1024 status=OK transferred=1 data=32\n"
+        "OUT ep=0x01 len=5 data=0174010272 status=OK transferred=5\n"
+        "OUT ep=0x01 len=5 data=0174010232 status=OK transferred=5\n"
+        "OUT ep=0x01 len=5 data=0174010272 status=OK transferred=5\n"
+        "OUT ep=0x01 len=5 data=0274010102 status=OK transferred=5\n"
+        "IN ep=0x81 cap=1024 status=OK transferred=1 data=32\n");
+    CHECK(t != NULL);
+    if (!t) return;
+    CHECK(rs_pulse_receiver_reset(t) == RS_ERR_STATE);
+    t->close(t);
+}
+
 int main(void)
 {
+    test_allowlist_accepts_w3_w5_reset_pulse_bytes();
+    test_reset_pulse_happy_path();
+    test_reset_pulse_refuses_unexpected_output_state();
+    test_reset_pulse_reports_failed_readback();
     test_i2c_write_encodes_pca9539a_output_write();
     test_i2c_write_refuses_eeprom_and_bad_args();
     test_allowlist_accepts_w1_w2_only();

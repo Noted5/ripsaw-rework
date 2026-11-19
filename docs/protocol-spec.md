@@ -17,7 +17,8 @@ All `OBSERVED` on the card, serial 201134600209, through the GenesysLogic hub at
 - **ADV7604 IO map (0x40) does not answer**: the OUT packet is accepted, and no reply arrives within 1 s. The command channel stays healthy afterwards (no late byte). `INFERRED`: the FX3 sends no reply when the I²C target NAKs.
 - **I²C write path confirmed:** `01 74 01 02 33` then `01 74 01 02 32` changed PCA9539A output port 0 from 0x31 to 0x32 (readback and input register both 0x32). Opcode 0x01 layout `01, addr7, sublen=1, reg, value` is correct.
 - **Correction:** PCA9539A port 0 pins 0 and 1 are not the ADV7604 reset. The constructor drives them according to a device mode field (`dev+0xE8`): mode ≠ 3 → pin 0 = 0, pin 1 = 1 (a mode or input-mux selection, `INFERRED`). After setting them, the ADV7604 still does not answer.
-- **ADV7604 reset = PCA9539A port 0 pin 6**, active low: `CRXADV7604::TVAPP_MainReset` (`0x41160`, log text "Reset ADV7604") pulses it 1 → 0 → 1 with 10 ms steps (`OBSERVED` in code). On the card it reads 0 (reset asserted).
+- **ADV7604 reset = PCA9539A port 0 pin 6**, active low: `CRXADV7604::TVAPP_MainReset` (`0x41160`, log text "Reset ADV7604") pulses it 1 → 0 → 1 with 10 ms steps. On the card it read 0 after power-up (reset asserted).
+- **ADV7604 confirmed** (`OBSERVED`, transcript `2026-11-19-224224-rxreset.txt`): after the pulse (output port 0 = 0x72) and 50 ms, IO-map register 0xFB at I²C 0x40 (bus 0) reads **0x68**, the ADV7604 reset value that the Linux driver uses as its presence check. So the Ripsaw's receiver is an ADV7604 at 0x40, and the FX3 answers a NAKed I²C read with no reply at all.
 
 ## 0. Never-send list
 These code paths exist in the driver. Nothing reached from them may ever be sent to the card, whatever the analysis shows:

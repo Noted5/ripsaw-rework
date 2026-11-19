@@ -2,6 +2,7 @@
  *   ripsawctl list    find the card, print identity and speed, test that interface 0 can be claimed
  *   ripsawctl probe   read the FPGA version (P1) and the ADV7604 id register (P2), nothing else
  *   ripsawctl release   release the ADV7604 reset (W1/W2, guarded), then read its id register
+ *   ripsawctl rxreset   pulse the ADV7604 reset (W3-W5, guarded), wait 50 ms, read its id register
  *   ripsawctl i2cget ADDR REG   one-byte I2C read (hex); refused unless on the allowlist
  * Every run writes a transcript to captures/transcripts/ (or --transcript FILE). */
 #include <libusb.h>
@@ -26,7 +27,7 @@ static const char *speed_name(int s)
 
 static int usage(void)
 {
-    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|i2cget ADDR REG\n");
+    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|i2cget ADDR REG\n");
     return 2;
 }
 
@@ -43,7 +44,9 @@ int main(int argc, char **argv)
     if (!cmd) return usage();
     int is_get = strcmp(cmd, "i2cget") == 0;
     int is_release = strcmp(cmd, "release") == 0;
-    if (strcmp(cmd, "list") != 0 && strcmp(cmd, "probe") != 0 && !is_get && !is_release) return usage();
+    int is_rxreset = strcmp(cmd, "rxreset") == 0;
+    if (strcmp(cmd, "list") != 0 && strcmp(cmd, "probe") != 0 && !is_get && !is_release && !is_rxreset)
+        return usage();
     unsigned long gaddr = 0, greg = 0;
     if (is_get) {
         char *e1 = NULL, *e2 = NULL;
@@ -103,6 +106,21 @@ int main(int argc, char **argv)
         int r = rs_release_receiver_reset(t);
         printf("release ADV7604 reset (PCA9539A port 0 := 0x33, 0x32): %s\n", rs_status_name(r));
         if (r == RS_OK) {
+            uint8_t id = 0;
+            r = rs_adv7604_read_id(t, &id);
+            if (r == RS_OK)
+                printf("ADV7604 IO reg 0xFB: 0x%02X (%s)\n", id,
+                       id == 0x68 ? "matches ADV7604 reset default" : "UNEXPECTED, expected 0x68");
+            else printf("ADV7604 id read: %s\n", rs_status_name(r));
+        }
+        if (r != RS_OK) rc = 1;
+    }
+    if (is_rxreset) {
+        int r = rs_pulse_receiver_reset(t);
+        printf("ADV7604 reset pulse (PCA9539A port 0 := 0x72, 0x32, 0x72): %s\n", rs_status_name(r));
+        if (r == RS_OK) {
+            struct timespec ts = {0, 50 * 1000000L};
+            nanosleep(&ts, NULL);
             uint8_t id = 0;
             r = rs_adv7604_read_id(t, &id);
             if (r == RS_OK)

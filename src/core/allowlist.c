@@ -25,7 +25,10 @@ static const rs_allow_entry ALLOW[] = {
     /* W1, W2: PCA9539A output port 0 := 0x33, then 0x32 (ADV7604 reset release,
      * as in the driver's constructor). Approved by the user 2026-11-19. */
     {"W1", 0x01, 5, {0x01, 0x74, 0x01, 0x02, 0x33}},
-    {"W2", 0x01, 5, {0x01, 0x74, 0x01, 0x02, 0x32}},
+    {"W2", 0x01, 5, {0x01, 0x74, 0x01, 0x02, 0x32}}, /* also W4 (pin 6 := 0) */
+    /* W3, W5: PCA9539A output port 0 := 0x72 (pin 6 := 1), ADV7604 reset pulse
+     * as in TVAPP_MainReset. Approved by the user 2026-11-19. */
+    {"W3/W5", 0x01, 5, {0x01, 0x74, 0x01, 0x02, 0x72}},
 };
 
 bool rs_allowlist_check(uint8_t ep, const uint8_t *pkt, size_t len, const char **id)

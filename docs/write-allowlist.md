@@ -25,16 +25,8 @@ Opcodes 0x05, 0x06, 0x07, 0x08, 0x09 (AT88 security chip), 0x0D, 0x15 (flash wri
 |---|---|---|---|---|
 | W1 | `01 74 01 02 33` | PCA9539A output port 0 := 0x33 (pin 1 → 1) | ADV7604 constructor `0x40390`: pins 0 and 1 are driven according to a device mode field (`dev+0xE8`); for mode ≠ 3 the final state is pin 0 = 0, pin 1 = 1 | Approved by the user 2026-11-19. Sent once, guarded (read config 0x00 and output 0x31 first). Accepted. |
 | W2 | `01 74 01 02 32` | PCA9539A output port 0 := 0x32 (pin 0 → 0) | same | Sent once. Readback 0x32, input port 0 = 0x32. The ADV7604 still does not answer, so these pins are not its reset. Correction: they are a mode/mux selection, not a reset. |
-
-## Proposed, waiting for the user's approval (NOT in code)
-
-| ID | Bytes (hex) on EP 0x01 | Meaning | Evidence | Risk |
-|---|---|---|---|---|
-| W3 | `01 74 01 02 72` | PCA9539A output port 0 := 0x72 (pin 6 → 1) | `CRXADV7604::TVAPP_MainReset` (`0x41160`), whose own log text is "Reset ADV7604", pulses PCA9539A port 0 pin 6: 1, wait 10 ms, 0, wait 10 ms, 1, wait 10 ms. Called from `APP_SelectInput` during `HardwareInit` (`OBSERVED`). Pin 6 reads 0 now, so the ADV7604 reset (active low) is asserted | Volatile GPIO; this is the driver's own reset pulse |
-| W4 | `01 74 01 02 32` | pin 6 → 0 (same bytes as W2) | same | same |
-| W5 | `01 74 01 02 72` | pin 6 → 1 (release) | same | same |
-
-Guard: read config port 0 = 0x00 and output port 0 = 0x32 first, else write nothing. 10 ms between steps, read back 0x72, wait 50 ms, then read ADV7604 IO 0xFB (P2, expect 0x68).
+| W3 / W5 | `01 74 01 02 72` | PCA9539A output port 0 := 0x72 (pin 6 → 1) | `CRXADV7604::TVAPP_MainReset` (`0x41160`, log text "Reset ADV7604"): pin 6 pulse 1 → 0 → 1, 10 ms steps | Approved by the user 2026-11-19. Sent once as W3, W4 (= W2 bytes), W5 with ~12 ms steps, guarded (config 0x00, output 0x32 first). Readback 0x72. 50 ms later the ADV7604 answered IO 0xFB = **0x68**. |
+| W4 | `01 74 01 02 32` | pin 6 → 0 | same bytes as W2 | as above |
 
 ## How a read reply is collected
 The driver asks for exactly `rlen` bytes. On macOS we submit a 1024-byte buffer (one full packet) so that an unexpectedly long reply arrives as data, not as a babble/overflow error. The actual length is logged. Timeout: 1000 ms. On timeout or stall the tool stops. It does not retry, clear halt or reset.

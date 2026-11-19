@@ -24,4 +24,10 @@ int rs_adv7604_read_id(rs_transport *t, uint8_t *value);
  * 0x00 and output port 0 is 0x31; reads back 0x32 afterwards. */
 int rs_release_receiver_reset(rs_transport *t);
 
+/* ADV7604 reset pulse as in the driver's TVAPP_MainReset: PCA9539A port 0
+ * pin 6 := 1, 10 ms, := 0, 10 ms, := 1, 10 ms (allowlist W3, W4, W5).
+ * Guarded: refuses unless config port 0 is 0x00 and output port 0 is 0x32;
+ * reads back 0x72 afterwards. */
+int rs_pulse_receiver_reset(rs_transport *t);
+
 #endif

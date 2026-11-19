@@ -3,6 +3,8 @@
 
 #include "cmd.h"
 
+#include <time.h>
+
 #define RS_REPLY_CAP 1024 /* one full packet: a long reply is data, not an overflow */
 #define RS_CMD_TIMEOUT_MS 1000
 
@@ -67,4 +69,32 @@ int rs_release_receiver_reset(rs_transport *t)
     r = rs_i2c_read8(t, RS_PCA9539A_ADDR, RS_PCA_OUT0, &out);
     if (r != RS_OK) return r;
     return out == 0x32 ? RS_OK : RS_ERR_STATE;
+}
+
+static void sleep_ms(unsigned ms)
+{
+    struct timespec ts = {(time_t)(ms / 1000u), (long)(ms % 1000u) * 1000000L};
+    while (nanosleep(&ts, &ts) != 0) {
+    }
+}
+
+int rs_pulse_receiver_reset(rs_transport *t)
+{
+    if (t == NULL) return RS_ERR_ARG;
+    uint8_t cfg = 0, out = 0;
+    int r = rs_i2c_read8(t, RS_PCA9539A_ADDR, RS_PCA_CFG0, &cfg);
+    if (r != RS_OK) return r;
+    if (cfg != 0x00) return RS_ERR_STATE;
+    r = rs_i2c_read8(t, RS_PCA9539A_ADDR, RS_PCA_OUT0, &out);
+    if (r != RS_OK) return r;
+    if (out != 0x32) return RS_ERR_STATE; /* W3-W5 were computed for 0x32 */
+    static const uint8_t steps[3] = {0x72, 0x32, 0x72}; /* pin 6: 1, 0, 1 */
+    for (int i = 0; i < 3; i++) {
+        r = i2c_write8(t, RS_PCA9539A_ADDR, RS_PCA_OUT0, steps[i]);
+        if (r != RS_OK) return r;
+        sleep_ms(10);
+    }
+    r = rs_i2c_read8(t, RS_PCA9539A_ADDR, RS_PCA_OUT0, &out);
+    if (r != RS_OK) return r;
+    return out == 0x72 ? RS_OK : RS_ERR_STATE;
 }
