@@ -756,8 +756,20 @@ static void test_allowlist_accepts_batch_f_packets_only(void)
     CHECK(!rs_allowlist_check(0x01, led, 5, &id));
 }
 
+static void test_allowlist_accepts_approved_vx8897_reads_only(void)
+{
+    const uint8_t r8a[] = {0x02, 0x18, 0x01, 0x01, 0x8a};
+    const uint8_t r0d[] = {0x02, 0x18, 0x01, 0x01, 0x0d};
+    const uint8_t r00[] = {0x02, 0x18, 0x01, 0x01, 0x00};
+    const char *id = NULL;
+    CHECK(rs_allowlist_check(0x01, r8a, 5, &id) && strcmp(id, "P6") == 0);
+    CHECK(rs_allowlist_check(0x01, r0d, 5, &id) && strcmp(id, "P7") == 0);
+    CHECK(!rs_allowlist_check(0x01, r00, 5, &id));
+}
+
 int main(void)
 {
+    test_allowlist_accepts_approved_vx8897_reads_only();
     test_allowlist_accepts_batch_f_packets_only();
     test_fpga_stream_batch_layout();
     test_fpga_stream_batch_keeps_other_sys_ctl_bits_and_limits_reads();

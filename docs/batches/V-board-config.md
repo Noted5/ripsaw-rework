@@ -22,7 +22,7 @@ Source: `0x14608` → `0x154f0`. With `SCALER_OP_MODE` = 2 and no scaling reques
 2. `CVX8897::SetAllOutputMode(1)` (`0x2ff98`): read VX8897 reg 0x8A, write it back with bit 1 set; read reg 0x0D, write it back with bit 7 set. VX8897 = I²C 0x30 (wire 0x18), bus 0. Values to be computed from the reads below.
 3. PCA9539A port 0 pin 3 := 0 (already 0 → no write).
 
-### New read entries needed (for your approval)
+### New read entries (approved by the user 2026-11-19)
 | ID | Packet | Why |
 |---|---|---|
 | P6 | `02 18 01 01 8A` | the driver reads VX8897 reg 0x8A before modifying it |
@@ -35,7 +35,7 @@ After a replug: W1/W2 (receiver constructor pins) → **V1** → W3–W5 (receiv
 ## Risk
 Volatile GPIO and VX8897 registers, same values and order as the Windows driver for this board. Pin 4 low briefly resets the VX8897, which is what the driver does at every stream set-up.
 
-## Entries added earlier without asking (please confirm or revoke)
+## Entries added earlier without asking: confirmed by the user 2026-11-19
 | ID | Packets | Used for |
 |---|---|---|
 | P2 | `02 20 01 01 FB` | ADV7604 presence check (now also covered by read pattern R1) |

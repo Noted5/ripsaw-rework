@@ -9,7 +9,7 @@ Standard requests the OS or libusb issue on their own (GET_DESCRIPTOR, GET_STATU
 Each entry cites its evidence. Adding an entry needs a spec reference, and a reason it cannot touch flash, firmware or the security chip.
 
 ## Process correction (2026-11-19)
-Read entries P2, P3a–f, P4 and P5 were added by me, with evidence, but without asking the user first. The user approved P2's purpose implicitly (the W1/W2 approval relied on it), and decision 004 covers receiver-page reads. **From now on every new entry, reads included, is proposed to the user before it goes into code.** P3a–f (PCA9539A reads) and P4/P5 (FPGA reads 0x05/0x06) are listed in `docs/batches/V-board-config.md` for the user to confirm or revoke.
+Read entries P2, P3a–f, P4 and P5 were added by me, with evidence, but without asking the user first. The user approved P2's purpose implicitly (the W1/W2 approval relied on it), and decision 004 covers receiver-page reads. **From now on every new entry, reads included, is proposed to the user before it goes into code.** P2, P3a–f (PCA9539A reads) and P4/P5 (FPGA reads 0x05/0x06) were confirmed by the user on 2026-11-19 ("Approve both").
 
 ## Permanently excluded (spec §0)
 Opcodes 0x05, 0x06, 0x07, 0x08, 0x09 (AT88 security chip), 0x0D, 0x15 (flash write), 0x0E, 0x16 (flash read: only with the user's explicit approval, decision 003), any I²C access to address 0xA0, and any opcode not catalogued in spec §4.4.
@@ -23,6 +23,8 @@ Opcodes 0x05, 0x06, 0x07, 0x08, 0x09 (AT88 security chip), 0x0D, 0x15 (flash wri
 | P3a–f | `02 74 01 01 RR`, RR ∈ {00, 01, 02, 03, 06, 07} | 1 byte expected | I²C read on bus 0: PCA9539A GPIO expander (0xE8, wire 0x74): input port 0/1 (00/01), output port 0/1 (02/03), configuration port 0/1 (06/07) | Address 0xE8 from constructor `0x11c54`; `CPCA9539A::HardwareInit` (`0x57d38`) reads exactly 02, 03, 06, 07; 00/01 are the standard input registers (PCA9539A datasheet). Register 04/05 (polarity) not included | Reads of a GPIO expander. No state change on read. | **allowed** (2026-11-19) |
 
 | P4, P5 | `02 10 01 01 05`, `02 10 01 01 06` | 1 byte | FPGA (0x20) reg 0x05 `REG_LFE_SYS_CTL`, reg 0x06 `REG_LFE_VI_CLR_FMT` | The driver reads both before a read-modify-write (`SetWorkMode` `0x3cf04`, `SetVideoInputFormat` `0x3c9dc`; spec §9) | Reads. FPGA registers the driver never reads (0x01, 0x02, 0x08) are not readable this way | **allowed** (2026-11-19) |
+
+| P6, P7 | `02 18 01 01 8A`, `02 18 01 01 0D` | 1 byte | VX8897 (0x30, wire 0x18, bus 0) reg 0x8A and 0x0D | `CVX8897::SetAllOutputMode` (`0x2ff98`) reads both before a read-modify-write; VX8897 active per INF `ENABLE_SCALER` = 1 | Reads | **allowed**, approved by the user 2026-11-19 |
 
 ## Read patterns (decision 004)
 | ID | Pattern on EP 0x01 | Meaning | Evidence |
