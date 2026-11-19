@@ -1,6 +1,6 @@
 # Batch V: Ripsaw board configuration (BoardIndex 1, VX8897) and the corrected cold bring-up (proposal)
 
-Status: **exact packets ready, waiting for the user's approval of the writes.** Nothing has been written; the reads P6/P7 were approved and run (2026-11-19 23:31: VX8897 answers, reg 0x8A = 0x00, reg 0x0D = 0x00).
+Status: **approved by the user and sent in a full cold run, 2026-11-19 23:34.** (Result at the end.) Nothing has been written; the reads P6/P7 were approved and run (2026-11-19 23:31: VX8897 answers, reg 0x8A = 0x00, reg 0x0D = 0x00).
 
 ## Why
 Batch F showed correctly framed stream data, but the picture was colour bars. The receiver is locked and outputting (CP not in free run, STDI locked), and FPGA reg 0x08 is only ever 3 at stream start in the driver. So the FPGA most likely gets no video. The INF (`Ripsawx64.inf`) shows the Ripsaw runs with `BoardIndex` = 1 and `ENABLE_SCALER` = 1 (`SCALER_OP_MODE` = 2). Our bring-up followed the other branch and skipped two things the driver does on this board.
@@ -66,3 +66,12 @@ Volatile GPIO and VX8897 registers, same values and order as the Windows driver 
 
 ### Planned cold run after approval (one run, each step guarded, stop at the first failure)
 `release` (W1/W2) → `boardcfg` (V1) → `rxreset` (W3–W5) → `edid` (E) → `rxpower` (P) → `vxmode` (V2) → `stream` (F, overlapped reader, 1024 × 64 KiB) → parse the capture and render a frame.
+
+## Result: full cold run (2026-11-19 23:34)
+Order: `release` → `boardcfg` (V1) → `rxreset` → `edid` (E) → `rxpower` (P) → `vxmode` (V2) → `stream` (F, 1024 × 64 KiB, overlapped reader). Transcripts `captures/transcripts/2026-11-19-2334*`.
+- Every guard passed and every write was acknowledged; 0 packets refused. V1 readback: output P1 0x4F, config P1 0x09. EDID readback 256/256, status 0x01. Receiver locked at 1920 × 1080 HDMI. V2: VX8897 0x8A reads 0x02 afterwards, 0x0D reads 0xC0 (the chip set bit 6 itself).
+- Correction about the run itself: the first half was chained with a wrapper that returned `grep`'s status (zsh has no `PIPESTATUS`), so the shell did not stop on failure; each step's own guard did. No step failed. The second half checked real exit codes.
+- **Stream: 1024 of 1024 transfers OK, 67,108,864 bytes in 271 ms (≈ 248 MB/s, the full 1080p60 UYVY rate), 0 timeouts, through the hub.** Raw: `captures/raw/2026-11-19-233427-cold-v2-F.raw` (git-ignored, SHA-256 prefix `c52c350e02d055a0`).
+- **Parser: 16 complete units, IDs 0x02–0x10 consecutive, each exactly 4,147,200 bytes (1080 lines of 3840), every trailer valid** (height 0x0438), 16 side blocks of ≈ 3220 bytes, 0 errors of any kind. The first unit was partial (capture started mid-frame).
+- **Picture: still colour bars, now clean and complete** (`docs/raw/cold-run-frame8-colour-bars-full.png`). Frames 3 and 12 are byte-identical: a static generated pattern.
+- After the run: receiver still locked (IO 0x6A 0xF1), CP not in free run (0xFF = 0x08), STDI locked (0xB1 = 0x8D). So enabling the VX8897 outputs did not bring live video to the FPGA's capture path. The VX8897 hypothesis is refuted as the sole cause.

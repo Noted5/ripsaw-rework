@@ -1,0 +1,33 @@
+# ripsawctl vxmode
+# 2026-11-19T23:34:27.853 open 1532:0D00: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-19T23:34:27.853 GET_DESCRIPTOR(string, serial): OK
+# 2026-11-19T23:34:27.853 kernel driver active on interface 0: no
+# 2026-11-19T23:34:27.853 claim interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-19T23:34:27.854 allowlist P3c
+OUT ep=0x01 len=5 data=0274010102 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=72
+# 2026-11-19T23:34:27.854 allowlist P3e
+OUT ep=0x01 len=5 data=0274010106 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-19T23:34:27.855 allowlist P6
+OUT ep=0x01 len=5 data=021801018a status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-19T23:34:27.855 allowlist P7
+OUT ep=0x01 len=5 data=021801010d status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-19T23:34:27.856 allowlist V2-a
+OUT ep=0x01 len=5 data=0174010262 status=OK transferred=5
+# 2026-11-19T23:34:27.857 allowlist W3/W5
+OUT ep=0x01 len=5 data=0174010272 status=OK transferred=5
+# 2026-11-19T23:34:27.859 allowlist P6
+OUT ep=0x01 len=5 data=021801018a status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-19T23:34:27.859 allowlist V2-c
+OUT ep=0x01 len=5 data=0118018a02 status=OK transferred=5
+# 2026-11-19T23:34:27.860 allowlist P7
+OUT ep=0x01 len=5 data=021801010d status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-19T23:34:27.860 allowlist V2-d
+OUT ep=0x01 len=5 data=0118010d80 status=OK transferred=5
+# 2026-11-19T23:34:27.861 release interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-19T23:34:27.861 closed
