@@ -767,8 +767,58 @@ static void test_allowlist_accepts_approved_vx8897_reads_only(void)
     CHECK(!rs_allowlist_check(0x01, r00, 5, &id));
 }
 
+static void test_v1_batch_from_power_on_values(void)
+{
+    static rs_batch b;
+    CHECK(rs_build_v1_batch(0xCF, 0x89, &b) == 0);
+    const uint8_t w0[] = {0x01, 0x74, 0x01, 0x03, 0x4f};
+    const uint8_t w1[] = {0x01, 0x74, 0x01, 0x07, 0x09};
+    CHECK(b.n == 2 && memcmp(b.step[0].pkt, w0, 5) == 0 && memcmp(b.step[1].pkt, w1, 5) == 0);
+    CHECK(rs_build_v1_batch(0x4F, 0x09, &b) == 0 && b.n == 0); /* already done: nothing to send */
+}
+
+static void test_v2_batch_layout(void)
+{
+    static rs_batch b;
+    CHECK(rs_build_v2_batch(0x72, 0x00, 0x00, &b) == 0);
+    /* pin 4 low, 1 ms, high, 1 ms, expect 8A, write 8A, expect 0D, write 0D */
+    CHECK(b.n == 8);
+    const uint8_t lo[] = {0x01, 0x74, 0x01, 0x02, 0x62};
+    const uint8_t hi[] = {0x01, 0x74, 0x01, 0x02, 0x72};
+    const uint8_t w8a[] = {0x01, 0x18, 0x01, 0x8a, 0x02};
+    const uint8_t w0d[] = {0x01, 0x18, 0x01, 0x0d, 0x80};
+    CHECK(memcmp(b.step[0].pkt, lo, 5) == 0 && b.step[1].kind == RS_STEP_SLEEP && b.step[1].ms == 1);
+    CHECK(memcmp(b.step[2].pkt, hi, 5) == 0 && b.step[3].kind == RS_STEP_SLEEP);
+    CHECK(b.step[4].kind == RS_STEP_EXPECT && b.step[4].addr8 == 0x30 && b.step[4].reg == 0x8a && b.step[4].value == 0x00);
+    CHECK(memcmp(b.step[5].pkt, w8a, 5) == 0);
+    CHECK(b.step[6].kind == RS_STEP_EXPECT && b.step[6].reg == 0x0d && b.step[6].value == 0x00);
+    CHECK(memcmp(b.step[7].pkt, w0d, 5) == 0);
+    CHECK(rs_build_v2_batch(0x62, 0, 0, &b) == -1); /* pin 4 must start high (VX8897 not in reset) */
+    CHECK(rs_build_v2_batch(0x7A, 0, 0, &b) == -1); /* pin 3 must be 0 (mode line) */
+}
+
+static void test_run_batch_expect_step_stops_on_mismatch(void)
+{
+    static rs_batch b;
+    CHECK(rs_build_v2_batch(0x72, 0x00, 0x00, &b) == 0);
+    rs_transport *t = rs_replay_open_mem(
+        "OUT ep=0x01 len=5 data=0174010262 status=OK transferred=5\n"
+        "OUT ep=0x01 len=5 data=0174010272 status=OK transferred=5\n"
+        "OUT ep=0x01 len=5 data=021801018a status=OK transferred=5\n"
+        "IN ep=0x81 cap=1024 status=OK transferred=1 data=05\n");
+    CHECK(t != NULL);
+    if (!t) return;
+    size_t failed = 99;
+    CHECK(rs_run_batch(t, &b, &failed) == RS_ERR_STATE);
+    CHECK(failed == 4);
+    t->close(t);
+}
+
 int main(void)
 {
+    test_v1_batch_from_power_on_values();
+    test_v2_batch_layout();
+    test_run_batch_expect_step_stops_on_mismatch();
     test_allowlist_accepts_approved_vx8897_reads_only();
     test_allowlist_accepts_batch_f_packets_only();
     test_fpga_stream_batch_layout();

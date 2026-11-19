@@ -3,7 +3,7 @@
 _Last updated: 2026-11-19, Phase 3 started (read-only probing done)._
 
 ## Current phase
-**Phase 3 in progress. Milestone reached: the EDID is programmed and macOS now names the display "Razer Ripsaw"** (batch E, `docs/batches/E-edid.md`). **Batch P sent: the receiver is powered up and locked to the Mac's 1080p60 HDMI signal (1920 × 1080, HDMI mode, InfoFrames present).** **Batch F sent: the card streams and the framing is confirmed on hardware. The picture is colour bars. Diagnosis: the INF shows the Ripsaw runs a board configuration (BoardIndex 1, scaler enabled) that our bring-up did not follow: the VX8897 output enable and PCA9539A port 1 pin 7 are missing. A second stream attempt gave no data (stream wedged after the first stall); a replug is needed for a clean test.**
+**Phase 3 in progress. Milestone reached: the EDID is programmed and macOS now names the display "Razer Ripsaw"** (batch E, `docs/batches/E-edid.md`). **Batch P sent: the receiver is powered up and locked to the Mac's 1080p60 HDMI signal (1920 × 1080, HDMI mode, InfoFrames present).** **VX8897 confirmed present (answers at 0x30, outputs-enable registers at 0x00). Batch V exact packets ready for approval.** Batch F sent earlier: the card streams and the framing is confirmed on hardware. The picture is colour bars. Diagnosis: the INF shows the Ripsaw runs a board configuration (BoardIndex 1, scaler enabled) that our bring-up did not follow: the VX8897 output enable and PCA9539A port 1 pin 7 are missing. A second stream attempt gave no data (stream wedged after the first stall); a replug is needed for a clean test.**
 
 ## Phase 3 results (on the real card, 2026-11-19)
 - Interface 0 claims from userspace libusb without root or any driver. **No DriverKit or system extension is needed.**
@@ -71,6 +71,6 @@ _Last updated: 2026-11-19, Phase 3 started (read-only probing done)._
 3. HDMI pass-through: re-check after batch V.
 
 ## What the user must do
-- Review `docs/batches/V-board-config.md`: approve the VX8897 reads P6/P7 (or not), and confirm or revoke the read entries P2–P5 I added without asking. The card was replugged at 23:25 and is back at its power-on state (still through the hub).
+- Approve (or refuse) the batch V writes, `docs/batches/V-board-config.md` (V1: 2 GPIO writes; V2: VX8897 reset pulse + 2 VX8897 register writes). Then the full cold run follows.
 - Decide on decision 003 (one read-only flash read, or not). No rush: it only matters at Phase 3 init.
 - Later (Phase 3): move the card to a direct USB-C/USB 3 port on the Mac, without the hub. Keep the Mac's HDMI output connected.

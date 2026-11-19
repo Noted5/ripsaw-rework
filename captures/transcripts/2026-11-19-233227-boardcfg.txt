@@ -1,0 +1,13 @@
+# ripsawctl boardcfg
+# 2026-11-19T23:32:27.665 open 1532:0D00: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-19T23:32:27.665 GET_DESCRIPTOR(string, serial): OK
+# 2026-11-19T23:32:27.665 kernel driver active on interface 0: no
+# 2026-11-19T23:32:27.666 claim interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-19T23:32:27.666 allowlist P3d
+OUT ep=0x01 len=5 data=0274010103 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=cf
+# 2026-11-19T23:32:27.666 allowlist P3f
+OUT ep=0x01 len=5 data=0274010107 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=89
+# 2026-11-19T23:32:27.667 release interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-19T23:32:27.668 closed

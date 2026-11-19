@@ -11,6 +11,8 @@
  *   ripsawctl rxpower --send        send batch P (approved 2026-11-19) if the card matches the dry run
  *   ripsawctl stream --dry-run      print batch F (FPGA format, stream start, 128 x 64 KiB reads, stop); reads only
  *   ripsawctl stream --send FILE [N] send batch F (approved 2026-11-19) with N x 64 KiB reads (default 128, max 1024); stream bytes go to FILE
+ *   ripsawctl boardcfg --dry-run    batch V1 (PCA9539A port 1 pin 7) from the values read now; reads only
+ *   ripsawctl vxmode --dry-run      batch V2 (VX8897 reset + SetAllOutputMode 1) from the values read now; reads only
  *   ripsawctl i2cget ADDR REG   one-byte I2C read (hex); refused unless on the allowlist
  * Every run writes a transcript to captures/transcripts/ (or --transcript FILE). */
 #include <libusb.h>
@@ -54,6 +56,23 @@ static void stream_to_file(void *ctx, const uint8_t *data, size_t len, int statu
     else st->errors++;
 }
 
+static void print_batch(const rs_batch *b)
+{
+    for (size_t k = 0; k < b->n; k++) {
+        const rs_step *sp = &b->step[k];
+        if (sp->kind == RS_STEP_WRITE) {
+            printf("  %zu WRITE ", k);
+            for (int q = 0; q < sp->len; q++) printf("%02x ", sp->pkt[q]);
+            printf("  %s\n", sp->note);
+        } else if (sp->kind == RS_STEP_SLEEP) printf("  %zu SLEEP %u ms  %s\n", k, sp->ms, sp->note);
+        else if (sp->kind == RS_STEP_EXPECT)
+            printf("  %zu EXPECT i2c 0x%02X reg 0x%02X == 0x%02X  %s\n", k, sp->addr8, sp->reg, sp->value, sp->note);
+        else if (sp->kind == RS_STEP_POLL)
+            printf("  %zu POLL i2c 0x%02X reg 0x%02X bits 0x%02X\n", k, sp->addr8, sp->reg, sp->mask);
+        else printf("  %zu STREAM %u x %zu\n", k, sp->count, sp->size);
+    }
+}
+
 static const char *speed_name(int s)
 {
     switch (s) {
@@ -67,7 +86,7 @@ static const char *speed_name(int s)
 
 static int usage(void)
 {
-    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]\n");
+    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|vxmode --dry-run\n");
     return 2;
 }
 
@@ -87,15 +106,19 @@ int main(int argc, char **argv)
     int is_edid = strcmp(cmd, "edid") == 0;
     int is_rxpower = strcmp(cmd, "rxpower") == 0;
     int is_stream = strcmp(cmd, "stream") == 0;
+    int is_v1 = strcmp(cmd, "boardcfg") == 0;
+    int is_v2 = strcmp(cmd, "vxmode") == 0;
     int is_release = strcmp(cmd, "release") == 0;
     int is_rxreset = strcmp(cmd, "rxreset") == 0;
     int is_rxstatus = strcmp(cmd, "rxstatus") == 0;
     if (strcmp(cmd, "list") != 0 && strcmp(cmd, "probe") != 0 && !is_get && !is_release && !is_rxreset &&
-        !is_rxstatus && !is_dump && !is_edid && !is_rxpower && !is_stream)
+        !is_rxstatus && !is_dump && !is_edid && !is_rxpower && !is_stream && !is_v1 && !is_v2)
         return usage();
     unsigned long gaddr = 0, greg = 0, gcount = 1;
     static uint8_t edid[256];
-    if (is_stream) {
+    if (is_v1 || is_v2) {
+        if (nargs != 1 || strcmp(args[0], "--dry-run") != 0) return usage();
+    } else if (is_stream) {
         if (!((nargs == 1 && strcmp(args[0], "--dry-run") == 0) ||
               ((nargs == 2 || nargs == 3) && strcmp(args[0], "--send") == 0)))
             return usage();
@@ -234,6 +257,28 @@ int main(int argc, char **argv)
             for (int k = 0; k < 12; k++) printf(" %02X", rx.io_map_addr[k]);
             printf("\n");
         }
+    }
+    if (is_v1 || is_v2) {
+        static rs_batch b;
+        uint8_t a0 = 0, a1 = 0, v8a = 0, v0d = 0;
+        int r;
+        if (is_v1) {
+            r = rs_i2c_read8(t, 0xE8, 0x03, &a0);
+            if (r == RS_OK) r = rs_i2c_read8(t, 0xE8, 0x07, &a1);
+            if (r == RS_OK) printf("guard state: PCA9539A output P1 0x%02X, config P1 0x%02X\n", a0, a1);
+            if (r == RS_OK && rs_build_v1_batch(a0, a1, &b) != 0) r = RS_ERR_ARG;
+        } else {
+            r = rs_i2c_read8(t, 0xE8, 0x02, &a0);
+            if (r == RS_OK) r = rs_i2c_read8(t, 0xE8, 0x06, &a1);
+            if (r == RS_OK) r = rs_i2c_read8(t, 0x30, 0x8A, &v8a);
+            if (r == RS_OK) r = rs_i2c_read8(t, 0x30, 0x0D, &v0d);
+            if (r == RS_OK)
+                printf("guard state: PCA9539A output P0 0x%02X, config P0 0x%02X; VX8897 0x8A 0x%02X, 0x0D 0x%02X\n", a0,
+                       a1, v8a, v0d);
+            if (r == RS_OK && (a1 != 0x00 || rs_build_v2_batch(a0, v8a, v0d, &b) != 0)) r = RS_ERR_STATE;
+        }
+        if (r != RS_OK) { printf("dry run failed: %s\n", rs_status_name(r)); rc = 1; }
+        else { printf("DRY RUN, nothing sent. %zu steps:\n", b.n); print_batch(&b); }
     }
     if (is_stream) {
         uint8_t ver = 0, r05 = 0, r06 = 0;

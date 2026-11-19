@@ -5,7 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-enum rs_step_kind { RS_STEP_WRITE, RS_STEP_SLEEP, RS_STEP_POLL, RS_STEP_STREAM };
+enum rs_step_kind { RS_STEP_WRITE, RS_STEP_SLEEP, RS_STEP_POLL, RS_STEP_STREAM, RS_STEP_EXPECT };
 
 typedef struct {
     enum rs_step_kind kind;
@@ -13,6 +13,7 @@ typedef struct {
     uint8_t len;
     unsigned ms;     /* SLEEP: duration; POLL: timeout */
     uint8_t addr8, reg, mask; /* POLL: wait until (reg & mask) == mask */
+    uint8_t value;   /* EXPECT: read addr8/reg once; stop with RS_ERR_STATE unless == value */
     unsigned count;  /* STREAM: number of bulk IN transfers on EP 0x83 */
     size_t size;     /* STREAM: bytes per transfer */
     const char *note;
@@ -66,6 +67,15 @@ int rs_build_fpga_stream_batch(uint8_t reg05, unsigned transfers, size_t size, r
  * stream transfer that times out or fails is passed to the sink with its
  * status and does not stop the batch, so that the stop step is always sent. */
 int rs_run_batch_ex(rs_transport *t, const rs_batch *b, size_t *failed_step, rs_stream_sink sink, void *ctx);
+
+/* Batch V1 (docs/batches/V-board-config.md): PCA9539A port 1 pin 7 output low.
+ * out1/cfg1 are the values read from PCA registers 3 and 7. */
+int rs_build_v1_batch(uint8_t out1, uint8_t cfg1, rs_batch *b);
+
+/* Batch V2: VX8897 SetMode(1): reset pulse on PCA9539A port 0 pin 4, then
+ * SetAllOutputMode(1) (VX8897 reg 0x8A bit 1, reg 0x0D bit 7) with the
+ * post-reset values required to be vx8a/vx0d. out0 is PCA output port 0. */
+int rs_build_v2_batch(uint8_t out0, uint8_t vx8a, uint8_t vx0d, rs_batch *b);
 
 /* Sends a batch step by step and stops at the first failure.
  * Returns RS_OK, or the failing status with *failed_step set. */

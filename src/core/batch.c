@@ -223,6 +223,10 @@ int rs_run_batch_ex(rs_transport *t, const rs_batch *b, size_t *failed_step, rs_
             sleep_ms(s->ms);
         } else if (s->kind == RS_STEP_STREAM) {
             r = run_stream(t, s, sink, ctx);
+        } else if (s->kind == RS_STEP_EXPECT) {
+            uint8_t v = 0;
+            r = rs_i2c_read8(t, s->addr8, s->reg, &v);
+            if (r == RS_OK && v != s->value) r = RS_ERR_STATE;
         } else {
             unsigned long start = now_ms();
             for (;;) {
@@ -240,4 +244,46 @@ int rs_run_batch_ex(rs_transport *t, const rs_batch *b, size_t *failed_step, rs_
         }
     }
     return RS_OK;
+}
+
+#define VX8897 0x30
+
+int rs_build_v1_batch(uint8_t out1, uint8_t cfg1, rs_batch *b)
+{
+    if (b == NULL) return -1;
+    b->n = 0;
+    int r = 0;
+    /* Value first, then direction, as the driver does (no glitch on the pin). */
+    if (out1 & 0x80) r = add_write(b, PCA, 0x03, (uint8_t)(out1 & 0x7f), "PCA9539A output P1: pin 7 := 0");
+    if (r == 0 && (cfg1 & 0x80)) r = add_write(b, PCA, 0x07, (uint8_t)(cfg1 & 0x7f), "PCA9539A config P1: pin 7 := output");
+    return r;
+}
+
+static int add_expect(rs_batch *b, uint8_t addr8, uint8_t reg, uint8_t value, const char *note)
+{
+    if (b->n >= RS_BATCH_MAX) return -1;
+    rs_step *s = &b->step[b->n++];
+    memset(s, 0, sizeof *s);
+    s->kind = RS_STEP_EXPECT;
+    s->addr8 = addr8;
+    s->reg = reg;
+    s->value = value;
+    s->note = note;
+    return 0;
+}
+
+int rs_build_v2_batch(uint8_t out0, uint8_t vx8a, uint8_t vx0d, rs_batch *b)
+{
+    if (b == NULL) return -1;
+    if ((out0 & 0x10) == 0 || (out0 & 0x08) != 0) return -1; /* pin 4 high, pin 3 low expected */
+    b->n = 0;
+    int r = add_write(b, PCA, PCA_OUT0, (uint8_t)(out0 & ~0x10), "VX8897 reset: PCA9539A pin 4 := 0");
+    if (r == 0) r = add_sleep(b, 1, "1 ms");
+    if (r == 0) r = add_write(b, PCA, PCA_OUT0, out0, "VX8897 reset release: pin 4 := 1");
+    if (r == 0) r = add_sleep(b, 1, "1 ms");
+    if (r == 0) r = add_expect(b, VX8897, 0x8A, vx8a, "VX8897 reg 0x8A must read the dry-run value");
+    if (r == 0) r = add_write(b, VX8897, 0x8A, (uint8_t)(vx8a | 0x02), "VX8897 0x8A |= 0x02 (SetAllOutputMode 1)");
+    if (r == 0) r = add_expect(b, VX8897, 0x0D, vx0d, "VX8897 reg 0x0D must read the dry-run value");
+    if (r == 0) r = add_write(b, VX8897, 0x0D, (uint8_t)(vx0d | 0x80), "VX8897 0x0D |= 0x80 (SetAllOutputMode 1)");
+    return r;
 }

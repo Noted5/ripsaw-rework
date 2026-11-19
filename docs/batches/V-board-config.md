@@ -1,6 +1,6 @@
 # Batch V: Ripsaw board configuration (BoardIndex 1, VX8897) and the corrected cold bring-up (proposal)
 
-Status: **proposal, waiting for the user's review.** Nothing in this file has been sent, and none of it is in the allowlist.
+Status: **exact packets ready, waiting for the user's approval of the writes.** Nothing has been written; the reads P6/P7 were approved and run (2026-11-19 23:31: VX8897 answers, reg 0x8A = 0x00, reg 0x0D = 0x00).
 
 ## Why
 Batch F showed correctly framed stream data, but the picture was colour bars. The receiver is locked and outputting (CP not in free run, STDI locked), and FPGA reg 0x08 is only ever 3 at stream start in the driver. So the FPGA most likely gets no video. The INF (`Ripsawx64.inf`) shows the Ripsaw runs with `BoardIndex` = 1 and `ENABLE_SCALER` = 1 (`SCALER_OP_MODE` = 2). Our bring-up followed the other branch and skipped two things the driver does on this board.
@@ -41,3 +41,28 @@ Volatile GPIO and VX8897 registers, same values and order as the Windows driver 
 | P2 | `02 20 01 01 FB` | ADV7604 presence check (now also covered by read pattern R1) |
 | P3a–f | `02 74 01 01 {00,01,02,03,06,07}` | PCA9539A state reads; guards of W1–W5, E and V1 |
 | P4, P5 | `02 10 01 01 05`, `02 10 01 01 06` | FPGA SYS_CTL / CLR_FMT reads; guard of batch F |
+
+## Exact packets for approval (dry runs 2026-11-19 23:32, reads only: `2026-11-19-233227-boardcfg.txt`, `-vxmode.txt`)
+
+### V1 (guard: PCA9539A output P1 = 0xCF, config P1 = 0x89)
+| # | Packet | Meaning |
+|---|---|---|
+| V1-a | `01 74 01 03 4F` | output P1 := 0x4F (pin 1.7 value 0) |
+| V1-b | `01 74 01 07 09` | config P1 := 0x09 (pin 1.7 output) |
+
+### V2 (guard: PCA9539A output P0 = 0x72 with pin 4 = 1 and pin 3 = 0, config P0 = 0x00; VX8897 0x8A and 0x0D read 0x00 after the reset)
+| # | Step | Meaning |
+|---|---|---|
+| V2-a | `01 74 01 02 62` | VX8897 reset: pin 4 := 0 |
+| — | wait 1 ms | |
+| V2-b | `01 74 01 02 72` | pin 4 := 1 (same bytes as the approved W3/W5) |
+| — | wait 1 ms | |
+| — | read VX8897 0x8A (P6), must be 0x00, else stop | |
+| V2-c | `01 18 01 8A 02` | VX8897 reg 0x8A := 0x02 (`SetAllOutputMode(1)`) |
+| — | read VX8897 0x0D (P7), must be 0x00, else stop | |
+| V2-d | `01 18 01 0D 80` | VX8897 reg 0x0D := 0x80 (`SetAllOutputMode(1)`) |
+
+(Today, at power-on, output P0 is 0x31, so a V2 dry run right now shows `… 21` / `… 31` for the pin-4 pulse. In the cold sequence V2 runs after W3–W5, when output P0 is 0x72. The packets above are the ones that would be allowlisted.)
+
+### Planned cold run after approval (one run, each step guarded, stop at the first failure)
+`release` (W1/W2) → `boardcfg` (V1) → `rxreset` (W3–W5) → `edid` (E) → `rxpower` (P) → `vxmode` (V2) → `stream` (F, overlapped reader, 1024 × 64 KiB) → parse the capture and render a frame.
