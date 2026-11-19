@@ -147,16 +147,17 @@ Powers the receiver objects again, sets the ADV7604 operating mode, runs `0x4b90
 
 ### 5.4 EDID programming (`ADIAPI_TvInit`, `0x48910`) `OBSERVED`
 1. Read-modify-write: ADV7604 map[10] (0x64) register 0x77, bit 0 := 1.
-2. PCA9539A GPIO, mask 0x02 := 0 (hot-plug low).
+2. PCA9539A `SetGPIO(port 0, pin 2, output, 0)`: hot-plug low.
 3. Write the 256-byte Ripsaw EDID (§3) to I²C 0x6C, one byte per transaction: register = offset 0–255, value = EDID byte. On the wire, each is `01 36 01 <offset> <byte>`.
-4. Hot-plug pulse (`0x153e4`): GPIO mask 0x02 := 0, wait 10 ms, := 1, wait 100 ms, := 0.
+4. Hot-plug pulse (`0x153e4`): port 0 pin 2 := 0, wait 10 ms, := 1, wait 100 ms, := 0.
 - `INFERRED`: the GPIO line drives the HDMI hot-plug signal (or its inverse). The final level being 0 suggests the line is active-low, or that the pulse only signals a re-read. To be checked on the card: the Mac should re-read the EDID and show "Razer Ripsaw".
-- The PCA9539A register encoding (`SetGPIO` → which register and bit) still has to be decoded.
+- PCA9539A encoding (`0x57fac`) `OBSERVED`: standard registers (2/3 output port 0/1, 6/7 configuration port 0/1; 1 = input). `SetGPIO(port, pin, dir, value)` does read-modify-write on register `6+port` (clear the pin's bit for output), then on register `2+port` (set or clear the bit). So the hot-plug line is **port 0, bit mask 0x04**. On the wire, a register read is `02 74 01 01 <reg>` (1-byte reply) and a write is `01 74 01 <reg> <val>` (0xE8 >> 1 = 0x74).
+- `CPCA9539A::HardwareInit` (`0x57d38`) only reads registers 2, 3, 6, 7. A second variant (`0x57e8c`) writes all four from arguments; its callers and values are not traced yet.
 
 ### 5.5 Not yet recovered
 - The ADV7604 register programming done by ADI's reference stack (`TVAPP_TvInit`, `ADIAPI_TvSetOperatingMode`, `APP_SelectInput`, `ADIAPI_TvSetAuxInterface` with tables at VA `0x72680`): about 94 functions, 61 KB of code. Next step: extract the register writes in order, and cross-check them against the public ADV7604 register documentation and the Linux `adv7604` driver.
 - VX8897 role and init.
-- The PCA9539A pin map.
+- The PCA9539A pin map apart from port 0 pin 2 (hot-plug).
 
 ## 6. Input detection
 _Not started._
@@ -201,7 +202,11 @@ Any other `cc` value is not a marker. The search steps through the buffer lookin
 `hunt → C0 header → payload → C1 trailer → [X length + data] → C0 …`. A `C0` seen while a unit is still open is counted and restarts the unit.
 
 ### 7.6 Pixel format
-The FPGA's default after `HardwareInit` is **UYVY 4:2:2** at 1920×1080 60p (§9). YUY2 and RGB24 can be selected through reg 0x06. Which format the KS pin requests at stream start is not yet traced. `INFERRED`: UYVY, 2 bytes per pixel, so 4,147,200 bytes per 1080p frame. Limited-range YUV avoids 0x00/0xFF, which fits the absence of marker escaping (§7.3).
+The FPGA's default after `HardwareInit` is **UYVY 4:2:2** at 1920×1080 60p (§9). The format actually used is set from the format the application negotiated (`0x14608`, `OBSERVED`), just before `SetWorkMode`:
+- width (and height for 720 and 1280) → `LFE_VI_RES`: 640→0, 720→1 (or 2 if height 576), 800→3, 1024→4, 1280→5/6/7/8 by height (720/768/800/1024), 1360→9, 1440→10, 1680→11, else 12 (1920).
+- frame interval (100 ns units) → `LFE_VI_FR`: 333333→2 (30p), 200000→3 (50p), 400000→5 (25p), anything else→0 (60p).
+- FourCC → reg 0x06: `YUY2`→1, `UYVY`→0, none (RGB)→8 with the bit-2 flag set.
+So the host picks the pixel format.  `INFERRED`: UYVY, 2 bytes per pixel, so 4,147,200 bytes per 1080p frame. Limited-range YUV avoids 0x00/0xFF, which fits the absence of marker escaping (§7.3).
 
 ## 8. Audio
 _Not started._
