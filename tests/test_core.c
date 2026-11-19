@@ -395,6 +395,15 @@ static void test_allowlist_read_pattern_accepts_repeater_and_edid_maps(void)
     CHECK(rs_allowlist_check(0x01, edid_00, sizeof edid_00, &id) && strcmp(id, "R4") == 0);
 }
 
+static void test_allowlist_read_pattern_accepts_cp_and_afe_maps(void)
+{
+    const uint8_t cp_cf[] = {0x02, 0x22, 0x01, 0x01, 0xCF};
+    const uint8_t afe_01[] = {0x02, 0x26, 0x01, 0x01, 0x01};
+    const char *id = NULL;
+    CHECK(rs_allowlist_check(0x01, cp_cf, sizeof cp_cf, &id) && strcmp(id, "R5") == 0);
+    CHECK(rs_allowlist_check(0x01, afe_01, sizeof afe_01, &id) && strcmp(id, "R6") == 0);
+}
+
 static void test_allowlist_read_pattern_refuses_other_shapes_and_maps(void)
 {
     const uint8_t two_bytes[] = {0x02, 0x20, 0x01, 0x02, 0x6A};    /* rlen 2 */
@@ -583,8 +592,45 @@ static void test_run_batch_poll_times_out(void)
     t->close(t);
 }
 
+static void test_rmw_registers_lists_distinct_registers_in_order(void)
+{
+    const rs_rmw ops[] = {{0x40, 0x0c, 0x20, 0x00, ""}, {0x68, 0x01, 0x08, 0x00, ""}, {0x40, 0x0c, 0x02, 0x02, ""}};
+    rs_regval r[4];
+    CHECK(rs_rmw_registers(ops, 3, r, 4) == 2);
+    CHECK(r[0].addr8 == 0x40 && r[0].reg == 0x0c && r[1].addr8 == 0x68 && r[1].reg == 0x01);
+    CHECK(rs_rmw_registers(ops, 3, r, 1) == -1);
+}
+
+static void test_plan_rmw_applies_in_sequence_and_skips_noops(void)
+{
+    /* IO 0x0C: 0x60 -> clear bit 5 -> 0x40 -> set bit 1 -> 0x42 (Linux "power up part"). */
+    const rs_rmw ops[] = {
+        {0x40, 0x0c, 0x20, 0x00, "power up"},
+        {0x40, 0x0c, 0x02, 0x02, "power down VDP"},
+        {0x68, 0x01, 0x08, 0x08, "no-op: bit already set"},
+    };
+    const rs_regval init[] = {{0x40, 0x0c, 0x60}, {0x68, 0x01, 0x78}};
+    static rs_batch b;
+    CHECK(rs_plan_rmw(ops, 3, init, 2, &b) == 0);
+    CHECK(b.n == 2);
+    const uint8_t w0[] = {0x01, 0x20, 0x01, 0x0c, 0x40};
+    const uint8_t w1[] = {0x01, 0x20, 0x01, 0x0c, 0x42};
+    CHECK(memcmp(b.step[0].pkt, w0, 5) == 0 && memcmp(b.step[1].pkt, w1, 5) == 0);
+}
+
+static void test_plan_rmw_refuses_missing_initial_value(void)
+{
+    const rs_rmw ops[] = {{0x44, 0xcf, 0xff, 0x01, ""}};
+    const rs_regval init[] = {{0x40, 0x0c, 0x60}};
+    static rs_batch b;
+    CHECK(rs_plan_rmw(ops, 1, init, 1, &b) == -1);
+}
+
 int main(void)
 {
+    test_rmw_registers_lists_distinct_registers_in_order();
+    test_plan_rmw_applies_in_sequence_and_skips_noops();
+    test_plan_rmw_refuses_missing_initial_value();
     test_allowlist_refuses_edid_ram_writes_without_image();
     test_allowlist_edid_ram_writes_must_match_image();
     test_allowlist_batch_e_fixed_packets();
@@ -598,6 +644,7 @@ int main(void)
     test_allowlist_read_pattern_accepts_any_adv7604_io_and_hdmi_register();
     test_allowlist_read_pattern_refuses_other_shapes_and_maps();
     test_allowlist_read_pattern_accepts_repeater_and_edid_maps();
+    test_allowlist_read_pattern_accepts_cp_and_afe_maps();
     test_allowlist_accepts_w3_w5_reset_pulse_bytes();
     test_reset_pulse_happy_path();
     test_reset_pulse_refuses_unexpected_output_state();

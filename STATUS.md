@@ -3,7 +3,7 @@
 _Last updated: 2026-11-19, Phase 3 started (read-only probing done)._
 
 ## Current phase
-**Phase 3 in progress. Milestone reached: the EDID is programmed and macOS now names the display "Razer Ripsaw"** (batch E, `docs/batches/E-edid.md`). Next: power up the receiver and get it to lock onto the Mac's 1080p60 signal, then the FPGA format and the first stream bytes.
+**Phase 3 in progress. Milestone reached: the EDID is programmed and macOS now names the display "Razer Ripsaw"** (batch E, `docs/batches/E-edid.md`). **Batch P (receiver power-up, 36 writes) is ready for review: `docs/batches/P-power-up.md`.** Then the FPGA format and the first stream bytes (batch F).
 
 ## Phase 3 results (on the real card, 2026-11-19)
 - Interface 0 claims from userspace libusb without root or any driver. **No DriverKit or system extension is needed.**
@@ -67,6 +67,6 @@ _Last updated: 2026-11-19, Phase 3 started (read-only probing done)._
 3. Move the card to a direct Mac port before any throughput testing.
 
 ## What the user must do
-- Nothing right now. Next: review batch P when it is ready.
+- Review and approve (or refuse) batch P, `docs/batches/P-power-up.md`.
 - Decide on decision 003 (one read-only flash read, or not). No rush: it only matters at Phase 3 init.
 - Later (Phase 3): move the card to a direct USB-C/USB 3 port on the Mac, without the hub. Keep the Mac's HDMI output connected.

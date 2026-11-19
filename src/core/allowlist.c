@@ -79,6 +79,8 @@ bool rs_allowlist_check(uint8_t ep, const uint8_t *pkt, size_t len, const char *
         {"R2", 0x34},
         {"R3", 0x32}, /* repeater/KSV map 0x64 (IO 0xF9 = 0x64 on the card) */
         {"R4", 0x36}, /* EDID map 0x6C (IO 0xFA = 0x6C on the card) */
+        {"R5", 0x22}, /* CP map 0x44 (IO 0xFD = 0x44 on the card) */
+        {"R6", 0x26}, /* AFE map 0x4C (IO 0xF8 = 0x4C on the card) */
     };
     if (ep == 0x01 && len == 5 && pkt[0] == 0x02 && pkt[2] == 0x01 && pkt[3] == 0x01) {
         for (size_t i = 0; i < sizeof READ_PATTERN / sizeof READ_PATTERN[0]; i++) {

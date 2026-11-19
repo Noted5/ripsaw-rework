@@ -144,3 +144,45 @@ int rs_run_batch(rs_transport *t, const rs_batch *b, size_t *failed_step)
     }
     return RS_OK;
 }
+
+static int find_reg(const rs_regval *v, size_t n, uint8_t addr8, uint8_t reg)
+{
+    for (size_t i = 0; i < n; i++)
+        if (v[i].addr8 == addr8 && v[i].reg == reg) return (int)i;
+    return -1;
+}
+
+int rs_rmw_registers(const rs_rmw *ops, size_t n, rs_regval *out, size_t cap)
+{
+    if (ops == NULL || out == NULL) return -1;
+    size_t k = 0;
+    for (size_t i = 0; i < n; i++) {
+        if (find_reg(out, k, ops[i].addr8, ops[i].reg) >= 0) continue;
+        if (k >= cap) return -1;
+        out[k].addr8 = ops[i].addr8;
+        out[k].reg = ops[i].reg;
+        out[k].value = 0;
+        k++;
+    }
+    return (int)k;
+}
+
+#define RS_SHADOW_MAX 128
+
+int rs_plan_rmw(const rs_rmw *ops, size_t n, const rs_regval *initial, size_t ninit, rs_batch *b)
+{
+    if (ops == NULL || initial == NULL || b == NULL || ninit > RS_SHADOW_MAX) return -1;
+    rs_regval shadow[RS_SHADOW_MAX];
+    memcpy(shadow, initial, ninit * sizeof *initial);
+    b->n = 0;
+    for (size_t i = 0; i < n; i++) {
+        int k = find_reg(shadow, ninit, ops[i].addr8, ops[i].reg);
+        if (k < 0) return -1;
+        uint8_t old = shadow[k].value;
+        uint8_t nv = (uint8_t)((old & (uint8_t)~ops[i].mask) | (ops[i].bits & ops[i].mask));
+        if (nv == old) continue;
+        if (add_write(b, ops[i].addr8, ops[i].reg, nv, ops[i].note) != 0) return -1;
+        shadow[k].value = nv;
+    }
+    return 0;
+}

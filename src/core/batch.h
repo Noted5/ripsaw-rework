@@ -33,6 +33,26 @@ int rs_build_edid_batch(const uint8_t edid[256], uint8_t pca_out0, rs_batch *b);
 
 #include "transport.h"
 
+/* Read-modify-write operation: new = (old & ~mask) | (bits & mask). */
+typedef struct {
+    uint8_t addr8, reg, mask, bits;
+    const char *note;
+} rs_rmw;
+
+typedef struct {
+    uint8_t addr8, reg, value;
+} rs_regval;
+
+/* Distinct registers touched by ops, in first-use order. Returns the count,
+ * or -1 if cap is too small. */
+int rs_rmw_registers(const rs_rmw *ops, size_t n, rs_regval *out, size_t cap);
+
+/* Plans ops against the initial register values (as read from the card):
+ * applies them in order to a shadow copy and emits one write step per op that
+ * changes its register. Returns 0, or -1 if a register has no initial value
+ * or the batch is full. */
+int rs_plan_rmw(const rs_rmw *ops, size_t n, const rs_regval *initial, size_t ninit, rs_batch *b);
+
 /* Sends a batch step by step and stops at the first failure.
  * Returns RS_OK, or the failing status with *failed_step set. */
 int rs_run_batch(rs_transport *t, const rs_batch *b, size_t *failed_step);

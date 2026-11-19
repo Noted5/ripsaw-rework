@@ -26,6 +26,8 @@ Opcodes 0x05, 0x06, 0x07, 0x08, 0x09 (AT88 security chip), 0x0D, 0x15 (flash wri
 | R2 | `02 34 01 01 RR`, any RR | one-byte read of ADV7604 HDMI map (0x68, its reset-default address per IO 0xFB) | same |
 | R3 | `02 32 01 01 RR`, any RR | one-byte read of ADV7604 repeater/KSV map (0x64) | IO 0xF9 = 0x64 read on the card |
 | R4 | `02 36 01 01 RR`, any RR | one-byte read of ADV7604 EDID map (0x6C) | IO 0xFA = 0x6C read on the card |
+| R5 | `02 22 01 01 RR`, any RR | one-byte read of ADV7604 CP map (0x44) | IO 0xFD = 0x44 read on the card |
+| R6 | `02 26 01 01 RR`, any RR | one-byte read of ADV7604 AFE map (0x4C) | IO 0xF8 = 0x4C read on the card |
 
 ## Approved writes (in code)
 

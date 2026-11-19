@@ -7,6 +7,7 @@
  *   ripsawctl i2cdump ADDR FROM COUNT   COUNT one-byte reads from FROM (hex); each must be on the allowlist
  *   ripsawctl edid --dry-run FILE   print batch E (EDID load) for review; sends reads only
  *   ripsawctl edid --send FILE      send batch E (approved 2026-11-19), then read the EDID RAM back
+ *   ripsawctl rxpower --dry-run     read every register batch P touches and print the planned writes
  *   ripsawctl i2cget ADDR REG   one-byte I2C read (hex); refused unless on the allowlist
  * Every run writes a transcript to captures/transcripts/ (or --transcript FILE). */
 #include <libusb.h>
@@ -19,6 +20,7 @@
 
 #include "allowlist.h"
 #include "batch.h"
+#include "batch_p.h"
 #include "ripsaw.h"
 #include "usb.h"
 
@@ -40,7 +42,7 @@ static const char *speed_name(int s)
 
 static int usage(void)
 {
-    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|edid --dry-run|--send FILE\n");
+    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|edid --dry-run|--send FILE|rxpower --dry-run\n");
     return 2;
 }
 
@@ -58,15 +60,18 @@ int main(int argc, char **argv)
     int is_get = strcmp(cmd, "i2cget") == 0;
     int is_dump = strcmp(cmd, "i2cdump") == 0;
     int is_edid = strcmp(cmd, "edid") == 0;
+    int is_rxpower = strcmp(cmd, "rxpower") == 0;
     int is_release = strcmp(cmd, "release") == 0;
     int is_rxreset = strcmp(cmd, "rxreset") == 0;
     int is_rxstatus = strcmp(cmd, "rxstatus") == 0;
     if (strcmp(cmd, "list") != 0 && strcmp(cmd, "probe") != 0 && !is_get && !is_release && !is_rxreset &&
-        !is_rxstatus && !is_dump && !is_edid)
+        !is_rxstatus && !is_dump && !is_edid && !is_rxpower)
         return usage();
     unsigned long gaddr = 0, greg = 0, gcount = 1;
     static uint8_t edid[256];
-    if (is_edid) {
+    if (is_rxpower) {
+        if (nargs != 1 || strcmp(args[0], "--dry-run") != 0) return usage();
+    } else if (is_edid) {
         if (nargs != 2 || (strcmp(args[0], "--dry-run") != 0 && strcmp(args[0], "--send") != 0)) return usage();
         FILE *ef = fopen(args[1], "rb");
         if (!ef) { perror(args[1]); return 1; }
@@ -191,6 +196,28 @@ int main(int argc, char **argv)
             printf("IO 0xF3..0xFE (sub-map addresses) =");
             for (int k = 0; k < 12; k++) printf(" %02X", rx.io_map_addr[k]);
             printf("\n");
+        }
+    }
+    if (is_rxpower) {
+        static rs_regval regs[128];
+        int nr = rs_rmw_registers(RS_BATCH_P, RS_BATCH_P_COUNT, regs, 128);
+        int r = nr < 0 ? RS_ERR_ARG : RS_OK;
+        for (int k = 0; k < nr && r == RS_OK; k++) r = rs_i2c_read8(t, regs[k].addr8, regs[k].reg, &regs[k].value);
+        if (r != RS_OK) { printf("register reads failed: %s\n", rs_status_name(r)); rc = 1; }
+        else {
+            printf("initial values (%d registers; the send must find exactly these):\n", nr);
+            for (int k = 0; k < nr; k++)
+                printf("  i2c 0x%02X reg 0x%02X = 0x%02X\n", regs[k].addr8, regs[k].reg, regs[k].value);
+            static rs_batch b;
+            if (rs_plan_rmw(RS_BATCH_P, RS_BATCH_P_COUNT, regs, (size_t)nr, &b) != 0) { printf("planning failed\n"); rc = 1; }
+            else {
+                printf("DRY RUN, nothing sent. Batch P: %zu operations -> %zu writes:\n", RS_BATCH_P_COUNT, b.n);
+                for (size_t k = 0; k < b.n; k++) {
+                    printf("  %3zu WRITE ", k);
+                    for (int q = 0; q < b.step[k].len; q++) printf("%02x ", b.step[k].pkt[q]);
+                    printf("  %s\n", b.step[k].note);
+                }
+            }
         }
     }
     if (is_edid) {
