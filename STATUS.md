@@ -52,10 +52,10 @@ _Last updated: 2026-11-19, Phase 3 started (read-only probing done)._
 - The card sits behind a GenesysLogic USB 3.1 hub shared with an Ethernet adapter. Fine for now. Must retest on a direct Mac port before 1080p60 throughput tests.
 
 ## Next
-1. Find what switches the FPGA from its pattern to the receiver's video. Leads: (a) the receiver's signal-present configuration (spec §5.6): feed the emulator with real register values read from the card to drive the driver's signal-present branch, and compare the output-format and timing registers it would set; (b) other FPGA registers the driver touches (PWM/LED block 0x80–0x89, SYS_CTL bits); (c) where the pass-through gets its video (the user's observation of the Lenovo monitor tells us).
+1. Find why no live video leaves the receiver (FPGA side is complete: every FPGA register the driver writes is accounted for; pass-through is also dark). Leads: (a) the receiver's signal-present configuration (spec §5.6): feed the emulator with real register values read from the card to drive the driver's signal-present branch, and compare the output-format and timing registers it would set; (b) other FPGA registers the driver touches (PWM/LED block 0x80–0x89, SYS_CTL bits); (c) where the pass-through gets its video (the user's observation of the Lenovo monitor tells us).
 2. Then the streaming engine in `libripsaw` (ring buffer, counters, hot-unplug) and the OBS plugin.
 
 ## What the user must do
-- Tell me what the Lenovo monitor on Ripsaw HDMI OUT shows now (the Mac's desktop, colour bars, or nothing). It shows where the live video goes.
+- Nothing right now. (Lenovo on HDMI OUT: still dark after batch V, reported 2026-11-19.)
 - Decide on decision 003 (one read-only flash read, or not). No rush: it only matters at Phase 3 init.
 - Later (Phase 3): move the card to a direct USB-C/USB 3 port on the Mac, without the hub. Keep the Mac's HDMI output connected.
