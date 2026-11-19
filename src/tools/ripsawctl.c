@@ -10,6 +10,7 @@
  *   ripsawctl rxpower --dry-run     read every register batch P touches and print the planned writes
  *   ripsawctl rxpower --send        send batch P (approved 2026-11-19) if the card matches the dry run
  *   ripsawctl stream --dry-run      print batch F (FPGA format, stream start, 128 x 64 KiB reads, stop); reads only
+ *   ripsawctl stream --send FILE    send batch F (approved 2026-11-19); stream bytes go to FILE
  *   ripsawctl i2cget ADDR REG   one-byte I2C read (hex); refused unless on the allowlist
  * Every run writes a transcript to captures/transcripts/ (or --transcript FILE). */
 #include <libusb.h>
@@ -31,6 +32,28 @@
  * time from re/extracted/ and must match this hash. */
 #define RS_RIPSAW_EDID_SHA256 "e01e7501a633651b6a0fbc865ca1a128c55685ccc2572c38aa498b14502fab6b"
 
+typedef struct {
+    FILE *f;
+    size_t bytes, ok, short_xfers, timeouts, errors, calls;
+    size_t first_len[8];
+} stream_stats;
+
+static void stream_to_file(void *ctx, const uint8_t *data, size_t len, int status)
+{
+    stream_stats *st = ctx;
+    if (st->calls < 8) st->first_len[st->calls] = len;
+    st->calls++;
+    if (len) {
+        fwrite(data, 1, len, st->f);
+        st->bytes += len;
+    }
+    if (status == RS_OK) {
+        st->ok++;
+        if (len < 65536) st->short_xfers++;
+    } else if (status == RS_ERR_TIMEOUT) st->timeouts++;
+    else st->errors++;
+}
+
 static const char *speed_name(int s)
 {
     switch (s) {
@@ -44,7 +67,7 @@ static const char *speed_name(int s)
 
 static int usage(void)
 {
-    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run\n");
+    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE\n");
     return 2;
 }
 
@@ -73,7 +96,8 @@ int main(int argc, char **argv)
     unsigned long gaddr = 0, greg = 0, gcount = 1;
     static uint8_t edid[256];
     if (is_stream) {
-        if (nargs != 1 || strcmp(args[0], "--dry-run") != 0) return usage();
+        if (!((nargs == 1 && strcmp(args[0], "--dry-run") == 0) || (nargs == 2 && strcmp(args[0], "--send") == 0)))
+            return usage();
     } else if (is_rxpower) {
         if (nargs != 1 || (strcmp(args[0], "--dry-run") != 0 && strcmp(args[0], "--send") != 0)) return usage();
     } else if (is_edid) {
@@ -223,7 +247,8 @@ int main(int argc, char **argv)
                 printf("guard failed: expected FPGA 64/00/00 and the receiver locked at 1920 x 1080\n");
                 rc = 1;
             } else {
-                printf("DRY RUN, nothing sent. Batch F, %zu steps:\n", b.n);
+                int send = nargs == 2;
+                printf("%s Batch F, %zu steps:\n", send ? "SENDING." : "DRY RUN, nothing sent.", b.n);
                 for (size_t k = 0; k < b.n; k++) {
                     const rs_step *sp = &b.step[k];
                     if (sp->kind == RS_STEP_WRITE) {
@@ -233,6 +258,24 @@ int main(int argc, char **argv)
                     } else if (sp->kind == RS_STEP_SLEEP) printf("  %zu SLEEP %u ms  %s\n", k, sp->ms, sp->note);
                     else if (sp->kind == RS_STEP_STREAM)
                         printf("  %zu STREAM %u x %zu bytes, %u ms timeout each  %s\n", k, sp->count, sp->size, sp->ms, sp->note);
+                }
+                if (send) {
+                    stream_stats ss;
+                    memset(&ss, 0, sizeof ss);
+                    ss.f = fopen(args[1], "wb");
+                    if (!ss.f) { perror(args[1]); rc = 1; }
+                    else {
+                        size_t failed = 0;
+                        r = rs_run_batch_ex(t, &b, &failed, stream_to_file, &ss);
+                        fclose(ss.f);
+                        if (r != RS_OK) { printf("batch F STOPPED at step %zu: %s\n", failed, rs_status_name(r)); rc = 1; }
+                        else printf("batch F sent: all steps OK (stream stop sent)\n");
+                        printf("stream: %zu transfers, %zu OK (%zu short), %zu timeouts, %zu errors, %zu bytes -> %s\n",
+                               ss.calls, ss.ok, ss.short_xfers, ss.timeouts, ss.errors, ss.bytes, args[1]);
+                        printf("first transfer lengths:");
+                        for (size_t q = 0; q < ss.calls && q < 8; q++) printf(" %zu", ss.first_len[q]);
+                        printf("\n");
+                    }
                 }
             }
         }

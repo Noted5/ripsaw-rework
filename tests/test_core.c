@@ -735,8 +735,30 @@ static void test_run_batch_ex_streams_and_always_sends_stop(void)
     t->close(t);
 }
 
+static void test_allowlist_accepts_batch_f_packets_only(void)
+{
+    const uint8_t ok[][5] = {
+        {0x01, 0x10, 0x01, 0x06, 0x00}, {0x01, 0x10, 0x01, 0x01, 0x0c}, {0x01, 0x10, 0x01, 0x02, 0x00},
+        {0x01, 0x10, 0x01, 0x05, 0x02}, {0x01, 0x10, 0x01, 0x08, 0x03}, {0x01, 0x10, 0x01, 0x08, 0x01},
+    };
+    int all = 1;
+    for (size_t i = 0; i < sizeof ok / sizeof ok[0]; i++) {
+        const char *id = NULL;
+        all &= rs_allowlist_check(0x01, ok[i], 5, &id) && strncmp(id, "F-", 2) == 0;
+    }
+    CHECK(all);
+    const uint8_t rgb[] = {0x01, 0x10, 0x01, 0x06, 0x08};
+    const uint8_t pattern[] = {0x01, 0x10, 0x01, 0x08, 0x00};
+    const uint8_t led[] = {0x01, 0x10, 0x01, 0x87, 0x03};
+    const char *id = NULL;
+    CHECK(!rs_allowlist_check(0x01, rgb, 5, &id));
+    CHECK(!rs_allowlist_check(0x01, pattern, 5, &id));
+    CHECK(!rs_allowlist_check(0x01, led, 5, &id));
+}
+
 int main(void)
 {
+    test_allowlist_accepts_batch_f_packets_only();
     test_fpga_stream_batch_layout();
     test_fpga_stream_batch_keeps_other_sys_ctl_bits_and_limits_reads();
     test_run_batch_ex_streams_and_always_sends_stop();

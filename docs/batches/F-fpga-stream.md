@@ -1,6 +1,6 @@
 # Batch F: FPGA input format, stream start, first stream bytes (review)
 
-Status: **dry run only, waiting for the user's approval.** Produced by `ripsawctl stream --dry-run` (transcript `captures/transcripts/2026-11-19-230449-stream.txt`: guard reads only, no writes).
+Status: **approved by the user and sent, 2026-11-19. Stream format confirmed; content is colour bars, not the Mac's picture (open question).** Produced by `ripsawctl stream --dry-run` (transcript `captures/transcripts/2026-11-19-230449-stream.txt`: guard reads only, no writes).
 
 ## Goal
 Make the FPGA accept the receiver's 1920 × 1080 60p video, start the stream, and read a bounded amount from EP 0x83. Then check the bytes offline for the framing recovered from the driver (spec §7): markers `00 FF FF C0` (unit start plus 4-byte checksummed header), `00 FF FF C1` (end plus 5-byte trailer) and `00 FF FF 58` (length-prefixed side block, probably audio). This is the first test of the stream format on hardware.
@@ -35,3 +35,15 @@ Volatile FPGA registers, the same writes and order as the Windows driver. The ca
 
 ## After the batch (offline, reads nothing from the card)
 Scan the raw file for the three markers; check the C0 header checksum `(id + a + flags + 0xC0) & 0xFF` and the C1 trailer checksum `(id + b + c + d + 0xC1) & 0xFF` with matching ids; measure the payload length between C0 and C1 against 1920 × 1080 × 2 = 4,147,200 bytes; look at the first payload bytes for UYVY-like values (no 0x00/0xFF).
+
+## Result (2026-11-19 23:09, transcript `captures/transcripts/2026-11-19-230951-stream.txt`)
+- Guard passed. All 6 writes acknowledged, 0 refused, stream stop sent. Receiver still locked afterwards.
+- EP 0x83: the first 56 reads returned full 64 KiB transfers (3,719,168 bytes, `captures/raw/2026-11-19-230951-batchF.raw`, git-ignored, SHA-256 prefix `e0108c1b994751ae`). The remaining 72 reads timed out: the stream stalled.
+- **Framing confirmed on hardware** (offline scan):
+  - The stream starts exactly with `00 FF FF C0` + header `01 01 00 C2`: checksum `(id + a + flags + 0xC0) & 0xFF` correct.
+  - `00 FF FF C1` trailer `01 02 04 38 00`: id matches the header, checksum `(id + b + c + d + 0xC1) & 0xFF` correct. `c d` = 0x0438 = **1080**.
+  - `00 FF FF 58` follows each C1: length 3220, then 3224 bytes. 48 kHz × 2 bytes × 2 channels / 60 = 3200: **audio-sized**.
+  - Second unit: header `02 01 81 44`, trailer `02 02 14 38 11`, both checksums correct.
+  - Video payload has **no 0x00 or 0xFF bytes** (min 7, max 212), consistent with limited-range video and no marker escaping.
+- **Picture** (`docs/raw/batchF-unit2-colour-bars.png`, 514 lines of unit 2 as 1920-pixel UYVY lines): eight vertical **colour bars** (yellow, cyan, green, magenta, red, blue, grey, black) with horizontal glitches. The colours and geometry decode correctly as UYVY 4:2:2 at 3840 bytes per line. The glitches are lost data between the probe's one-at-a-time reads (units were 1.6 and 2.0 MB instead of 4,147,200 bytes).
+- **Not the Mac's desktop.** Open question: either reg 0x08 = 3 selects an FPGA internal test pattern (the driver's log names that function `SetInterPattern`), or the FPGA generates bars because it gets no valid video from the receiver (output bus format IO 0x03/0x04, or an uninitialised VX8897 in the path). The stream stall after 56 transfers is also open (overflow from slow reads is the leading guess).

@@ -3,7 +3,7 @@
 _Last updated: 2026-11-19, Phase 3 started (read-only probing done)._
 
 ## Current phase
-**Phase 3 in progress. Milestone reached: the EDID is programmed and macOS now names the display "Razer Ripsaw"** (batch E, `docs/batches/E-edid.md`). **Batch P sent: the receiver is powered up and locked to the Mac's 1080p60 HDMI signal (1920 × 1080, HDMI mode, InfoFrames present).** **Batch F (FPGA format, stream start, bounded read of EP 0x83) is ready for review: `docs/batches/F-fpga-stream.md`.**
+**Phase 3 in progress. Milestone reached: the EDID is programmed and macOS now names the display "Razer Ripsaw"** (batch E, `docs/batches/E-edid.md`). **Batch P sent: the receiver is powered up and locked to the Mac's 1080p60 HDMI signal (1920 × 1080, HDMI mode, InfoFrames present).** **Batch F sent: the card streams. The recovered framing is confirmed on hardware (checksummed C0/C1 headers, UYVY payload, audio-sized 58 blocks). The picture is colour bars, not the Mac's desktop yet.**
 
 ## Phase 3 results (on the real card, 2026-11-19)
 - Interface 0 claims from userspace libusb without root or any driver. **No DriverKit or system extension is needed.**
@@ -11,10 +11,12 @@ _Last updated: 2026-11-19, Phase 3 started (read-only probing done)._
 - FPGA version = **0x64**.
 - PCA9539A GPIO expander answers with real register values. Port 0 pin 6 is the ADV7604 reset (active low): after the driver's reset pulse the **ADV7604 answers (IO 0xFB = 0x68)**. Pins 0/1 are a mode selection, not a reset (W1/W2 taught us that).
 - The allowlist is enforced in code: an unlisted packet was refused before reaching USB (tested on the real device).
+- **Stream: confirmed** (batch F): EP 0x83 delivers correctly framed UYVY 1920-wide video. Content = colour bars (FPGA test pattern or no-input fallback, open). The stream stalled after 56 transfers with the slow probe reader.
+- **HDMI pass-through is dark** (reported by the user): not set up yet.
 - **Receiver: powered up and TMDS-locked** at 1920 × 1080 HDMI, 1 s after batch P (`docs/batches/P-power-up.md`).
 - **EDID: loaded and served.** Readback 256/256 identical, status 0x7D = 0x01. macOS: display "Razer Ripsaw", vendor 0x06D8 (AVX), product 0x0013, EDID modes offered.
 - Receiver status with the Mac's HDMI connected (before bring-up): TMDS clock and +5 V detected on port A, chip powered down (reset state), sub-map addresses already at the driver's values except IO 0xFC.
-- Traffic sent so far: allowlisted reads P1, P2, P3a–f, the approved writes W1/W2 (once) and W3–W5 (once), batch E (once), and batch P (once) (`captures/transcripts/2026-11-19-*`). PCA9539A output port 0 is now 0x72 (power-on 0x31); an unplug restores the power-on state.
+- Traffic sent so far: allowlisted reads P1, P2, P3a–f, the approved writes W1/W2 (once) and W3–W5 (once), batch E (once), batch P (once), and batch F (once) (`captures/transcripts/2026-11-19-*`). PCA9539A output port 0 is now 0x72 (power-on 0x31); an unplug restores the power-on state.
 
 ## Gate G1
 - **Firmware/bitstream:** the driver uploads none. FX3 firmware and the FPGA bitstream load from onboard flash. Nothing has to be reproduced or carried. `INFERRED`, strong.
@@ -63,10 +65,12 @@ _Last updated: 2026-11-19, Phase 3 started (read-only probing done)._
 - The card sits behind a GenesysLogic USB 3.1 hub shared with an Ethernet adapter. Fine for now. Must retest on a direct Mac port before 1080p60 throughput tests.
 
 ## Next
-1. Batch F (FPGA): read FPGA regs 0x01, 0x02, 0x05, 0x06, 0x08 (new read pattern for the FPGA, reads only); then, for review, the driver's FPGA set-up for 1920 × 1080 / 60p / UYVY (regs 0x06, 0x01, 0x02), stream start (reg 0x08 = 3, reg 0x05 |= 2), and a bounded read of EP 0x83 (a few transfers) to look for `00 FF FF C0` markers. Also the driver's PWM/LED writes, if needed.
-2. Move the card to a direct Mac port before throughput testing.
+1. Stream parser in C (TDD, spec §7), fed by the real capture as a fixture; then an asynchronous reader (8+ overlapping transfers) so whole frames arrive and the stall can be judged.
+2. Diagnose the colour bars, starting with no writes: compare the driver's stream-start path once more (what decides between pattern and live video, reg 0x08 values, VX8897 presence), then propose a small reviewed batch to test the leading hypothesis.
+3. Look at the HDMI pass-through path (VX8897) after live video works.
+4. Move the card to a direct Mac port before throughput testing.
 
 ## What the user must do
-- Review and approve (or refuse) batch F, `docs/batches/F-fpga-stream.md`.
+- Nothing right now. Optional: tell me if the Ripsaw's LED changed during the stream test.
 - Decide on decision 003 (one read-only flash read, or not). No rush: it only matters at Phase 3 init.
 - Later (Phase 3): move the card to a direct USB-C/USB 3 port on the Mac, without the hub. Keep the Mac's HDMI output connected.

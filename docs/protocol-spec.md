@@ -22,6 +22,8 @@ All `OBSERVED` on the card, serial 201134600209, through the GenesysLogic hub at
 
 - **EDID load works** (`OBSERVED`, batch E): repeater 0x76 := SPA location, 256 single-byte writes to EDID map 0x6C (`01 36 01 off val`), repeater 0x77 := 0x01, status 0x7D bit 0 set within the poll, then a hot-plug pulse on PCA9539A port 0 pin 2 (1 for 100 ms, back to 0). macOS re-read the EDID and named the display "Razer Ripsaw". This works with the ADV7604 still in power-down (IO 0x0C = 0x60), so the EDID/DDC block does not need the receiver core powered.
 - **Receiver lock works** (`OBSERVED`, batch P): after the 36-write power-up (driver order, cross-checked with Linux), the ADV7604 locks to the Mac's 1080p60 within 1 s: IO 0x6A = 0xF1 (TMDS clock and lock on port A), HDMI 0x05 = 0xF0 (HDMI, +H/+V sync), active 1920 × 1080 (HDMI 0x07–0x0A = 57 80 04 38), AVI and Audio InfoFrames present (IO 0x60 = 0x03). The EDID stays active.
+- **Stream format confirmed** (`OBSERVED`, batch F): FPGA set to 1920 × 1080 60p UYVY (regs 0x06/0x01/0x02), SYS_CTL 0x05 = 0x02, reg 0x08 = 3. EP 0x83 then delivers 64 KiB transfers that start with `00 FF FF C0` + a header whose checksum is correct, UYVY payload with no 0x00/0xFF bytes, a `00 FF FF C1` trailer with matching id and correct checksum whose bytes `c d` are the height (0x0438 = 1080), then a `00 FF FF 58` block of 3220–3224 bytes (audio-sized for 48 kHz stereo 16-bit at 60 fps). Content: colour bars (see batch F); whether that is an FPGA test pattern or a no-input fallback is open.
+- **HDMI pass-through output is dark** (`OBSERVED` by the user: Mac → Ripsaw HDMI IN, Ripsaw HDMI OUT → Lenovo 1080p60 monitor, monitor shows nothing). Its path is not set up by batches E/P/F. Candidates: the VX8897 (I²C 0x30) or the FPGA.
 - **Hot-plug: PCA9539A port 0 pin 2, active low via an inverter** (`OBSERVED`): 0 = connected (normal), 1 = unplugged.
 
 ## 0. Never-send list
@@ -224,14 +226,14 @@ Any other `cc` value is not a marker. The search steps through the buffer lookin
 - A header or trailer whose checksum fails, or a trailer with a different `id`, resets the parser to "hunting" (state 0). Mismatched ids are counted.
 - `flags` bit 0 = 1: progressive. Bit 0 = 0: interlaced field; then bit 7 = 1 means field 2, otherwise field 1, and the expected unit size is half a frame.
 - The payload bytes between the end of the header and the start of the `C1` marker are copied, chunk by chunk, into the frame buffer. One unit = **one frame** (or one field). The driver counts payload bytes and compares the total against the expected frame size; a shortfall that is a multiple of 16 KiB is counted as a lost transfer.
-- `a`, `b`, `c`, `d`: meaning unknown (not used for framing). `GUESSED`: counters or a timestamp.
+- `a`, `b`, `c`, `d`: not used for framing by the driver. `OBSERVED` on the card: header `a` = 0x01; trailer `b` = 0x02, `c d` = 0x0438 (1080, the frame height; a top bit 0x10 in `c` appeared on the second unit).
 - At the end of a buffer inside a unit, the parser holds back up to 4 trailing bytes that could be the start of a split `00 FF FF` marker.
 - Note on stuffing: if video data itself could contain `00 FF FF C0/C1/58`, the format would need escaping. No escape handling exists in the parser. `INFERRED`: the card avoids those byte values in the payload, for example because YUV video in limited range never contains 0x00 or 0xFF. To check on real data.
 
 ### 7.4 Side-data block ('X')
 - Accepted only right after a complete video unit (state after `C1`).
 - 4-byte big-endian length L, then L bytes, which may cross transfers. They are passed to a second sink (`0x24a0c` → `0x21414` / `0x24ab0`) that has its own ring buffer.
-- `GUESSED`: this is the **audio** (HDMI PCM, interleaved with video). Not yet confirmed; the sink class has no telling strings yet.
+- `INFERRED` (from size): this is the **audio**. On the card the block is 3220–3224 bytes per frame, which matches 48 kHz × 16-bit × stereo / 60 fps = 3200 bytes plus a little. Sample format still to confirm.
 
 ### 7.5 Unit order (state machine)
 `hunt → C0 header → payload → C1 trailer → [X length + data] → C0 …`. A `C0` seen while a unit is still open is counted and restarts the unit.
