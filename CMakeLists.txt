@@ -24,7 +24,8 @@ add_library(ripsaw_core STATIC
   src/core/transport_replay.c
   src/core/ripsaw.c
   src/core/batch.c
-  src/core/batch_p.c)
+  src/core/batch_p.c
+  src/core/parser.c)
 target_include_directories(ripsaw_core PUBLIC src/core)
 target_compile_options(ripsaw_core PRIVATE ${RS_WARN} ${RS_SAN})
 
@@ -44,3 +45,14 @@ target_link_libraries(test_core PRIVATE ripsaw_core)
 target_compile_options(test_core PRIVATE ${RS_WARN} ${RS_SAN})
 target_link_options(test_core PRIVATE ${RS_SAN_LINK})
 add_test(NAME core COMMAND test_core)
+
+add_executable(test_parser tests/test_parser.c)
+target_link_libraries(test_parser PRIVATE ripsaw_core)
+target_compile_options(test_parser PRIVATE ${RS_WARN} ${RS_SAN})
+target_link_options(test_parser PRIVATE ${RS_SAN_LINK})
+add_test(NAME parser COMMAND test_parser)
+
+add_executable(ripsaw-parse src/tools/ripsaw-parse.c)
+target_link_libraries(ripsaw-parse PRIVATE ripsaw_core)
+target_compile_options(ripsaw-parse PRIVATE ${RS_WARN} ${RS_SAN})
+target_link_options(ripsaw-parse PRIVATE ${RS_SAN_LINK})
