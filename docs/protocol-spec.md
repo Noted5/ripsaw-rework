@@ -15,6 +15,10 @@ These code paths exist in the driver. Nothing reached from them may ever be sent
 | `CryptoAT88::*` (`CryptoFuse`, `ClearSecurityEEPROM`, `ClearConfigMemory`, `SetCryptoSerialNumber`, `CustomizeHWInit`, `CryptoSetCS`) | Atmel AT88 CryptoMemory. Fuse blowing is irreversible; clearing it may make the card refuse to work. Read-only use (`CryptoCheck`, `GetCryptoSerialNumber`) is also excluded until its requests are fully understood, because AT88 authentication changes the chip's state. |
 | `Device::getHwInfoFromFX3Flash` and anything that writes FX3 SPI flash ("Change DevConfig value") | FX3 firmware and card configuration live there. A bad write bricks the USB side. |
 | Any FPGA configuration or flash programming path | The FPGA bitstream is in onboard flash (`INFERRED`, §2). |
+| Opcodes **0x05, 0x06, 0x07, 0x08, 0x09** | The AT88 CryptoMemory wire protocol (§4.6). |
+| Opcodes **0x0D, 0x15** (24-bit-address write and its companion) | FX3 flash write path. |
+| Opcode **0x0E, 0x16** (flash read and status) | Read-only, but flash traffic. Only with the user's explicit approval. |
+| Opcode 0x01/0x03 to I²C address **0xA0** | 2-byte-addressed EEPROM, likely the FX3 boot/config EEPROM. |
 
 ## 1. Hardware model
 | Part | Evidence | Label |
@@ -26,7 +30,18 @@ These code paths exist in the driver. Nothing reached from them may ever be sent
 | GPIO expander: NXP PCA9539A (class `CPCA9539A`), used to reset/power the receivers | strings | `INFERRED` |
 | `CVX8897`: unknown part with register tables named like `REG_1280_720_60P_422_To_1280_720_30P_422` (frame-rate conversion) | strings | `INFERRED` role, part `GUESSED` |
 | Security chip: Atmel AT88 CryptoMemory | strings | `INFERRED` |
-| Both IT6603 and ADV7604 code exist in one driver; which one this board actually has is open (the driver may serve several AVerMedia models) | | open |
+| Both IT6603 and ADV7604 code exist in one driver. For PID 0x0D00 the driver has a dedicated branch that programs the ADV7604 (`0x22518`), and the ADV7604 init writes the Ripsaw EDID. So the Ripsaw's HDMI receiver is the **ADV7604** | `0x22518`, `0x48910` | `INFERRED` |
+| TI TLV320AIC3101 audio codec, reset through the PCA9539A (`CRXADV7604::TI3101Init`, "This SKU does not support TI3101") | strings, `0x40d58` | `INFERRED` |
+
+### 1.1 I²C addresses (8-bit form; the wire carries `addr >> 1`)
+| Chip | Address | Evidence |
+|---|---|---|
+| Lattice ECP3 FPGA (`CLFE3`) | **0x20** | constructor at `0x11c54` stores 0x20 |
+| PCA9539A GPIO expander | **0xE8** | constructor stores 0xE8 |
+| VX8897 | **0x30** | constructor stores 0x30 |
+| ADV7604 maps (table at VA `0x80b60`) | `40 22 4C 70 94 44 48 52 60 62 64 68 6C 78 7C 80 90 84 54 A0 5C A8 70 7E` | index 0 = 0x40 matches the ADV7604 default IO-map address; index 12 = **0x6C is the EDID map** (the 256 EDID bytes are written there); index 10 = 0x64 holds the register-0x77 EDID control bit |
+| 2-byte-addressed EEPROM | **0xA0** | special case in opcode 0x01. Never written |
+These are `OBSERVED` as constants; whether the board wires each chip is `INFERRED`.
 
 Host access to the I²C chips is tunnelled through the card (`I2CSubSend` / `I2CSubRecv`, `HAL_I2CReadByte` / `HAL_I2CWriteBlock`). Transport (control vs bulk EP 0x01) is not yet known.
 
@@ -80,19 +95,19 @@ Methods of the command object (vtable VA `0xaa0f0`, built in `0x171f0`). Layouts
 
 | Op | OUT layout | IN reply | Wrapper | Probable purpose | Allowlist status |
 |---|---|---|---|---|---|
-| 0x01 | `01, addr7, mode, data[n]`; mode = 1, or 2 when addr8 = 0xA0 | none | `0x231e4` | I²C write, bus A (`addr7` = 8-bit address >> 1) | candidate, per target chip. **Writes to 8-bit address 0xA0 (EEPROM range) excluded** until the target is known |
-| 0x03 | `03, addr7, 1, data[n]` | none | `0x231e4` | I²C write, bus B | candidate, per target chip |
+| 0x01 | `01, addr7, sublen, sub[sublen], data[n]`; `sublen` = 1, or 2 when addr8 = 0xA0 | none | `0x231e4` | I²C write, bus A (`addr7` = 8-bit address >> 1). Reached via I²C-bus `SubSend` (§4.6) | candidate, per target chip and register. **Address 0xA0 NEVER** (2-byte-addressed EEPROM: likely FX3 boot/config EEPROM) |
+| 0x03 | `03, addr7, 1, sub, data[n]` | none | `0x231e4` | I²C write, bus B | candidate, per target chip |
 | 0x02 | `02, addr7, wlen, rlen, wdata[wlen]` | `rlen` bytes | `0x22ffc` | I²C write-then-read, bus A (register read) | read-only probe candidate |
 | 0x04 | `04, addr7, wlen, rlen, wdata[wlen]` | `rlen` bytes | `0x22ffc` | I²C write-then-read, bus B | read-only probe candidate |
-| 0x05 | `05, data[n]`, then the driver waits 8 ms | none | `0xc0` slot `0x23f08` | unknown write | blocked (unknown) |
-| 0x06 | `06, n` | `n` bytes | `0x23fe0` | unknown read | blocked until purpose known |
-| 0x07 | `07, data[n]`, then 8 ms wait | none | `0x2412c` | unknown write | blocked (unknown) |
-| 0x08 | `08` | none | `0x23e80` | unknown action | blocked (unknown) |
-| 0x09 | `09, b` | none | `0x24204` | unknown, one argument | blocked (unknown) |
-| 0x0B | `0B, a, b, c` | none | `0x22d88` | unknown, three arguments | blocked (unknown) |
+| 0x05 | `05, data[n]`, then the driver waits 8 ms | none | `0x23f08` | **AT88 CryptoMemory**: send 4-byte command | **NEVER** |
+| 0x06 | `06, n` | `n` bytes | `0x23fe0` | **AT88**: read n bytes | **NEVER** |
+| 0x07 | `07, data[n]`, then 8 ms wait | none | `0x2412c` | **AT88**: write data | **NEVER** |
+| 0x08 | `08` | none | `0x23e80` | **AT88** (start/reset of the 2-wire bus) | **NEVER** |
+| 0x09 | `09, n` | none | `0x24204` | **AT88**: wait n clocks | **NEVER** |
+| 0x0B | `0B, pin, a, value` | none | `0x22d88` | **FX3 GPIO set**. Seen: `0B 2D 01 v`, a reset pulse on pin 0x2D (45) during hardware init | candidate (exact values only, §5) |
 | 0x0D | `0D, a2, a1, a0, lenH, lenL, data[len]` | none | `0x2339c` | **24-bit-address memory write: shaped like SPI flash programming** | **NEVER** |
 | 0x15 | `15, b` | none | `0x2339c` (alt mode) | companion of 0x0D (shaped like a flash erase/command byte) | **NEVER** |
-| 0x0E | `0E, a2, a1, a0, lenH, lenL` | `len` bytes | `0x2354c` | 24-bit-address memory read (shaped like flash read) | **NEVER** (CLAUDE.md: no flash-like traffic), unless the user explicitly approves |
+| 0x0E | `0E, a2, a1, a0, lenH, lenL` | `len` bytes | `0x2354c` | **FX3 flash read**. Seen: `0E 02 07 FE 02 00` (512 bytes) in `getHwInfoFromFX3Flash`; the last 32 bytes are the board's hardware info | **blocked**: read-only, but flash traffic. Needs the user's explicit approval (see §5.3) |
 | 0x16 | `16` | 1 byte | `0x2354c` (alt mode) | companion read (shaped like flash status) | **NEVER** |
 | 0x0F | `0F, a, b` | none | `0x23708` | unknown, two arguments | blocked (unknown) |
 | 0x0F | `0F, n, rec[n×5]` (n < 13), only if a device version field > 0x101 | 1 byte | `0x22dc4` | batched 5-byte records (register batch?). Same opcode as above, other layout | blocked (unknown) |
@@ -101,13 +116,47 @@ Methods of the command object (vtable VA `0xaa0f0`, built in `0x171f0`). Layouts
 | 0x52 'R', 0x53 'S' | `52, b` / `53` | 1 byte | `0x22f88`, `0x22fc8` | never reach the wire (filtered out by `0x22e7c`) | n/a |
 | 0x29, 0x2A | ? | ? | not found yet | | blocked |
 
+### 4.6 Path from chip drivers to opcodes
+`OBSERVED` call chain: chip object (ADV7604, FPGA, PCA9539A, VX8897, IT6603) → I²C-bus object (vtable VA `0xa9b10`, device field `+0x4a0`) → inner object with a mutex (vtable `0xa9b98`) → command object (device field `+0x268`) → `0x22e7c`.
+| Bus method | Inner method | Command slot | Opcode |
+|---|---|---|---|
+| `+0x08 SubSend(addr8, sub, sublen, data, len, bus)`; sub+data ≤ 60 bytes | `+0x18` | `+0x78` | 0x01 (bus 0) / 0x03 (bus 1) |
+| `+0x10 SubRecv(addr8, sub, sublen, buf, len, bus)` | `+0x20` | `+0x70` | 0x02 / 0x04 |
+| `+0x30` / `+0x38` / `+0x40` / `+0x48` / `+0x50` | direct | `+0xc0` / `+0xc8` / `+0xd0` / `+0xb8` / `+0xd8` | 0x05 / 0x06 / 0x07 / 0x08 / 0x09: used **only** by the AT88 library (through a global set in the `CryptoAT88` constructor) |
+Every chip helper seen so far passes bus 0, so normal traffic uses opcodes 0x01/0x02 (`INFERRED`; the decompiler lost the bus argument at one call).
+
 ### 4.5 Stream start/stop (`0x23838`, vtable slot 0xA0)
 - Start: calls two methods on the FPGA/front-end object (`0x3d404(obj, 1)`, then `0x3cf04`), clears counters, then `0x23a70`: waits 100 ms and queues **8 bulk IN transfers of 0x10000 bytes** on the stream pipe. Each completion counts non-empty and zero-length transfers and resubmits (`0x23de8`). `OBSERVED`.
 - Stop: marks stopping, ABORT_PIPE on the stream pipe, waits up to 5 s for outstanding transfers, waits 100 ms, then `0x3d404(obj, 0)`. `OBSERVED`.
 - Open: where the received bytes are parsed. `0x23de8` does not touch the data, so frames are consumed elsewhere (KS pin path, `ParseAVerData`).
 
 ## 5. Initialisation order
-_Not started._
+
+### 5.1 Driver construction (`0x11c54`) `OBSERVED`
+Builds the logger, I²C-bus object, AT88 object, PCA9539A (0xE8), VX8897 (0x30), FPGA (0x20) and reads the hardware-info block (`getHwInfoFromFX3Flash`, opcode 0x0E). Bits in that block decide which optional objects exist (`DevConfig` byte 0x13: bit 2 creates an extra object at device `+0xa0`, bit 3 sets an ADV7604 option; byte 0x12 = 0 clears another option). A blank byte (0xFF) is replaced by **3**.
+
+### 5.2 Hardware init (`0x12fa0`, called from the power state machine `0x13370`) `OBSERVED`
+1. AT88 initialisation and anti-clone check. If the registry value `Key` equals 0x153B74E, the check is skipped. If the check fails, the driver tears down all chip objects. **This check happens entirely in the host driver. Our implementation does not perform it** (decision 002). `INFERRED`: the card does not depend on it, because the vendor's own driver has a bypass that skips it entirely.
+2. FX3 GPIO reset (BoardIndex 0): opcode 0x0B on pin 0x2D. With the default registry value `GPIO_RESET_FPGA` = 0, this is a single `0B 2D 01 v` with v = 1 if a device flag at `+0xe4` is set, else 0. With `GPIO_RESET_FPGA` = 0x2D: 1, wait 500 ms, 0, wait 500 ms, 1.
+3. Receivers power on: IT6603 object (`+0x60`), ADV7604-side object (`+0x68`, two power methods), VX8897 (`+0x70`), when present.
+4. If bcdDevice < 0x0203, wait 2 s. (This card: 0x0210, so no wait.)
+5. FPGA `HardwareInit` (§9).
+
+### 5.3 Stream power-up (`0x12ba4`) `OBSERVED`
+Powers the receiver objects again, sets the ADV7604 operating mode, runs `0x4b900`, and calls the ADV7604 object's `+0x10` power method.
+
+### 5.4 EDID programming (`ADIAPI_TvInit`, `0x48910`) `OBSERVED`
+1. Read-modify-write: ADV7604 map[10] (0x64) register 0x77, bit 0 := 1.
+2. PCA9539A GPIO, mask 0x02 := 0 (hot-plug low).
+3. Write the 256-byte Ripsaw EDID (§3) to I²C 0x6C, one byte per transaction: register = offset 0–255, value = EDID byte. On the wire, each is `01 36 01 <offset> <byte>`.
+4. Hot-plug pulse (`0x153e4`): GPIO mask 0x02 := 0, wait 10 ms, := 1, wait 100 ms, := 0.
+- `INFERRED`: the GPIO line drives the HDMI hot-plug signal (or its inverse). The final level being 0 suggests the line is active-low, or that the pulse only signals a re-read. To be checked on the card: the Mac should re-read the EDID and show "Razer Ripsaw".
+- The PCA9539A register encoding (`SetGPIO` → which register and bit) still has to be decoded.
+
+### 5.5 Not yet recovered
+- The ADV7604 register programming done by ADI's reference stack (`TVAPP_TvInit`, `ADIAPI_TvSetOperatingMode`, `APP_SelectInput`, `ADIAPI_TvSetAuxInterface` with tables at VA `0x72680`): about 94 functions, 61 KB of code. Next step: extract the register writes in order, and cross-check them against the public ADV7604 register documentation and the Linux `adv7604` driver.
+- VX8897 role and init.
+- The PCA9539A pin map.
 
 ## 6. Input detection
 _Not started._
@@ -152,13 +201,28 @@ Any other `cc` value is not a marker. The search steps through the buffer lookin
 `hunt → C0 header → payload → C1 trailer → [X length + data] → C0 …`. A `C0` seen while a unit is still open is counted and restarts the unit.
 
 ### 7.6 Pixel format
-Not yet known. The expected frame size comes from the mode set on the FPGA. Strings mention YUY2 and RGB24. To be settled by the init analysis and by a capture.
+The FPGA's default after `HardwareInit` is **UYVY 4:2:2** at 1920×1080 60p (§9). YUY2 and RGB24 can be selected through reg 0x06. Which format the KS pin requests at stream start is not yet traced. `INFERRED`: UYVY, 2 bytes per pixel, so 4,147,200 bytes per 1080p frame. Limited-range YUV avoids 0x00/0xFF, which fits the absence of marker escaping (§7.3).
 
 ## 8. Audio
 _Not started._
 
-## 9. Status, errors, FPGA version, "FPGA workaround"
-_Not started. Strings: `FPGA version = 0x%02X`, `Execute FPGA workaround`._
+## 9. FPGA (Lattice ECP3) registers, version, "FPGA workaround"
+I²C address 0x20, one-byte registers: write = `01 10 01 <reg> <val>`, read = `02 10 01 01 <reg>` with a 1-byte reply (`INFERRED` packet form, from §4.4 and §4.6).
+| Reg | Name in driver logs | Use | Label |
+|---|---|---|---|
+| 0x00 | (GetVersion) | **FPGA version**, read first in `HardwareInit` | `OBSERVED` |
+| 0x01 | `LFE_VI_RES` | input resolution code: 0 640×480, 1 720×480, 2 720×576, 3 800×600, 4 1024×768, 5 1280×720, 6 1280×768, 7 1280×800, 8 1280×1024, 9 1360×768, 10 1440×900, 11 1680×1050, 12 1920×1080 | `OBSERVED` |
+| 0x02 | `LFE_VI_FR` | frame-rate code: 0 60p, 1 60i, 2 30p, 3 50p, 4 50i, 5 25p, 6 24p | `OBSERVED` |
+| 0x05 | `REG_LFE_SYS_CTL` | read-modify-write, bit 1 set by `SetWorkMode` at stream start | `OBSERVED` |
+| 0x06 | `REG_LFE_VI_CLR_FMT` | colour format: 8 RGB24, 1 YUY2, 0 UYVY (YUV444 has no code); then read-modify-write bit 2 from a flag | `OBSERVED` |
+| 0x08 | (`SetInterPattern`) | written 3 at stream start, 1 at stream stop. The log name suggests a test-pattern / pipeline control | `OBSERVED` writes, meaning `GUESSED` |
+| 0x80–0x89 | (`SetPWMMode`) | PWM / LED: `0x87 = 3`, `0x89 = 3`, then a sequence on 0x80/0x81/0x83/0x84/0x86 | `OBSERVED` writes, meaning `INFERRED` |
+
+`HardwareInit` order (`0x3c858`) `OBSERVED`: read reg 0x00 → `SetVideoInputFormat(1920×1080, 60p, UYVY, 0)`: write 0x06 = 0, read 0x06, write 0x06 = value with bit 2 clear, write 0x01 = 12, write 0x02 = 0 → write 0x87 = 3, 0x89 = 3 → if device flag `+0x564` is 0: write 0x80 = 0x22, 0x81 = 0, 0x83 = 1, 0x84 = 0xF4, 0x86 = 0x21, 0x80 = 0x22, 0x81 = 100, 0x83 = 3, 0x84 = 0xE8, 0x86 = 0x22; else write 0x80 = 0x21, 0x81 = 100, 0x86 = 0x11.
+
+Stream start (§4.5) adds: reg 0x08 = 3, then `SetWorkMode` (reg 0x05 |= 2). Stream stop: reg 0x08 = 1.
+
+"FPGA workaround" (`0x46540`, run from the ADV7604 interrupt routine): if one of three counters on another object reaches 4 or more, the driver runs `0x147e8`, waits 100 ms, and runs `0x14608` (a re-initialisation). It is a recovery path, not something needed on every start (`INFERRED`).
 
 ## 10. HDCP and no-signal
-_Not started. Strings: `HDCP authenticated`, `HDCP timer reach, reset !!`, `VSTATE_HDCPSet`._
+_Not started. Strings: `HDCP authenticated`, `HDCP timer reach, reset !!`, `VSTATE_HDCPSet`. The `RXLIB_MvIsr` routine reads an ADV7604 map[5] (0x44) register and keeps its bit 7 as a status flag; to be decoded._

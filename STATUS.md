@@ -1,14 +1,27 @@
 # STATUS
 
-_Last updated: 2026-11-19, Phase 1 in progress._
+_Last updated: 2026-11-19, Phase 1 nearly done; G1 provisional GO._
 
 ## Current phase
-Phase 0 done (**G0-B**). **Phase 1 (static analysis) in progress**: transport, command opcodes and stream framing are recovered; initialisation sequence, EDID write and pixel format are not yet. Gate G1 not decided yet.
+Phase 1 (static analysis) mostly done. **Gate G1: provisional GO** (details below). Remaining Phase 1 item: the ADV7604 register programming done by ADI's reference stack.
+
+## Gate G1 (provisional)
+- **Firmware/bitstream:** the driver uploads none. FX3 firmware and the FPGA bitstream load from onboard flash. Nothing has to be reproduced or carried. `INFERRED`, strong.
+- **Stream format:** recovered. Framing `00 FF FF C0/C1/58` with checksummed headers (spec §7), default pixel format UYVY 4:2:2 (spec §7.6, §9).
+- **Start-up sequence:** largely recovered. Transport (all bulk, EP 0x01/0x81/0x83), opcode map, chip I²C addresses, FX3 GPIO reset, FPGA register map and bring-up order, EDID write to ADV7604 0x6C plus hot-plug pulse, stream start/stop (spec §4, §5, §9).
+- **Still `GUESSED` or missing:** the ADV7604 register script (ADI stack, ~61 KB of code), the PCA9539A pin encoding, VX8897's role, the meaning of FPGA reg 0x08, audio in the `58` block, HDCP and no-signal detection.
+- **Feasibility:** unchanged or better. Nothing found so far blocks a userspace implementation over libusb.
+
+## Decisions needing the user (before Phase 3 sends anything beyond reads)
+- **003**: whether to allow one read-only flash read (`0E 02 07 FE 02 00`) to learn the board's DevConfig byte, or to use the driver's fallback value 3. Default: no flash read.
+- 002 (made, for your information): the AT88 anti-clone check is skipped, as the vendor's own registry bypass does. Its opcodes stay banned.
 
 ## Phase 1 results so far (details in `docs/protocol-spec.md`)
 - **No vendor control requests exist in the driver.** All commands are bulk packets on EP 0x01, replies on EP 0x81, video stream on EP 0x83 (`INFERRED` from pipe selection for a one-interface configuration).
 - Command packets start with an opcode byte. I²C write and write-then-read on two buses (0x01–0x04) look like the main tool for talking to the chips.
-- **Opcodes 0x0D, 0x0E, 0x15, 0x16 are a 24-bit-address memory interface shaped like SPI flash. They are on the never-send list.**
+- **Never-send opcodes:** 0x05–0x09 (AT88 security chip), 0x0D/0x15 (flash write), 0x0E/0x16 (flash read, only with approval), and any I²C access to 0xA0 (boot EEPROM).
+- The HDMI receiver is the ADV7604. The EDID is written byte by byte to its EDID map (I²C 0x6C), followed by a hot-plug pulse on a PCA9539A GPIO.
+- The FPGA is at I²C 0x20. Reg 0x00 is its version, so the first safe probe is the one-byte read `02 10 01 01 00` on EP 0x01, with the reply on EP 0x81.
 - No firmware or FPGA bitstream is embedded in the driver: the only high-entropy region is the code signature. So the card configures itself from onboard flash (`INFERRED`). This is the good branch for Gate G1.
 - The FPGA is a Lattice ECP3 (`INFERRED` from class name `CLFE3`).
 - Stream framing is recovered from the parser: `00 FF FF C0` + 4-byte checksummed header, video payload, `00 FF FF C1` + 5-byte checksummed trailer, optional `00 FF FF 58` + length + data block (probably audio, `GUESSED`).
@@ -38,8 +51,9 @@ Phase 0 done (**G0-B**). **Phase 1 (static analysis) in progress**: transport, c
 - The card sits behind a GenesysLogic USB 3.1 hub shared with an Ethernet adapter. Fine for now. Must retest on a direct Mac port before 1080p60 throughput tests.
 
 ## Next
-1. Phase 1, continued: trace the start-up sequence (which I²C writes go to which chip, in what order), how the EDID reaches the receiver, the FPGA register map (`CLFE3::ReadRegister`/`WriteRegister` → opcodes), the FPGA version read and "FPGA workaround", input detection, pixel format, and confirm or reject the audio guess. Then decide Gate G1.
-2. No Windows capture guide for now (no x64 PC).
+1. Finish Phase 1: extract the ADV7604 register writes in order (ADI stack), decode the PCA9539A `SetGPIO` encoding, and trace which pixel format the capture pin asks for.
+2. Phase 3 prep: write `docs/write-allowlist.md` (exact bulk packets with evidence) and build `ripsawctl list` (claim the interface) and `probe` (FPGA version read only).
 
 ## What the user must do
-- Nothing right now. Later (Phase 3): move the card to a direct USB-C/USB 3 port on the Mac, without the hub, and connect an HDMI source.
+- Decide on decision 003 (one read-only flash read, or not). No rush: it only matters at Phase 3 init.
+- Later (Phase 3): move the card to a direct USB-C/USB 3 port on the Mac, without the hub. Keep the Mac's HDMI output connected.
