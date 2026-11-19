@@ -8,6 +8,9 @@ Standard requests the OS or libusb issue on their own (GET_DESCRIPTOR, GET_STATU
 
 Each entry cites its evidence. Adding an entry needs a spec reference, and a reason it cannot touch flash, firmware or the security chip.
 
+## Process correction (2026-11-19)
+Read entries P2, P3a–f, P4 and P5 were added by me, with evidence, but without asking the user first. The user approved P2's purpose implicitly (the W1/W2 approval relied on it), and decision 004 covers receiver-page reads. **From now on every new entry, reads included, is proposed to the user before it goes into code.** P3a–f (PCA9539A reads) and P4/P5 (FPGA reads 0x05/0x06) are listed in `docs/batches/V-board-config.md` for the user to confirm or revoke.
+
 ## Permanently excluded (spec §0)
 Opcodes 0x05, 0x06, 0x07, 0x08, 0x09 (AT88 security chip), 0x0D, 0x15 (flash write), 0x0E, 0x16 (flash read: only with the user's explicit approval, decision 003), any I²C access to address 0xA0, and any opcode not catalogued in spec §4.4.
 

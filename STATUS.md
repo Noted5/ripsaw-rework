@@ -71,6 +71,6 @@ _Last updated: 2026-11-19, Phase 3 started (read-only probing done)._
 3. HDMI pass-through: re-check after batch V.
 
 ## What the user must do
-- Unplug and replug the card when convenient (into a direct Mac port if you have a USB-C-to-A adapter rather than the hub), so the next test starts from a clean power-on state.
+- Review `docs/batches/V-board-config.md`: approve the VX8897 reads P6/P7 (or not), and confirm or revoke the read entries P2–P5 I added without asking. The card was replugged at 23:25 and is back at its power-on state (still through the hub).
 - Decide on decision 003 (one read-only flash read, or not). No rush: it only matters at Phase 3 init.
 - Later (Phase 3): move the card to a direct USB-C/USB 3 port on the Mac, without the hub. Keep the Mac's HDMI output connected.
