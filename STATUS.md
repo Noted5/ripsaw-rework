@@ -3,7 +3,13 @@
 _Last updated: 2026-11-19, end of Phase 0._
 
 ## Current phase
-Phase 0 is done. **Gate G0 = G0-B** (vendor-specific interface, nothing binds). Waiting for the user's answers to the batched G0 questions before Phase 1 is scoped.
+Phase 0 is done. **Gate G0 = G0-B** (vendor-specific interface, nothing binds). User answers are in (below). Phase 1 (static analysis) is next.
+
+## User answers (2026-11-19)
+- **No x64 Windows PC.** Phase 2 traces are not possible. Every protocol fact will be at best `INFERRED` from static analysis, and Phase 3 needs extra care. Practical alternative if this stalls: any x64 Windows PC running the card and sending video to the Mac over NDI/SRT.
+- **HDMI sources:** this Mac's own HDMI output looped into the card (best for exact test patterns and modes), a Nintendo Switch 2, other consoles, a PC or laptop. Whether the Switch 2 uses HDCP is not yet tested.
+- **No paid Apple Developer account; SIP stays on.** So the **OBS plugin is the main supported route**. A system-wide Camera Extension (QuickTime/Zoom) depends on what Apple allows without a paid account; that is checked in Phase 5 and is not promised. No DriverKit path.
+- **Today:** the card is not listed in OBS or QuickTime. This matches the measurements.
 
 ## Proven (with evidence)
 - The card enumerates as `1532:0D00`, "Razer Ripsaw", serial 201134600209, at **SuperSpeed 5 Gb/s** (`docs/device-enumeration.md`, `docs/raw/`).
@@ -24,7 +30,7 @@ Phase 0 is done. **Gate G0 = G0-B** (vendor-specific interface, nothing binds). 
 
 ## Next
 1. Phase 1: install Ghidra + JDK (`brew install --cask ghidra`, `brew install openjdk@21`), import `re/input/Ripsawx64.sys`, catalogue every URB / control and bulk command, start `docs/protocol-spec.md`.
-2. Write `docs/windows-capture-guide.md` if an x64 Windows PC is available.
+2. No Windows capture guide for now (no x64 PC).
 
 ## What the user must do
-- Answer the G0 questions (Windows PC, HDMI source, Apple Developer account, SIP stance, current OBS behaviour).
+- Nothing right now. Later (Phase 3): move the card to a direct USB-C/USB 3 port on the Mac, without the hub, and connect an HDMI source.
