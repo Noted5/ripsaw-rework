@@ -1,0 +1,44 @@
+cmake_minimum_required(VERSION 3.20)
+project(ripsaw C)
+
+set(CMAKE_C_STANDARD 17)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
+set(CMAKE_OSX_ARCHITECTURES arm64)
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Debug)
+endif()
+
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(LIBUSB REQUIRED IMPORTED_TARGET libusb-1.0)
+
+set(RS_WARN -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wstrict-prototypes -Werror)
+set(RS_SAN $<$<CONFIG:Debug>:-fsanitize=address,undefined -fno-omit-frame-pointer -g>)
+set(RS_SAN_LINK $<$<CONFIG:Debug>:-fsanitize=address,undefined>)
+
+# Core: no UI dependencies. Transport-independent logic plus the replay transport.
+add_library(ripsaw_core STATIC
+  src/core/allowlist.c
+  src/core/cmd.c
+  src/core/transcript.c
+  src/core/transport_replay.c
+  src/core/ripsaw.c)
+target_include_directories(ripsaw_core PUBLIC src/core)
+target_compile_options(ripsaw_core PRIVATE ${RS_WARN} ${RS_SAN})
+
+# Real USB transport (libusb), kept separate so tests never need hardware.
+add_library(ripsaw_usb STATIC src/core/transport_libusb.c)
+target_link_libraries(ripsaw_usb PUBLIC ripsaw_core PkgConfig::LIBUSB)
+target_compile_options(ripsaw_usb PRIVATE ${RS_WARN} ${RS_SAN})
+
+add_executable(ripsawctl src/tools/ripsawctl.c)
+target_link_libraries(ripsawctl PRIVATE ripsaw_usb)
+target_compile_options(ripsawctl PRIVATE ${RS_WARN} ${RS_SAN})
+target_link_options(ripsawctl PRIVATE ${RS_SAN_LINK})
+
+enable_testing()
+add_executable(test_core tests/test_core.c)
+target_link_libraries(test_core PRIVATE ripsaw_core)
+target_compile_options(test_core PRIVATE ${RS_WARN} ${RS_SAN})
+target_link_options(test_core PRIVATE ${RS_SAN_LINK})
+add_test(NAME core COMMAND test_core)
