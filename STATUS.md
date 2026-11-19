@@ -3,7 +3,7 @@
 _Last updated: 2026-11-19, Phase 3 started (read-only probing done)._
 
 ## Current phase
-**Phase 3 in progress.** Receiver confirmed and readable. Its EDID RAM is empty (all zeros), which explains the Mac's nameless display. **Batch E (EDID load) is ready for review: `docs/batches/E-edid.md`.** Approval scheme: reviewed batches (decision 004).
+**Phase 3 in progress. Milestone reached: the EDID is programmed and macOS now names the display "Razer Ripsaw"** (batch E, `docs/batches/E-edid.md`). Next: power up the receiver and get it to lock onto the Mac's 1080p60 signal, then the FPGA format and the first stream bytes.
 
 ## Phase 3 results (on the real card, 2026-11-19)
 - Interface 0 claims from userspace libusb without root or any driver. **No DriverKit or system extension is needed.**
@@ -11,8 +11,9 @@ _Last updated: 2026-11-19, Phase 3 started (read-only probing done)._
 - FPGA version = **0x64**.
 - PCA9539A GPIO expander answers with real register values. Port 0 pin 6 is the ADV7604 reset (active low): after the driver's reset pulse the **ADV7604 answers (IO 0xFB = 0x68)**. Pins 0/1 are a mode selection, not a reset (W1/W2 taught us that).
 - The allowlist is enforced in code: an unlisted packet was refused before reaching USB (tested on the real device).
-- Receiver status with the Mac's HDMI connected: TMDS clock and +5 V detected on port A, chip powered down (reset state), sub-map addresses already at the driver's values except IO 0xFC.
-- Traffic sent so far: allowlisted reads P1, P2, P3a–f, and the approved writes W1/W2 (once) and W3–W5 (once) (`captures/transcripts/2026-11-19-*`). PCA9539A output port 0 is now 0x72 (power-on 0x31); an unplug restores the power-on state.
+- **EDID: loaded and served.** Readback 256/256 identical, status 0x7D = 0x01. macOS: display "Razer Ripsaw", vendor 0x06D8 (AVX), product 0x0013, EDID modes offered.
+- Receiver status with the Mac's HDMI connected (before bring-up): TMDS clock and +5 V detected on port A, chip powered down (reset state), sub-map addresses already at the driver's values except IO 0xFC.
+- Traffic sent so far: allowlisted reads P1, P2, P3a–f, the approved writes W1/W2 (once) and W3–W5 (once), and batch E (once) (`captures/transcripts/2026-11-19-*`). PCA9539A output port 0 is now 0x72 (power-on 0x31); an unplug restores the power-on state.
 
 ## Gate G1
 - **Firmware/bitstream:** the driver uploads none. FX3 firmware and the FPGA bitstream load from onboard flash. Nothing has to be reproduced or carried. `INFERRED`, strong.
@@ -61,11 +62,11 @@ _Last updated: 2026-11-19, Phase 3 started (read-only probing done)._
 - The card sits behind a GenesysLogic USB 3.1 hub shared with an Ethernet adapter. Fine for now. Must retest on a direct Mac port before 1080p60 throughput tests.
 
 ## Next
-1. Read-only look at the receiver: chip revision and status registers (lock, TMDS clock, HDMI mode) with the Mac's HDMI signal present. These feed the emulator to recover the signal-present branch (spec §5.6).
-2. `init --dry-run`: print the receiver bring-up (spec §5.5: sub-map addresses, ADI recommended settings, interrupt masks) and the EDID load, as reviewed allowlist batches for the user to approve.
-3. `edid`: program the Ripsaw EDID plus hot-plug pulse; check that macOS then shows the display as "Razer Ripsaw".
+1. Batch P (receiver power-up and HDMI path): power the ADV7604 out of power-down, apply ADI's recommended HDMI settings, select port A / HDMI mode, following the driver's order (spec §5.5) and the Linux driver's documented register meanings. Then `rxstatus` should show TMDS lock and 1920×1080. Dry run first, for review.
+2. Batch F (FPGA): set the input format (1920×1080, 60p, UYVY) and start the stream (regs 0x06, 0x01, 0x02, 0x08, 0x05), then read EP 0x83 and look for `00 FF FF C0` markers. Dry run first, for review.
+3. Move the card to a direct Mac port before any throughput testing.
 
 ## What the user must do
-- Review and approve (or refuse) batch E, `docs/batches/E-edid.md`.
+- Nothing right now. Next: review batch P when it is ready.
 - Decide on decision 003 (one read-only flash read, or not). No rush: it only matters at Phase 3 init.
 - Later (Phase 3): move the card to a direct USB-C/USB 3 port on the Mac, without the hub. Keep the Mac's HDMI output connected.

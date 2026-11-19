@@ -6,6 +6,7 @@
  *   ripsawctl rxstatus  read-only ADV7604 status (power, TMDS, cable, HDMI mode, size)
  *   ripsawctl i2cdump ADDR FROM COUNT   COUNT one-byte reads from FROM (hex); each must be on the allowlist
  *   ripsawctl edid --dry-run FILE   print batch E (EDID load) for review; sends reads only
+ *   ripsawctl edid --send FILE      send batch E (approved 2026-11-19), then read the EDID RAM back
  *   ripsawctl i2cget ADDR REG   one-byte I2C read (hex); refused unless on the allowlist
  * Every run writes a transcript to captures/transcripts/ (or --transcript FILE). */
 #include <libusb.h>
@@ -16,6 +17,7 @@
 
 #include <CommonCrypto/CommonDigest.h>
 
+#include "allowlist.h"
 #include "batch.h"
 #include "ripsaw.h"
 #include "usb.h"
@@ -38,7 +40,7 @@ static const char *speed_name(int s)
 
 static int usage(void)
 {
-    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|edid --dry-run FILE\n");
+    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|edid --dry-run|--send FILE\n");
     return 2;
 }
 
@@ -65,8 +67,7 @@ int main(int argc, char **argv)
     unsigned long gaddr = 0, greg = 0, gcount = 1;
     static uint8_t edid[256];
     if (is_edid) {
-        /* Only the dry run exists until the user approves batch E. */
-        if (nargs != 2 || strcmp(args[0], "--dry-run") != 0) return usage();
+        if (nargs != 2 || (strcmp(args[0], "--dry-run") != 0 && strcmp(args[0], "--send") != 0)) return usage();
         FILE *ef = fopen(args[1], "rb");
         if (!ef) { perror(args[1]); return 1; }
         size_t got = fread(edid, 1, sizeof edid, ef);
@@ -208,7 +209,8 @@ int main(int argc, char **argv)
                 printf("guard failed: expected cfg0=0x00, repeater 0x77=0x00, hot-plug pin low\n");
                 rc = 1;
             } else {
-                printf("DRY RUN, nothing sent. Batch E, %zu steps:\n", b.n);
+                int send = strcmp(args[0], "--send") == 0;
+                printf("%s Batch E, %zu steps:\n", send ? "SENDING." : "DRY RUN, nothing sent.", b.n);
                 for (size_t k = 0; k < b.n; k++) {
                     const rs_step *sp = &b.step[k];
                     if (sp->kind == RS_STEP_WRITE) {
@@ -221,6 +223,29 @@ int main(int argc, char **argv)
                     } else if (sp->kind == RS_STEP_SLEEP) printf("  %3zu SLEEP %u ms  %s\n", k, sp->ms, sp->note);
                     else printf("  %3zu POLL  i2c 0x%02X reg 0x%02X until bits 0x%02X set, max %u ms  %s\n", k,
                                 sp->addr8, sp->reg, sp->mask, sp->ms, sp->note);
+                }
+                if (send) {
+                    rs_allowlist_set_edid(edid);
+                    size_t failed = 0;
+                    r = rs_run_batch(t, &b, &failed);
+                    rs_allowlist_set_edid(NULL);
+                    if (r != RS_OK) {
+                        printf("batch E STOPPED at step %zu: %s. Nothing further sent.\n", failed, rs_status_name(r));
+                        rc = 1;
+                    } else {
+                        printf("batch E sent: all %zu steps OK\n", b.n);
+                        int mism = 0;
+                        for (int k = 0; k < 256; k++) {
+                            uint8_t v = 0;
+                            r = rs_i2c_read8(t, 0x6C, (uint8_t)k, &v);
+                            if (r != RS_OK) { printf("readback failed at 0x%02x: %s\n", k, rs_status_name(r)); rc = 1; break; }
+                            if (v != edid[k]) mism++;
+                        }
+                        if (r == RS_OK) printf("EDID RAM readback: %d of 256 bytes differ\n", mism);
+                        if (mism) rc = 1;
+                        uint8_t st7d = 0;
+                        if (rs_i2c_read8(t, 0x64, 0x7D, &st7d) == RS_OK) printf("repeater 0x7D (EDID status) = 0x%02X\n", st7d);
+                    }
                 }
             }
         }

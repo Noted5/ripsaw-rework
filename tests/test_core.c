@@ -484,8 +484,113 @@ static void test_edid_batch_refuses_bad_inputs(void)
     CHECK(rs_build_edid_batch(e, 0x72, &b) == -1);
 }
 
+static void test_allowlist_refuses_edid_ram_writes_without_image(void)
+{
+    rs_allowlist_set_edid(NULL);
+    const uint8_t pkt[] = {0x01, 0x36, 0x01, 0x00, 0x00};
+    const char *id = NULL;
+    CHECK(!rs_allowlist_check(0x01, pkt, sizeof pkt, &id));
+}
+
+static void test_allowlist_edid_ram_writes_must_match_image(void)
+{
+    uint8_t e[256];
+    make_test_edid(e);
+    rs_allowlist_set_edid(e);
+    const uint8_t good[] = {0x01, 0x36, 0x01, 0x01, e[1]};
+    const uint8_t bad[] = {0x01, 0x36, 0x01, 0x01, (uint8_t)(e[1] ^ 0x01)};
+    const uint8_t last[] = {0x01, 0x36, 0x01, 0xff, e[255]};
+    const char *id = NULL;
+    CHECK(rs_allowlist_check(0x01, good, sizeof good, &id) && strcmp(id, "E-EDID") == 0);
+    CHECK(rs_allowlist_check(0x01, last, sizeof last, &id));
+    CHECK(!rs_allowlist_check(0x01, bad, sizeof bad, &id));
+    rs_allowlist_set_edid(NULL);
+    CHECK(!rs_allowlist_check(0x01, good, sizeof good, &id));
+}
+
+static void test_allowlist_batch_e_fixed_packets(void)
+{
+    const uint8_t spa[] = {0x01, 0x32, 0x01, 0x76, 0x9f};
+    const uint8_t en[] = {0x01, 0x32, 0x01, 0x77, 0x01};
+    const uint8_t hpd[] = {0x01, 0x74, 0x01, 0x02, 0x76};
+    const uint8_t other_spa[] = {0x01, 0x32, 0x01, 0x76, 0xac};
+    const uint8_t all_ports[] = {0x01, 0x32, 0x01, 0x77, 0x0f};
+    const char *id = NULL;
+    CHECK(rs_allowlist_check(0x01, spa, sizeof spa, &id) && strcmp(id, "E-SPA") == 0);
+    CHECK(rs_allowlist_check(0x01, en, sizeof en, &id) && strcmp(id, "E-EN") == 0);
+    CHECK(rs_allowlist_check(0x01, hpd, sizeof hpd, &id) && strcmp(id, "E-HPD") == 0);
+    CHECK(!rs_allowlist_check(0x01, other_spa, sizeof other_spa, &id));
+    CHECK(!rs_allowlist_check(0x01, all_ports, sizeof all_ports, &id));
+}
+
+static void test_run_batch_sends_writes_and_polls_until_bit_set(void)
+{
+    static rs_batch b;
+    memset(&b, 0, sizeof b);
+    b.step[0].kind = RS_STEP_WRITE; b.step[0].len = 5;
+    memcpy(b.step[0].pkt, (const uint8_t[]){0x01, 0x32, 0x01, 0x77, 0x01}, 5);
+    b.step[1].kind = RS_STEP_POLL; b.step[1].addr8 = 0x64; b.step[1].reg = 0x7d; b.step[1].mask = 0x01; b.step[1].ms = 50;
+    b.step[2].kind = RS_STEP_SLEEP; b.step[2].ms = 1;
+    b.n = 3;
+    rs_transport *t = rs_replay_open_mem(
+        "OUT ep=0x01 len=5 data=0132017701 status=OK transferred=5\n"
+        "OUT ep=0x01 len=5 data=023201017d status=OK transferred=5\n"
+        "IN ep=0x81 cap=1024 status=OK transferred=1 data=00\n"
+        "OUT ep=0x01 len=5 data=023201017d status=OK transferred=5\n"
+        "IN ep=0x81 cap=1024 status=OK transferred=1 data=01\n");
+    CHECK(t != NULL);
+    if (!t) return;
+    size_t failed = 99;
+    CHECK(rs_run_batch(t, &b, &failed) == RS_OK);
+    t->close(t);
+}
+
+static void test_run_batch_stops_at_first_failure(void)
+{
+    static rs_batch b;
+    memset(&b, 0, sizeof b);
+    for (int i = 0; i < 2; i++) {
+        b.step[i].kind = RS_STEP_WRITE; b.step[i].len = 5;
+        memcpy(b.step[i].pkt, (const uint8_t[]){0x01, 0x32, 0x01, 0x77, 0x01}, 5);
+    }
+    b.n = 2;
+    rs_transport *t = rs_replay_open_mem(
+        "OUT ep=0x01 len=5 data=0132017701 status=TIMEOUT transferred=0\n");
+    CHECK(t != NULL);
+    if (!t) return;
+    size_t failed = 99;
+    CHECK(rs_run_batch(t, &b, &failed) == RS_ERR_TIMEOUT);
+    CHECK(failed == 0);
+    t->close(t);
+}
+
+static void test_run_batch_poll_times_out(void)
+{
+    static rs_batch b;
+    memset(&b, 0, sizeof b);
+    b.step[0].kind = RS_STEP_POLL; b.step[0].addr8 = 0x64; b.step[0].reg = 0x7d; b.step[0].mask = 0x01; b.step[0].ms = 2;
+    b.n = 1;
+    char text[4096] = "";
+    for (int i = 0; i < 10; i++)
+        strcat(text, "OUT ep=0x01 len=5 data=023201017d status=OK transferred=5\n"
+                     "IN ep=0x81 cap=1024 status=OK transferred=1 data=00\n");
+    rs_transport *t = rs_replay_open_mem(text);
+    CHECK(t != NULL);
+    if (!t) return;
+    size_t failed = 99;
+    CHECK(rs_run_batch(t, &b, &failed) == RS_ERR_TIMEOUT);
+    CHECK(failed == 0);
+    t->close(t);
+}
+
 int main(void)
 {
+    test_allowlist_refuses_edid_ram_writes_without_image();
+    test_allowlist_edid_ram_writes_must_match_image();
+    test_allowlist_batch_e_fixed_packets();
+    test_run_batch_sends_writes_and_polls_until_bit_set();
+    test_run_batch_stops_at_first_failure();
+    test_run_batch_poll_times_out();
     test_edid_spa_location_finds_hdmi_vendor_block();
     test_edid_spa_location_rejects_edid_without_vendor_block();
     test_edid_batch_layout();

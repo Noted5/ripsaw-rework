@@ -31,4 +31,10 @@ int rs_edid_spa_location(const uint8_t edid[256]);
  * port 0 value (pin 2 must be 0). Returns 0 or -1 on invalid input. */
 int rs_build_edid_batch(const uint8_t edid[256], uint8_t pca_out0, rs_batch *b);
 
+#include "transport.h"
+
+/* Sends a batch step by step and stops at the first failure.
+ * Returns RS_OK, or the failing status with *failed_step set. */
+int rs_run_batch(rs_transport *t, const rs_batch *b, size_t *failed_step);
+
 #endif

@@ -4,6 +4,9 @@
 #include <string.h>
 
 #include "cmd.h"
+#include "ripsaw.h"
+
+#include <time.h>
 
 #define ADV_REP 0x64  /* repeater/KSV map */
 #define ADV_EDID 0x6C /* EDID map */
@@ -95,4 +98,49 @@ int rs_build_edid_batch(const uint8_t edid[256], uint8_t pca_out0, rs_batch *b)
     if (r == 0) r = add_sleep(b, 100, "hot-plug pulse width");
     if (r == 0) r = add_write(b, PCA, PCA_OUT0, pca_out0, "hot-plug pin 2 := 0");
     return r;
+}
+
+static void sleep_ms(unsigned ms)
+{
+    struct timespec ts = {(time_t)(ms / 1000u), (long)(ms % 1000u) * 1000000L};
+    while (nanosleep(&ts, &ts) != 0) {
+    }
+}
+
+static unsigned long now_ms(void)
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (unsigned long)ts.tv_sec * 1000ul + (unsigned long)ts.tv_nsec / 1000000ul;
+}
+
+int rs_run_batch(rs_transport *t, const rs_batch *b, size_t *failed_step)
+{
+    if (t == NULL || b == NULL) return RS_ERR_ARG;
+    for (size_t i = 0; i < b->n; i++) {
+        const rs_step *s = &b->step[i];
+        int r = RS_OK;
+        if (s->kind == RS_STEP_WRITE) {
+            size_t got = 0;
+            r = t->bulk_out(t, 0x01, s->pkt, s->len, &got, 1000);
+            if (r == RS_OK && got != s->len) r = RS_ERR_IO;
+        } else if (s->kind == RS_STEP_SLEEP) {
+            sleep_ms(s->ms);
+        } else {
+            unsigned long start = now_ms();
+            for (;;) {
+                uint8_t v = 0;
+                r = rs_i2c_read8(t, s->addr8, s->reg, &v);
+                if (r != RS_OK) break;
+                if ((v & s->mask) == s->mask) break;
+                if (now_ms() - start >= s->ms) { r = RS_ERR_TIMEOUT; break; }
+                sleep_ms(1);
+            }
+        }
+        if (r != RS_OK) {
+            if (failed_step) *failed_step = i;
+            return r;
+        }
+    }
+    return RS_OK;
 }

@@ -29,7 +29,25 @@ static const rs_allow_entry ALLOW[] = {
     /* W3, W5: PCA9539A output port 0 := 0x72 (pin 6 := 1), ADV7604 reset pulse
      * as in TVAPP_MainReset. Approved by the user 2026-11-19. */
     {"W3/W5", 0x01, 5, {0x01, 0x74, 0x01, 0x02, 0x72}},
+    /* Batch E (docs/batches/E-edid.md), approved by the user 2026-11-19. */
+    {"E-SPA", 0x01, 5, {0x01, 0x32, 0x01, 0x76, 0x9F}}, /* repeater 0x76: SPA location */
+    {"E-EN", 0x01, 5, {0x01, 0x32, 0x01, 0x77, 0x01}},  /* repeater 0x77: EDID on port A */
+    {"E-HPD", 0x01, 5, {0x01, 0x74, 0x01, 0x02, 0x76}}, /* PCA9539A pin 2 := 1 (hot-plug pulse) */
 };
+
+static uint8_t edid_image[256];
+static bool edid_set = false;
+
+void rs_allowlist_set_edid(const uint8_t *image256)
+{
+    if (image256 == NULL) {
+        memset(edid_image, 0, sizeof edid_image);
+        edid_set = false;
+        return;
+    }
+    memcpy(edid_image, image256, sizeof edid_image);
+    edid_set = true;
+}
 
 bool rs_allowlist_check(uint8_t ep, const uint8_t *pkt, size_t len, const char **id)
 {
@@ -43,6 +61,16 @@ bool rs_allowlist_check(uint8_t ep, const uint8_t *pkt, size_t len, const char *
             if (id) *id = a->id;
             return true;
         }
+    }
+    /* Batch E: EDID RAM writes (map 0x6C -> wire 0x36) must equal the
+     * registered, hash-verified image byte at that offset. */
+    if (ep == 0x01 && len == 5 && pkt[0] == 0x01 && pkt[1] == 0x36 && pkt[2] == 0x01) {
+        if (edid_set && pkt[4] == edid_image[pkt[3]]) {
+            if (id) *id = "E-EDID";
+            return true;
+        }
+        if (id) *id = edid_set ? "EDID byte differs from verified image" : "no verified EDID image";
+        return false;
     }
     /* Read patterns (decision 004): single-byte register reads, opcode 0x02,
      * of the ADV7604 IO (0x40), HDMI (0x68), repeater (0x64) and EDID (0x6C) maps. */

@@ -36,5 +36,11 @@ Opcodes 0x05, 0x06, 0x07, 0x08, 0x09 (AT88 security chip), 0x0D, 0x15 (flash wri
 | W3 / W5 | `01 74 01 02 72` | PCA9539A output port 0 := 0x72 (pin 6 → 1) | `CRXADV7604::TVAPP_MainReset` (`0x41160`, log text "Reset ADV7604"): pin 6 pulse 1 → 0 → 1, 10 ms steps | Approved by the user 2026-11-19. Sent once as W3, W4 (= W2 bytes), W5 with ~12 ms steps, guarded (config 0x00, output 0x32 first). Readback 0x72. 50 ms later the ADV7604 answered IO 0xFB = **0x68**. |
 | W4 | `01 74 01 02 32` | pin 6 → 0 | same bytes as W2 | as above |
 
+## Approved batches (in code)
+
+| Batch | Entries | Rule | Result on the card |
+|---|---|---|---|
+| E: EDID load (`docs/batches/E-edid.md`) | E-SPA `01 32 01 76 9F`; E-EN `01 32 01 77 01`; E-HPD `01 74 01 02 76` (plus `… 72` = W3/W5 bytes for hot-plug low); **E-EDID** `01 36 01 <off> <val>` | E-EDID is accepted only while a SHA-256-verified 256-byte EDID image is registered (`rs_allowlist_set_edid`) and `val` equals the image byte at `off`; the tool registers it for the duration of the batch only | Approved by the user 2026-11-19. Sent once (`captures/transcripts/2026-11-19-225239-edid.txt`): 262 steps OK, 0 refused, readback 256/256 identical, repeater 0x7D = 0x01. macOS then named the display "Razer Ripsaw" (vendor 0x06D8 "AVX", product 0x0013). |
+
 ## How a read reply is collected
 The driver asks for exactly `rlen` bytes. On macOS we submit a 1024-byte buffer (one full packet) so that an unexpectedly long reply arrives as data, not as a babble/overflow error. The actual length is logged. Timeout: 1000 ms. On timeout or stall the tool stops. It does not retry, clear halt or reset.

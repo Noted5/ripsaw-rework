@@ -1,6 +1,6 @@
 # Batch E: load the Ripsaw EDID into the receiver (review)
 
-Status: **dry run only, waiting for the user's approval.** Produced by `ripsawctl edid --dry-run re/extracted/edid_0x56e00.bin` (transcript `captures/transcripts/2026-11-19-224936-edid.txt`: guard reads only, no writes).
+Status: **approved by the user and sent, 2026-11-19. Worked.** (Result section at the end.) Produced by `ripsawctl edid --dry-run re/extracted/edid_0x56e00.bin` (transcript `captures/transcripts/2026-11-19-224936-edid.txt`: guard reads only, no writes).
 
 ## Goal
 The card currently serves an empty EDID: the ADV7604 EDID RAM reads all zeros (`2026-11-19-224754-edid-dryrun-reads.txt`). The Mac therefore sees a nameless display with fallback modes (`docs/device-enumeration.md`). After this batch the Mac should re-read the EDID and name the display "Razer Ripsaw", offering the EDID's modes. Consoles need this to output 1080p60.
@@ -29,3 +29,9 @@ All writes go to volatile receiver registers and the GPIO expander. An unplug re
 
 ## Stop conditions
 Any write not acknowledged, or the status poll times out: stop, send nothing more, leave hot-plug as is, report.
+
+## Result (2026-11-19 22:52, transcript `captures/transcripts/2026-11-19-225239-edid.txt`)
+- Guard passed (PCA cfg0 0x00, out0 0x72, repeater 0x77 0x00). All 262 steps acknowledged, 0 packets refused.
+- EDID RAM readback: 256 of 256 bytes equal to the image. Repeater 0x7D = 0x01 (port A EDID active).
+- macOS re-read the EDID after the hot-plug pulse. `system_profiler SPDisplaysDataType` lists the display as **"Razer Ripsaw"** ("Television: Yes"). CoreGraphics reports vendor 1752 (0x06D8 = "AVX"), model 19 (0x0013), EDID UUID `06D81300-…`. The mode list now includes 1920×1080 and 1280×720 at 60/50/30/25/24 Hz (`docs/raw/display-modes-after-edid-2026-11-19.txt`, `docs/raw/spdisplays-after-edid-2026-11-19.txt`).
+- Hot-plug polarity confirmed: pin 2 is active low through an inverter (1 = unplugged level). The pulse made the Mac re-read the EDID.
