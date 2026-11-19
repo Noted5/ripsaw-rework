@@ -1,0 +1,8 @@
+display 2 vendor 0 model 0 serial 0
+current: 1920x1080 @ 60.0 Hz
+  mode 1280x720 @ 60.0 Hz usable=true
+  mode 1280x720 @ 50.0 Hz usable=true
+  mode 1920x1080 @ 60.0 Hz usable=true
+  mode 1920x1080 @ 50.0 Hz usable=true
+  mode 720x480 @ 60.0 Hz usable=false
+  mode 720x576 @ 50.0 Hz usable=false

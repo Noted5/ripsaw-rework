@@ -57,3 +57,12 @@ No interface association, no UVC/UAC class-specific descriptors (config and inte
 
 ## Gate G0
 **G0-B**: one vendor-specific interface (class 0xFF), bulk only, nothing binds to it, not visible as a camera. VID/PID matches the INF. See `STATUS.md`.
+
+## With an HDMI source attached (2026-11-19, later)
+Setup: this Mac's own HDMI port → Ripsaw HDMI IN, used as an extended display at 1920×1080 @ 60 Hz. No USB request was sent for any of this; everything below was read from macOS's display side.
+
+- USB side: descriptors are byte-identical to the no-signal dump (`diff` clean). Still SuperSpeed, 400 mA, same location. `OBSERVED`.
+- macOS (CoreGraphics, `tools/displaymodes/modes.swift`, output `docs/raw/display-modes-2026-11-19.txt`): external display has **vendor 0, model 0, serial 0**. Current mode **1920×1080 @ 60.0 Hz**. Offered modes are only 720×480@60, 720×576@50, 1280×720@50/60, 1920×1080@50/60. `OBSERVED`.
+- DCP event log for that HDMI port (`docs/raw/hdmi-port-eventlog-2026-11-19.txt`): the latest `SetHints` for the Ripsaw has no product name, all-zero EDID UUID, and MaxW 1280 / MaxH 720 / 74.25 MHz, with no EDID bytes in the payload. An earlier event on the same port, from a different monitor, does carry real EDID bytes. `OBSERVED`.
+- `INFERRED`: the card serves **no valid EDID** from power-up alone, and macOS fell back to a fixed set of CEA modes. This fits the driver's "EDID hot-plug handling" strings: the host driver probably loads the EDID into the HDMI receiver at start-up. So EDID programming (PROMPT Phase 3 step 4) is very likely a hard requirement, especially for consoles. The Mac is a forgiving source: it outputs 1080p60 even without an EDID, which makes it the right first test source.
+- Not yet known: whether the HDMI receiver locks to the signal before host init (the LED behaviour would hint at this; the user has not reported it).
