@@ -11,8 +11,8 @@
  *   ripsawctl rxpower --send        send batch P (approved 2026-11-19) if the card matches the dry run
  *   ripsawctl stream --dry-run      print batch F (FPGA format, stream start, 128 x 64 KiB reads, stop); reads only
  *   ripsawctl stream --send FILE [N] send batch F (approved 2026-11-19) with N x 64 KiB reads (default 128, max 1024); stream bytes go to FILE
- *   ripsawctl boardcfg --dry-run    batch V1 (PCA9539A port 1 pin 7) from the values read now; reads only
- *   ripsawctl vxmode --dry-run      batch V2 (VX8897 reset + SetAllOutputMode 1) from the values read now; reads only
+ *   ripsawctl boardcfg --dry-run|--send  batch V1 (PCA9539A port 1 pin 7) from the values read now; reads only
+ *   ripsawctl vxmode --dry-run|--send    batch V2 (VX8897 reset + SetAllOutputMode 1) from the values read now; reads only
  *   ripsawctl i2cget ADDR REG   one-byte I2C read (hex); refused unless on the allowlist
  * Every run writes a transcript to captures/transcripts/ (or --transcript FILE). */
 #include <libusb.h>
@@ -86,7 +86,7 @@ static const char *speed_name(int s)
 
 static int usage(void)
 {
-    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|vxmode --dry-run\n");
+    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send\n");
     return 2;
 }
 
@@ -117,7 +117,7 @@ int main(int argc, char **argv)
     unsigned long gaddr = 0, greg = 0, gcount = 1;
     static uint8_t edid[256];
     if (is_v1 || is_v2) {
-        if (nargs != 1 || strcmp(args[0], "--dry-run") != 0) return usage();
+        if (nargs != 1 || (strcmp(args[0], "--dry-run") != 0 && strcmp(args[0], "--send") != 0)) return usage();
     } else if (is_stream) {
         if (!((nargs == 1 && strcmp(args[0], "--dry-run") == 0) ||
               ((nargs == 2 || nargs == 3) && strcmp(args[0], "--send") == 0)))
@@ -266,7 +266,8 @@ int main(int argc, char **argv)
             r = rs_i2c_read8(t, 0xE8, 0x03, &a0);
             if (r == RS_OK) r = rs_i2c_read8(t, 0xE8, 0x07, &a1);
             if (r == RS_OK) printf("guard state: PCA9539A output P1 0x%02X, config P1 0x%02X\n", a0, a1);
-            if (r == RS_OK && rs_build_v1_batch(a0, a1, &b) != 0) r = RS_ERR_ARG;
+            /* V1 guard: the power-on values the approved packets were computed from. */
+            if (r == RS_OK && (a0 != 0xCF || a1 != 0x89 || rs_build_v1_batch(a0, a1, &b) != 0)) r = RS_ERR_STATE;
         } else {
             r = rs_i2c_read8(t, 0xE8, 0x02, &a0);
             if (r == RS_OK) r = rs_i2c_read8(t, 0xE8, 0x06, &a1);
@@ -275,10 +276,23 @@ int main(int argc, char **argv)
             if (r == RS_OK)
                 printf("guard state: PCA9539A output P0 0x%02X, config P0 0x%02X; VX8897 0x8A 0x%02X, 0x0D 0x%02X\n", a0,
                        a1, v8a, v0d);
-            if (r == RS_OK && (a1 != 0x00 || rs_build_v2_batch(a0, v8a, v0d, &b) != 0)) r = RS_ERR_STATE;
+            /* V2 guard: output P0 0x72 (after W3-W5), config P0 0x00, VX8897 regs 0x00. */
+            if (r == RS_OK && (a0 != 0x72 || a1 != 0x00 || v8a != 0x00 || v0d != 0x00 ||
+                               rs_build_v2_batch(a0, v8a, v0d, &b) != 0))
+                r = RS_ERR_STATE;
         }
-        if (r != RS_OK) { printf("dry run failed: %s\n", rs_status_name(r)); rc = 1; }
-        else { printf("DRY RUN, nothing sent. %zu steps:\n", b.n); print_batch(&b); }
+        int send = strcmp(args[0], "--send") == 0;
+        if (r != RS_OK) { printf("guard failed: %s. Nothing sent.\n", rs_status_name(r)); rc = 1; }
+        else {
+            printf("%s %zu steps:\n", send ? "SENDING." : "DRY RUN, nothing sent.", b.n);
+            print_batch(&b);
+            if (send) {
+                size_t failed = 0;
+                r = rs_run_batch(t, &b, &failed);
+                if (r != RS_OK) { printf("STOPPED at step %zu: %s. Nothing further sent.\n", failed, rs_status_name(r)); rc = 1; }
+                else printf("sent: all %zu steps OK\n", b.n);
+            }
+        }
     }
     if (is_stream) {
         uint8_t ver = 0, r05 = 0, r06 = 0;

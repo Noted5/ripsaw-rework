@@ -814,8 +814,28 @@ static void test_run_batch_expect_step_stops_on_mismatch(void)
     t->close(t);
 }
 
+static void test_allowlist_accepts_batch_v_packets_only(void)
+{
+    const uint8_t ok[][5] = {
+        {0x01, 0x74, 0x01, 0x03, 0x4f}, {0x01, 0x74, 0x01, 0x07, 0x09},
+        {0x01, 0x74, 0x01, 0x02, 0x62}, {0x01, 0x18, 0x01, 0x8a, 0x02}, {0x01, 0x18, 0x01, 0x0d, 0x80},
+    };
+    int all = 1;
+    for (size_t i = 0; i < sizeof ok / sizeof ok[0]; i++) {
+        const char *id = NULL;
+        all &= rs_allowlist_check(0x01, ok[i], 5, &id) && strncmp(id, "V", 1) == 0;
+    }
+    CHECK(all);
+    const uint8_t vx_other[] = {0x01, 0x18, 0x01, 0x8a, 0x00}; /* mode 2 value */
+    const uint8_t cfg_all_out[] = {0x01, 0x74, 0x01, 0x07, 0x00};
+    const char *id = NULL;
+    CHECK(!rs_allowlist_check(0x01, vx_other, 5, &id));
+    CHECK(!rs_allowlist_check(0x01, cfg_all_out, 5, &id));
+}
+
 int main(void)
 {
+    test_allowlist_accepts_batch_v_packets_only();
     test_v1_batch_from_power_on_values();
     test_v2_batch_layout();
     test_run_batch_expect_step_stops_on_mismatch();
