@@ -1,9 +1,11 @@
 /* ripsawctl: command-line tool for the Razer Ripsaw (1532:0D00).
  *   ripsawctl list    find the card, print identity and speed, test that interface 0 can be claimed
- *   ripsawctl probe   read the FPGA version (allowlist entry P1) and nothing else
+ *   ripsawctl probe   read the FPGA version (P1) and the ADV7604 id register (P2), nothing else
+ *   ripsawctl i2cget ADDR REG   one-byte I2C read (hex); refused unless on the allowlist
  * Every run writes a transcript to captures/transcripts/ (or --transcript FILE). */
 #include <libusb.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
@@ -23,19 +25,31 @@ static const char *speed_name(int s)
 
 static int usage(void)
 {
-    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe\n");
+    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|i2cget ADDR REG\n");
     return 2;
 }
 
 int main(int argc, char **argv)
 {
-    const char *tpath = NULL, *cmd = NULL;
+    const char *tpath = NULL, *cmd = NULL, *args[2] = {NULL, NULL};
+    int nargs = 0;
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--transcript") == 0 && i + 1 < argc) tpath = argv[++i];
         else if (!cmd) cmd = argv[i];
+        else if (nargs < 2) args[nargs++] = argv[i];
         else return usage();
     }
-    if (!cmd || (strcmp(cmd, "list") != 0 && strcmp(cmd, "probe") != 0)) return usage();
+    if (!cmd) return usage();
+    int is_get = strcmp(cmd, "i2cget") == 0;
+    if (strcmp(cmd, "list") != 0 && strcmp(cmd, "probe") != 0 && !is_get) return usage();
+    unsigned long gaddr = 0, greg = 0;
+    if (is_get) {
+        char *e1 = NULL, *e2 = NULL;
+        if (nargs != 2) return usage();
+        gaddr = strtoul(args[0], &e1, 16);
+        greg = strtoul(args[1], &e2, 16);
+        if (*e1 || *e2 || gaddr > 0xff || greg > 0xff) return usage();
+    } else if (nargs) return usage();
 
     char defpath[256];
     if (!tpath) {
@@ -74,6 +88,20 @@ int main(int argc, char **argv)
         int r = rs_fpga_read_version(t, &v);
         if (r == RS_OK) printf("FPGA version (I2C 0x20 reg 0x00): 0x%02X\n", v);
         else { printf("FPGA version read failed: %s\n", rs_status_name(r)); rc = 1; }
+        if (rc == 0) {
+            uint8_t id = 0;
+            r = rs_adv7604_read_id(t, &id);
+            if (r == RS_OK)
+                printf("ADV7604 IO reg 0xFB: 0x%02X (%s)\n", id,
+                       id == 0x68 ? "matches ADV7604 reset default" : "UNEXPECTED, expected 0x68");
+            else { printf("ADV7604 id read failed: %s\n", rs_status_name(r)); rc = 1; }
+        }
+    }
+    if (is_get) {
+        uint8_t v = 0;
+        int r = rs_i2c_read8(t, (uint8_t)gaddr, (uint8_t)greg, &v);
+        if (r == RS_OK) printf("i2c 0x%02lx reg 0x%02lx = 0x%02X\n", gaddr, greg, v);
+        else { printf("i2c 0x%02lx reg 0x%02lx: %s\n", gaddr, greg, rs_status_name(r)); rc = 1; }
     }
     t->close(t);
     fclose(log);

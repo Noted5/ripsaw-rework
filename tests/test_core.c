@@ -159,8 +159,82 @@ static void test_replay_detects_mismatched_packet(void)
     t->close(t);
 }
 
+static void test_allowlist_accepts_p2_adv7604_id_read(void)
+{
+    const uint8_t p2[] = {0x02, 0x20, 0x01, 0x01, 0xFB};
+    const char *id = NULL;
+    CHECK(rs_allowlist_check(0x01, p2, sizeof p2, &id));
+    CHECK(id && strcmp(id, "P2") == 0);
+}
+
+static void test_adv7604_id_read_from_replay(void)
+{
+    rs_transport *t = rs_replay_open_mem(
+        "OUT ep=0x01 len=5 data=02200101fb status=OK transferred=5\n"
+        "IN ep=0x81 cap=1024 status=OK transferred=1 data=68\n");
+    CHECK(t != NULL);
+    if (!t) return;
+    uint8_t v = 0;
+    CHECK(rs_adv7604_read_id(t, &v) == RS_OK);
+    CHECK(v == 0x68);
+    t->close(t);
+}
+
+/* Fixture: the first real probe transcript from the card (2026-11-19). */
+static void test_recorded_probe_replays(void)
+{
+    rs_transport *t = rs_replay_open_mem(
+        "# ripsawctl probe\n"
+        "# 2026-11-19T22:34:06.264 allowlist P1\n"
+        "OUT ep=0x01 len=5 data=0210010100 status=OK transferred=5\n"
+        "IN ep=0x81 cap=1024 status=OK transferred=1 data=64\n");
+    CHECK(t != NULL);
+    if (!t) return;
+    uint8_t v = 0;
+    CHECK(rs_fpga_read_version(t, &v) == RS_OK);
+    CHECK(v == 0x64);
+    t->close(t);
+}
+
+static void test_allowlist_accepts_pca9539a_register_reads(void)
+{
+    const uint8_t regs[] = {0x00, 0x01, 0x02, 0x03, 0x06, 0x07};
+    for (size_t i = 0; i < sizeof regs; i++) {
+        const uint8_t pkt[] = {0x02, 0x74, 0x01, 0x01, regs[i]};
+        const char *id = NULL;
+        CHECK(rs_allowlist_check(0x01, pkt, sizeof pkt, &id));
+        CHECK(id && strncmp(id, "P3", 2) == 0);
+    }
+}
+
+static void test_allowlist_refuses_pca9539a_polarity_register_read(void)
+{
+    const uint8_t pkt[] = {0x02, 0x74, 0x01, 0x01, 0x04};
+    const char *id = NULL;
+    CHECK(!rs_allowlist_check(0x01, pkt, sizeof pkt, &id));
+}
+
+static void test_generic_i2c_read8_from_replay(void)
+{
+    rs_transport *t = rs_replay_open_mem(
+        "OUT ep=0x01 len=5 data=0274010106 status=OK transferred=5\n"
+        "IN ep=0x81 cap=1024 status=OK transferred=1 data=ff\n");
+    CHECK(t != NULL);
+    if (!t) return;
+    uint8_t v = 0;
+    CHECK(rs_i2c_read8(t, 0xE8, 0x06, &v) == RS_OK);
+    CHECK(v == 0xff);
+    t->close(t);
+}
+
 int main(void)
 {
+    test_allowlist_accepts_pca9539a_register_reads();
+    test_allowlist_refuses_pca9539a_polarity_register_read();
+    test_generic_i2c_read8_from_replay();
+    test_allowlist_accepts_p2_adv7604_id_read();
+    test_adv7604_id_read_from_replay();
+    test_recorded_probe_replays();
     test_i2c_read_encodes_fpga_version_read();
     test_i2c_read_bus1_uses_opcode_04();
     test_i2c_read_refuses_eeprom_address_a0();

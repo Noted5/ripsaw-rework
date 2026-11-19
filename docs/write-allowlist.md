@@ -16,6 +16,17 @@ Opcodes 0x05, 0x06, 0x07, 0x08, 0x09 (AT88 security chip), 0x0D, 0x15 (flash wri
 | ID | Bytes (hex) on EP 0x01 | Reply on EP 0x81 | Meaning | Evidence | Risk | Status |
 |---|---|---|---|---|---|---|
 | P1 | `02 10 01 01 00` | up to 1024-byte buffer; 1 byte expected | I²C write-then-read on bus 0: device 0x20 (FPGA, wire form 0x10), write 1 byte (register 0x00), read 1 byte = FPGA version | spec §4.4 (opcode 0x02 layout, `0x22ffc`), §4.6 (bus path), §9 (`CLFE3::HardwareInit` reads reg 0x00 first, `0x3c858`); FPGA address 0x20 from constructor `0x11c54` | Read of a version register. Opcode 0x02 never writes a chip register. If the bus or address guess is wrong, the I²C transfer NAKs. | **allowed** (2026-11-19) |
+| P2 | `02 20 01 01 FB` | up to 1024-byte buffer; 1 byte expected | I²C write-then-read on bus 0: device 0x40 (ADV7604 IO map, wire form 0x20), register 0xFB, 1 byte | ADV7604 IO-map address 0x40 from the driver's map table (spec §1.1) and its init trace (spec §5.5); Linux `adv7604` checks presence by reading IO 0xFB and expecting 0x68 (the reset default HDMI-map address) | Read of an address-assignment register. Proves the tunnel returns real register values, and identifies the receiver. | **allowed** (2026-11-19) |
+| P3a–f | `02 74 01 01 RR`, RR ∈ {00, 01, 02, 03, 06, 07} | 1 byte expected | I²C read on bus 0: PCA9539A GPIO expander (0xE8, wire 0x74): input port 0/1 (00/01), output port 0/1 (02/03), configuration port 0/1 (06/07) | Address 0xE8 from constructor `0x11c54`; `CPCA9539A::HardwareInit` (`0x57d38`) reads exactly 02, 03, 06, 07; 00/01 are the standard input registers (PCA9539A datasheet). Register 04/05 (polarity) not included | Reads of a GPIO expander. No state change on read. | **allowed** (2026-11-19) |
+
+## Proposed, waiting for the user's approval (NOT in code)
+
+| ID | Bytes (hex) on EP 0x01 | Meaning | Evidence | Risk |
+|---|---|---|---|---|
+| W1 | `01 74 01 02 33` | PCA9539A output port 0 := 0x33 (pin 1 → 1, from the current 0x31) | ADV7604 constructor `0x40390` drives port 0 pin 0 := 1, pin 1 := 1, pin 0 := 0, pin 1 := 1 (emulation, spec §5.5); `SetGPIO` is a read-modify-write of register 2 (`0x57fac`). Current state read on the card: config port 0 = 0x00 (all outputs), output port 0 = 0x31 | Volatile GPIO. Pin 1 is very likely the ADV7604 reset line (`INFERRED`: the ADV7604 does not answer while pin 1 = 0). |
+| W2 | `01 74 01 02 32` | PCA9539A output port 0 := 0x32 (pin 0 → 0) | same sequence; final state of the constructor is pin 0 = 0, pin 1 = 1 | Volatile GPIO. Role of pin 0 unknown; the driver drives it to 0 on every load. |
+
+Byte values are computed for the state read on 2026-11-19 (output port 0 = 0x31). The tool must re-read register 2 first and refuse to write if it differs.
 
 ## How a read reply is collected
 The driver asks for exactly `rlen` bytes. On macOS we submit a 1024-byte buffer (one full packet) so that an unexpectedly long reply arrives as data, not as a babble/overflow error. The actual length is logged. Timeout: 1000 ms. On timeout or stall the tool stops. It does not retry, clear halt or reset.

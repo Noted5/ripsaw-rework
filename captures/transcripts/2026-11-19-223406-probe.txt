@@ -1,0 +1,10 @@
+# ripsawctl probe
+# 2026-11-19T22:34:06.263 open 1532:0D00: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-19T22:34:06.263 GET_DESCRIPTOR(string, serial): OK
+# 2026-11-19T22:34:06.263 kernel driver active on interface 0: no
+# 2026-11-19T22:34:06.264 claim interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-19T22:34:06.264 allowlist P1
+OUT ep=0x01 len=5 data=0210010100 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=64
+# 2026-11-19T22:34:06.265 release interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-19T22:34:06.265 closed
