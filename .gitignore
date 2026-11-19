@@ -18,3 +18,4 @@ captures/**/*.bin
 # Build output lives in ~/Code/ripsaw-build, but just in case
 build/
 .DS_Store
+re/extracted/
