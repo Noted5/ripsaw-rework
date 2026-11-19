@@ -1,0 +1,12 @@
+cmake_minimum_required(VERSION 3.20)
+project(descdump C)
+set(CMAKE_C_STANDARD 17)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_OSX_ARCHITECTURES arm64)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(LIBUSB REQUIRED IMPORTED_TARGET libusb-1.0)
+add_executable(descdump descdump.c)
+target_link_libraries(descdump PRIVATE PkgConfig::LIBUSB)
+target_compile_options(descdump PRIVATE -Wall -Wextra -Werror
+  $<$<CONFIG:Debug>:-fsanitize=address,undefined -g>)
+target_link_options(descdump PRIVATE $<$<CONFIG:Debug>:-fsanitize=address,undefined>)

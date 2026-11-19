@@ -1,0 +1,111 @@
+USB:
+
+    USB 3.1 Bus:
+
+      Location ID: 0x01000000
+      Connection Type: Built-in
+      Driver: AppleT6000USBXHCI
+
+        CORSAIR VIRTUOSO XT Wireless Gaming Receiver:
+
+          Location ID: 0x01100000
+          Connection Type: Removable
+          Manufacturer: Corsair
+          Serial Number: 1672f2cb000600dc
+          Link Speed: 12 Mb/s
+          USB Vendor ID: 0x1b1c
+          USB Product ID: 0x0a64
+          USB Product Version: 0x0000
+          Power Allocated: 2.5 W (500 mA)
+
+    USB 3.1 Bus:
+
+      Location ID: 0x02000000
+      Connection Type: Built-in
+      Driver: AppleT6000USBXHCI
+
+        USB3.1 Hub:
+
+          Location ID: 0x02200000
+          Connection Type: Removable
+          Manufacturer: GenesysLogic
+          Serial Number: Not Provided
+          Link Speed: 5 Gb/s
+          USB Vendor ID: 0x05e3
+          USB Product ID: 0x0626
+          USB Product Version: 0x0663
+
+            4-Port USB 3.0 Hub:
+
+              Location ID: 0x02220000
+              Connection Type: Removable
+              Manufacturer: Generic
+              Serial Number: Not Provided
+              Link Speed: 5 Gb/s
+              USB Vendor ID: 0x0bda
+              USB Product ID: 0x0411
+              USB Product Version: 0x0143
+
+            Razer Ripsaw:
+
+              Location ID: 0x02230000
+              Connection Type: Removable
+              Manufacturer: Razer
+              Serial Number: 201134600209
+              Link Speed: 5 Gb/s
+              USB Vendor ID: 0x1532
+              USB Product ID: 0x0d00
+              USB Product Version: 0x0210
+              Power Allocated: 2 W (400 mA)
+
+            AX88179A:
+
+              Location ID: 0x02240000
+              Connection Type: Removable
+              Manufacturer: ASIX
+              Serial Number: 007B4A89
+              Link Speed: 5 Gb/s
+              USB Vendor ID: 0x0b95
+              USB Product ID: 0x1790
+              USB Product Version: 0x0200
+              Power Allocated: 0.92 W (184 mA)
+
+        USB2.1 Hub:
+
+          Location ID: 0x02100000
+          Connection Type: Removable
+          Manufacturer: GenesysLogic
+          Serial Number: Not Provided
+          Link Speed: 480 Mb/s
+          USB Vendor ID: 0x05e3
+          USB Product ID: 0x0610
+          USB Product Version: 0x0663
+
+            2.4G Wireless Device:
+
+              Location ID: 0x02110000
+              Connection Type: Removable
+              Manufacturer: Beken
+              Serial Number: Not Provided
+              Link Speed: 12 Mb/s
+              USB Vendor ID: 0x1d57
+              USB Product ID: 0xfa60
+              USB Product Version: 0x0111
+
+            4-Port USB 2.0 Hub:
+
+              Location ID: 0x02120000
+              Connection Type: Removable
+              Manufacturer: Generic
+              Serial Number: Not Provided
+              Link Speed: 480 Mb/s
+              USB Vendor ID: 0x0bda
+              USB Product ID: 0x5411
+              USB Product Version: 0x0143
+
+    USB 3.1 Bus:
+
+      Location ID: 0x00000000
+      Connection Type: Built-in
+      Driver: AppleT6000USBXHCI
+

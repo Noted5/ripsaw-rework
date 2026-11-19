@@ -1,0 +1,3 @@
+# 1795121753 descdump open: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+IN  bmRequestType=0x80 bRequest=0x06 wValue=0x0f00 wIndex=0x0000 (GET_DESCRIPTOR BOS, via libusb_get_bos_descriptor, 5 then wTotalLength) result=LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# descdump close

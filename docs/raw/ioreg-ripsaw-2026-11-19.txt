@@ -1,0 +1,75 @@
++-o Razer Ripsaw@02230000  <class IOUSBHostDevice, id 0x100000b5d, registered, matched, active, busy 0 (379 ms), retain 18>
+  | {
+  |   "sessionID" = 259684915
+  |   "USBSpeed" = 4
+  |   "UsbLinkSpeed" = 5000000000
+  |   "idProduct" = 3328
+  |   "iManufacturer" = 1
+  |   "bDeviceClass" = 0
+  |   "IOPowerManagement" = {"PowerOverrideOn"=Yes,"DevicePowerState"=2,"CurrentPowerState"=2,"CapabilityFlags"=32768,"MaxPowerState"=2,"DriverPowerState"=0}
+  |   "bcdDevice" = 528
+  |   "bMaxPacketSize0" = 9
+  |   "iProduct" = 2
+  |   "iSerialNumber" = 3
+  |   "bNumConfigurations" = 1
+  |   "UsbDeviceSignature" = <3215000d323031313334363030323039000000ff0000>
+  |   "USB Product Name" = "Razer Ripsaw"
+  |   "locationID" = 35848192
+  |   "bDeviceSubClass" = 0
+  |   "bcdUSB" = 768
+  |   "kUSBSerialNumberString" = "201134600209"
+  |   "USB Address" = 6
+  |   "IOCFPlugInTypes" = {"9dc7b780-9ec0-11d4-a54f-000a27052861"="IOUSBHostFamily.kext/Contents/PlugIns/IOUSBLib.bundle"}
+  |   "UsbPowerSinkAllocation" = 400
+  |   "bDeviceProtocol" = 0
+  |   "USBPortType" = 0
+  |   "IOServiceDEXTEntitlements" = (("com.apple.developer.driverkit.transport.usb"))
+  |   "kUSBCurrentConfiguration" = 1
+  |   "USB Vendor Name" = "Razer"
+  |   "Device Speed" = 3
+  |   "idVendor" = 5426
+  |   "kUSBProductString" = "Razer Ripsaw"
+  |   "USB Serial Number" = "201134600209"
+  |   "kUSBAddress" = 6
+  |   "kUSBVendorString" = "Razer"
+  | }
+  | 
+  +-o AppleUSBHostCompositeDevice  <class AppleUSBHostCompositeDevice, id 0x100000b6a, !registered, !matched, active, busy 0, retain 4>
+  |   {
+  |     "IOProbeScore" = 50000
+  |     "CFBundleIdentifier" = "com.apple.driver.usb.AppleUSBHostCompositeDevice"
+  |     "IOProviderClass" = "IOUSBHostDevice"
+  |     "IOClass" = "AppleUSBHostCompositeDevice"
+  |     "IOPersonalityPublisher" = "com.apple.driver.usb.AppleUSBHostCompositeDevice"
+  |     "bDeviceSubClass" = 0
+  |     "CFBundleIdentifierKernel" = "com.apple.driver.usb.AppleUSBHostCompositeDevice"
+  |     "IOMatchedAtBoot" = Yes
+  |     "IOMatchCategory" = "IODefaultMatchCategory"
+  |     "IOPrimaryDriverTerminateOptions" = Yes
+  |     "bDeviceClass" = 0
+  |   }
+  |   
+  +-o IOUSBHostInterface@0  <class IOUSBHostInterface, id 0x100000c26, registered, matched, active, busy 0 (31 ms), retain 6>
+      {
+        "USBPortType" = 0
+        "IOCFPlugInTypes" = {"2d9786c6-9ef3-11d4-ad51-000a27052861"="IOUSBHostFamily.kext/Contents/PlugIns/IOUSBLib.bundle"}
+        "USB Vendor Name" = "Razer"
+        "USB Serial Number" = "201134600209"
+        "bcdDevice" = 528
+        "USBSpeed" = 4
+        "idProduct" = 3328
+        "IOServiceDEXTEntitlements" = (("com.apple.developer.driverkit.transport.usb"))
+        "bInterfaceSubClass" = 0
+        "bConfigurationValue" = 1
+        "locationID" = 35848192
+        "USB Product Name" = "Razer Ripsaw"
+        "bInterfaceProtocol" = 0
+        "iInterface" = 0
+        "bAlternateSetting" = 0
+        "idVendor" = 5426
+        "bInterfaceNumber" = 0
+        "bInterfaceClass" = 255
+        "bNumEndpoints" = 6
+      }
+      
+

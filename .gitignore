@@ -1,0 +1,20 @@
+# Razer / AVerMedia binaries: never commit (see CLAUDE.md)
+Razer_Ripsaw_Driver/
+Razer_Ripsaw_Driver.zip
+re/input/
+re/ghidra/
+*.sys
+*.exe
+*.ax
+*.cat
+
+# Large captures: keep locally, record hashes in captures/README.md
+captures/**/*.pcapng
+captures/**/*.pcap
+captures/**/*.raw
+captures/**/*.yuv
+captures/**/*.bin
+
+# Build output lives in ~/Code/ripsaw-build, but just in case
+build/
+.DS_Store

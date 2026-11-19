@@ -1,0 +1,45 @@
+libusb 1.0.30.12037
+
+Device 1532:0d00  bus 2  address 6  port path 2.3
+  negotiated speed: super (5 Gb/s)
+  Device descriptor:
+    bcdUSB 0x0300  class 0x00/0x00/0x00  bMaxPacketSize0 9
+    bcdDevice 0x0210  iManufacturer 1  iProduct 2  iSerialNumber 3  bNumConfigurations 1
+  Configuration 0: bConfigurationValue 1  bNumInterfaces 1  bmAttributes 0x80  MaxPower 50 (x8 mA at SS)  iConfiguration 0
+    Interface 0 alt 0: class 0xff/0x00/0x00  bNumEndpoints 6  iInterface 0
+      Endpoint 0x01 (OUT bulk)
+        bmAttributes   0x02
+        wMaxPacketSize 1024
+        bInterval      0
+        SS companion: bMaxBurst 0 (=1 packets/burst), bmAttributes 0x00, wBytesPerInterval 0
+          bulk MaxStreams exponent 0
+      Endpoint 0x81 (IN bulk)
+        bmAttributes   0x02
+        wMaxPacketSize 1024
+        bInterval      0
+        SS companion: bMaxBurst 0 (=1 packets/burst), bmAttributes 0x00, wBytesPerInterval 0
+          bulk MaxStreams exponent 0
+      Endpoint 0x02 (OUT bulk)
+        bmAttributes   0x02
+        wMaxPacketSize 1024
+        bInterval      0
+        SS companion: bMaxBurst 0 (=1 packets/burst), bmAttributes 0x00, wBytesPerInterval 0
+          bulk MaxStreams exponent 0
+      Endpoint 0x82 (IN bulk)
+        bmAttributes   0x02
+        wMaxPacketSize 1024
+        bInterval      0
+        SS companion: bMaxBurst 15 (=16 packets/burst), bmAttributes 0x00, wBytesPerInterval 0
+          bulk MaxStreams exponent 0
+      Endpoint 0x03 (OUT bulk)
+        bmAttributes   0x02
+        wMaxPacketSize 1024
+        bInterval      0
+        SS companion: bMaxBurst 0 (=1 packets/burst), bmAttributes 0x00, wBytesPerInterval 0
+          bulk MaxStreams exponent 0
+      Endpoint 0x83 (IN bulk)
+        bmAttributes   0x02
+        wMaxPacketSize 1024
+        bInterval      0
+        SS companion: bMaxBurst 15 (=16 packets/burst), bmAttributes 0x00, wBytesPerInterval 0
+          bulk MaxStreams exponent 0
