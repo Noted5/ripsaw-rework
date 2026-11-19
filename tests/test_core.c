@@ -374,8 +374,36 @@ static void test_reset_pulse_reports_failed_readback(void)
     t->close(t);
 }
 
+static void test_allowlist_read_pattern_accepts_any_adv7604_io_and_hdmi_register(void)
+{
+    const uint8_t io_6a[] = {0x02, 0x20, 0x01, 0x01, 0x6A};
+    const uint8_t hdmi_05[] = {0x02, 0x34, 0x01, 0x01, 0x05};
+    const uint8_t hdmi_ff[] = {0x02, 0x34, 0x01, 0x01, 0xFF};
+    const char *id = NULL;
+    CHECK(rs_allowlist_check(0x01, io_6a, sizeof io_6a, &id) && strcmp(id, "R1") == 0);
+    CHECK(rs_allowlist_check(0x01, hdmi_05, sizeof hdmi_05, &id) && strcmp(id, "R2") == 0);
+    CHECK(rs_allowlist_check(0x01, hdmi_ff, sizeof hdmi_ff, &id) && strcmp(id, "R2") == 0);
+}
+
+static void test_allowlist_read_pattern_refuses_other_shapes_and_maps(void)
+{
+    const uint8_t two_bytes[] = {0x02, 0x20, 0x01, 0x02, 0x6A};    /* rlen 2 */
+    const uint8_t wlen2[] = {0x02, 0x20, 0x02, 0x01, 0x6A, 0x00}; /* wlen 2 */
+    const uint8_t edid_map[] = {0x02, 0x36, 0x01, 0x01, 0x00};     /* 0x6C not in pattern */
+    const uint8_t bus1[] = {0x04, 0x20, 0x01, 0x01, 0x6A};         /* opcode 0x04 */
+    const uint8_t io_write[] = {0x01, 0x20, 0x01, 0x6A, 0x00};     /* a write, not a read */
+    const char *id = NULL;
+    CHECK(!rs_allowlist_check(0x01, two_bytes, sizeof two_bytes, &id));
+    CHECK(!rs_allowlist_check(0x01, wlen2, sizeof wlen2, &id));
+    CHECK(!rs_allowlist_check(0x01, edid_map, sizeof edid_map, &id));
+    CHECK(!rs_allowlist_check(0x01, bus1, sizeof bus1, &id));
+    CHECK(!rs_allowlist_check(0x01, io_write, sizeof io_write, &id));
+}
+
 int main(void)
 {
+    test_allowlist_read_pattern_accepts_any_adv7604_io_and_hdmi_register();
+    test_allowlist_read_pattern_refuses_other_shapes_and_maps();
     test_allowlist_accepts_w3_w5_reset_pulse_bytes();
     test_reset_pulse_happy_path();
     test_reset_pulse_refuses_unexpected_output_state();

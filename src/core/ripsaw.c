@@ -98,3 +98,26 @@ int rs_pulse_receiver_reset(rs_transport *t)
     if (r != RS_OK) return r;
     return out == 0x72 ? RS_OK : RS_ERR_STATE;
 }
+
+#define RS_ADV7604_HDMI_ADDR 0x68
+
+int rs_rx_read_status(rs_transport *t, rs_rx_status *st)
+{
+    if (t == NULL || st == NULL) return RS_ERR_ARG;
+    struct { uint8_t addr, reg; uint8_t *dst; } plan[] = {
+        {RS_ADV7604_IO_ADDR, 0x0C, &st->io_0c},   {RS_ADV7604_IO_ADDR, 0x60, &st->io_60},
+        {RS_ADV7604_IO_ADDR, 0x6A, &st->io_6a},   {RS_ADV7604_IO_ADDR, 0x6F, &st->io_6f},
+        {RS_ADV7604_HDMI_ADDR, 0x05, &st->hdmi_05}, {RS_ADV7604_HDMI_ADDR, 0x07, &st->hdmi_07},
+        {RS_ADV7604_HDMI_ADDR, 0x08, &st->hdmi_08}, {RS_ADV7604_HDMI_ADDR, 0x09, &st->hdmi_09},
+        {RS_ADV7604_HDMI_ADDR, 0x0A, &st->hdmi_0a},
+    };
+    for (size_t i = 0; i < sizeof plan / sizeof plan[0]; i++) {
+        int r = rs_i2c_read8(t, plan[i].addr, plan[i].reg, plan[i].dst);
+        if (r != RS_OK) return r;
+    }
+    for (uint8_t k = 0; k < 12; k++) {
+        int r = rs_i2c_read8(t, RS_ADV7604_IO_ADDR, (uint8_t)(0xF3 + k), &st->io_map_addr[k]);
+        if (r != RS_OK) return r;
+    }
+    return RS_OK;
+}

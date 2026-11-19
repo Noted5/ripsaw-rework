@@ -30,4 +30,15 @@ int rs_release_receiver_reset(rs_transport *t);
  * reads back 0x72 afterwards. */
 int rs_pulse_receiver_reset(rs_transport *t);
 
+typedef struct {
+    uint8_t io_0c, io_60, io_6a, io_6f;
+    uint8_t io_map_addr[12]; /* IO 0xF3..0xFE */
+    uint8_t hdmi_05, hdmi_07, hdmi_08, hdmi_09, hdmi_0a;
+} rs_rx_status;
+
+/* Reads the ADV7604 status registers used by the Linux adv7604 driver
+ * (power, TMDS detect/lock, cable detect, HDMI mode, active size), using the
+ * read patterns R1/R2 only. */
+int rs_rx_read_status(rs_transport *t, rs_rx_status *st);
+
 #endif
