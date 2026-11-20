@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ripsaw Colour Pattern</title>
+<style>
+  :root { --bg: #000; }
+  html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+/* Colour test pattern for the Ripsaw capture check (tools/colour/analyse.py).
+ * Top half: 8 full bars (white, yellow, cyan, green, magenta, red, blue, black).
+ * Bottom half: 8 grey patches with 8-bit values 0, 16, 32, 64, 128, 192, 235, 255.
+ * Drawn in device pixels, full screen. Colours are sRGB values; macOS colour management
+ * may still adjust them for the display profile (greys stay neutral). */
+const c = document.getElementById('c'), g = c.getContext('2d', {colorSpace: 'srgb'});
+const bars = ['#ffffff', '#ffff00', '#00ffff', '#00ff00', '#ff00ff', '#ff0000', '#0000ff', '#000000'];
+const greys = [0, 16, 32, 64, 128, 192, 235, 255];
+function draw() {
+  c.width = Math.round(innerWidth * devicePixelRatio); c.height = Math.round(innerHeight * devicePixelRatio);
+  const w = c.width / 8, h = c.height / 2;
+  bars.forEach((col, i) => { g.fillStyle = col; g.fillRect(Math.floor(i * w), 0, Math.ceil(w), Math.ceil(h)); });
+  greys.forEach((v, i) => { g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(Math.floor(i * w), Math.floor(h), Math.ceil(w), Math.ceil(h)); });
+}
+addEventListener('resize', draw); draw();
+</script>
+</body>
+</html>
