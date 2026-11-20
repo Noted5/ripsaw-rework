@@ -95,3 +95,8 @@ Next agreed order (user, 2026-11-20): **audio** (in progress: receiver audio wor
 - **S1 card picture adjustment done:** approved, implemented and verified. The OBS sliders change the capture **and the HDMI OUT pass-through** (user; corrected, my first reading was wrong). `docs/batches/S1-picture-adjust.md`.
 - Tests: test_core 681, test_capture 40, test_parser 21, all pass.
 - Plugin installed (23:46). **NO SIGNAL screen verified** (user: it appears with the console off). **Still to do (user):** the 15-minute console stall test (stall counts, audio buffering).
+
+## Waiting for the user (2026-11-21)
+- **Volume sliders (V1):** register round trip verified on the card. The test by ear with the console on is still to do: the capture slider should move only the OBS meter, the pass-through slider only the headphones. OBS's log should then show "volume: capture …" lines.
+- **15-minute console stall test** with the stall-hiding plugin: stall count, recovery time, and whether OBS still adds audio buffering after restarts.
+- Next feature candidates (ranked earlier): mic/line-in mixing (needs reverse engineering), input info line (no new commands), 720p downscale on the card (needs reverse engineering), 59.94 vs 60 Hz detection.
