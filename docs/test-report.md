@@ -63,6 +63,18 @@ Conditions: OBS 33.0.1 canvas running at **30 fps** (status bar "30.00 / 30.00 F
 | 3 | 14:28:44.822 | 14:28:44.760 | 62 ms |
 **Mean 76 ms, range 62–84 ms**, under the 100 ms target in every sample. Each reading has about ±17 ms of display-refresh uncertainty. For comparison, at 30 fps one sample read 87 ms.
 
+**Re-measured with the unbuffered OBS source (2026-11-20, console source, slow-motion video).** The Mac can't be the source any more: its output is HDCP-encrypted, so it shows only the protected frame. Setup: Switch 2 dock → Ripsaw HDMI IN at 1080p60 (OBS log: "1920x1080 UYVY 60p", 3,600 frames/min, 0 ring drops). Ripsaw HDMI OUT → Lenovo T27i, the pass-through reference. OBS 33.0.1 runs a 60 fps canvas with the preview on the MacBook's screen. The user filmed both screens with an iPhone 16 Pro in Slo-mo at 240 fps (user-confirmed; the file is a 30 fps render, so one video frame = 1/240 s). The file is `captures/raw/lat2/IMG_1615.mov` (git-ignored, SHA-256 `8d042d7a…bb65ee`).
+The console showed no clean cursor moves, so I timed two crossfades of the selected game's scrolling title. I measured the brightness of the title strip on each screen, frame by frame. `OBSERVED`:
+| event | Lenovo onset / half-way | OBS onset / half-way | lag |
+|---|---|---|---|
+| title end → start | frame 433 / 433.5 | frame 444 / 444.5 | 11.0 frames = **46 ms** |
+| title start → end | frame 169 / ~172.5 | frame ~181 / ~184.9 | ~12.4 frames = **52 ms** |
+**OBS lag behind the pass-through: about 46–52 ms (mean ≈ 49 ms)**, down from the 62–84 ms (mean 76 ms) measured with the buffered source. That is about 25–30 ms less, consistent with dropping OBS's async frame buffering.
+Caveats:
+- The Lenovo has its own input lag, which this method subtracts, so the true end-to-end figure is a little higher by that amount (unknown, typically ~10 ms for an office monitor). `GUESSED`
+- The render has some repeated frames (69 of 589), so each onset is uncertain by about ±1 frame (±4 ms).
+- The two runs differ in method (screenshots of the Mac clock vs slow-mo against the pass-through) and in source. The comparison is indicative, not exact.
+
 ## Unplug / replug soak (2026-11-20, `ripsawctl session`, log `captures/transcripts/2026-11-20-143028-replug-soak-log.txt`)
 One libripsaw session ran for 608 s while the user unplugged and replugged the card's USB and then the HDMI input. Each event, outage measured from the first error to streaming again (this includes the time the cable was out), `OBSERVED`:
 - **Card USB: 15 recoveries, all successful**, each through a full cold bring-up from the power-on state (15 cold bring-ups logged). Outage 10.5–17.1 s. Typical sequence: "open failed" retries every 2 s while unplugged, then cold bring-up and streaming. 69 open attempts failed while the card was absent, as expected.
