@@ -16,3 +16,13 @@ macOS HDCP-encrypts its output to the Ripsaw on every connect (`docs/test-report
 
 ## Status
 Open. Nothing written to the card. Waiting for the user: provide the ADV7604 register documentation for option 2, or stay with option 1.
+
+## Update 2026-11-20: ADI documentation reviewed
+The user supplied the **ADV7604 Hardware Manual (Rev. F, Aug 2010)** and the **ADV7604 Register Settings Recommendations (Rev. 2.5, Jun 2010)**. They are kept in the project folder and git-ignored (third-party). Text extracted and searched for every HDCP, BCAPS, KSV and DDC control:
+- §7.14: the HDCP engine decrypts automatically once a transmitter authenticates over the DDC bus. Keys come from an on-chip OTP ROM (`HDCP_KEYS_READ` / `HDCP_KEY_ERROR`, HDMI 0x04 [5]/[4]). `IO 0x6F[0] HDMI_ENCRPT_RAW` = "content encrypted, HDCP decryption in use" (confirms our detection bit).
+- BCAPS (repeater 0x40) only selects HDCP features (bit 7 HDMI vs DVI receiver, bit 0 fast re-auth, bit 5 repeater). It is not an on/off switch.
+- The only control that changes how the receiver answers HDCP on the DDC bus is **`HDCP_A0` (HDMI 0x02 [3])**: 0 = HDCP port at 0x74, 1 = 0x76, "set to 1 only for a second receiver dual-link configuration". Moving the port off the standard address would make a source believe the sink has no HDCP. That is using a documented bit against its stated purpose to change HDCP behaviour, i.e. a workaround.
+- **No documented "disable HDCP" control exists** in either document. The Recommendations document's HDCP content is BCAPS bit 7 and a repeater-map register (0x77) workaround, nothing that turns HDCP off.
+
+## Decision
+**Option (b) is closed** under the project rule ("never attempt to strip, bypass or work around HDCP"). The rule stays enforced (option 1): HDCP-encrypted input shows the protected-content frame. Sources without HDCP capture normally. Changing this would mean changing the project rule itself, which is the user's call and should be written in CLAUDE.md first.
