@@ -1,0 +1,79 @@
+# ripsawctl i2cdump
+# 2026-11-20T12:49:59.000 open 1532:0D00: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T12:49:59.001 GET_DESCRIPTOR(string, serial): OK
+# 2026-11-20T12:49:59.001 kernel driver active on interface 0: no
+# 2026-11-20T12:49:59.001 claim interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T12:49:59.001 allowlist R9
+OUT ep=0x01 len=5 data=023d010118 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=aa
+# 2026-11-20T12:49:59.002 allowlist R9
+OUT ep=0x01 len=5 data=023d010119 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=f7
+# 2026-11-20T12:49:59.002 allowlist R9
+OUT ep=0x01 len=5 data=023d01011a status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=08
+# 2026-11-20T12:49:59.003 allowlist R9
+OUT ep=0x01 len=5 data=023d01011b status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:49:59.003 allowlist R9
+OUT ep=0x01 len=5 data=023d01011c status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:49:59.004 allowlist R9
+OUT ep=0x01 len=5 data=023d01011d status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:49:59.005 allowlist R9
+OUT ep=0x01 len=5 data=023d01011e status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=1a
+# 2026-11-20T12:49:59.005 allowlist R9
+OUT ep=0x01 len=5 data=023d01011f status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=84
+# 2026-11-20T12:49:59.006 allowlist R9
+OUT ep=0x01 len=5 data=023d010120 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=1a
+# 2026-11-20T12:49:59.006 allowlist R9
+OUT ep=0x01 len=5 data=023d010121 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=6a
+# 2026-11-20T12:49:59.007 allowlist R9
+OUT ep=0x01 len=5 data=023d010122 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=08
+# 2026-11-20T12:49:59.007 allowlist R9
+OUT ep=0x01 len=5 data=023d010123 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:49:59.008 allowlist R9
+OUT ep=0x01 len=5 data=023d010124 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=1d
+# 2026-11-20T12:49:59.008 allowlist R9
+OUT ep=0x01 len=5 data=023d010125 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=50
+# 2026-11-20T12:49:59.009 allowlist R9
+OUT ep=0x01 len=5 data=023d010126 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=04
+# 2026-11-20T12:49:59.010 allowlist R9
+OUT ep=0x01 len=5 data=023d010127 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=22
+# 2026-11-20T12:49:59.010 allowlist R9
+OUT ep=0x01 len=5 data=023d010128 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:49:59.011 allowlist R9
+OUT ep=0x01 len=5 data=023d010129 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:49:59.011 allowlist R9
+OUT ep=0x01 len=5 data=023d01012a status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=08
+# 2026-11-20T12:49:59.012 allowlist R9
+OUT ep=0x01 len=5 data=023d01012b status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:49:59.012 allowlist R9
+OUT ep=0x01 len=5 data=023d01012c status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=0d
+# 2026-11-20T12:49:59.013 allowlist R9
+OUT ep=0x01 len=5 data=023d01012d status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=db
+# 2026-11-20T12:49:59.014 allowlist R9
+OUT ep=0x01 len=5 data=023d01012e status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=19
+# 2026-11-20T12:49:59.014 allowlist R9
+OUT ep=0x01 len=5 data=023d01012f status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=12
+# 2026-11-20T12:49:59.015 release interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T12:49:59.015 closed

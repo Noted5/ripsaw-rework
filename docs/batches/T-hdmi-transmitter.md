@@ -208,3 +208,8 @@ Because the chip was reset by the monitor power cycle, the full bring-up is **T1
 ```
 T1's table also gets `{0x1F, 0x84}` inserted right after `{0x1E, 0x1A}`, which restores the driver's own write. The lesson: when compacting a driver sequence, never drop the low byte of a multi-byte coefficient. Guard: chip powered, 0x1E reads 0x1C.
 Still open after T4: BT.601 vs BT.709. For 1080p the driver would pick the "in 4" matrix (VA `0x6a038`: 1.540 / −0.459 / −0.183 / 1.816, BT.709 full range), depending on the AVI InfoFrame and the receiver's own conversion. If small hue errors remain after T4, that is the next thing to check.
+
+## T4 result (approved by the user 2026-11-20, sent)
+- Guard passed (powered, 0x1E = 0x1C). Both writes acknowledged, 0 refused (`captures/transcripts/2026-11-20-124958-txcsc.txt`).
+- Read-back 0x18–0x2F = `aa f7 08 00 00 00 1a 84 1a 6a 08 00 1d 50 04 22 00 00 08 00 0d db 19 12`, **identical to the driver's table entry**. 0x1E now reads 0x1A. `OBSERVED`. This confirms the latch-on-low-byte behaviour (`INFERRED` → strong).
+- T1's table now has 107 entries (`{0x1F, 0x84}` follows `{0x1E, 0x1A}`). A unit test checks the pair stays together.

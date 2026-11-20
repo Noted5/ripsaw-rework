@@ -994,10 +994,14 @@ static void test_allowlist_r9_tx_main_map_reads(void)
 
 static void test_batch_t1_table_and_allowlist(void)
 {
-    CHECK(RS_BATCH_T1_COUNT == 106);
+    CHECK(RS_BATCH_T1_COUNT == 107);
     CHECK(RS_BATCH_T1[0][0] == 0x0A && RS_BATCH_T1[0][1] == 0x00);    /* first */
     CHECK(RS_BATCH_T1[21][0] == 0x41 && RS_BATCH_T1[21][1] == 0x10);  /* power-up */
-    CHECK(RS_BATCH_T1[105][0] == 0x96 && RS_BATCH_T1[105][1] == 0x40); /* last */
+    CHECK(RS_BATCH_T1[106][0] == 0x96 && RS_BATCH_T1[106][1] == 0x40); /* last */
+    int latched = 0; /* every CSC high-byte write is followed by its low byte (0x1E -> 0x1F) */
+    for (size_t i = 0; i + 1 < RS_BATCH_T1_COUNT; i++)
+        if (RS_BATCH_T1[i][0] == 0x1E && RS_BATCH_T1[i][1] == 0x1A && RS_BATCH_T1[i + 1][0] == 0x1F && RS_BATCH_T1[i + 1][1] == 0x84) latched = 1;
+    CHECK(latched);
     int all = 1;
     for (size_t i = 0; i < RS_BATCH_T1_COUNT; i++) {
         const uint8_t pkt[] = {0x01, 0x3D, 0x01, RS_BATCH_T1[i][0], RS_BATCH_T1[i][1]};
@@ -1033,6 +1037,15 @@ static void test_allowlist_t3_input_format(void)
     CHECK(!rs_allowlist_check(0x01, no, 5, &id));
 }
 
+static void test_allowlist_t4_csc_latch(void)
+{
+    const char *id = NULL;
+    const uint8_t lo[] = {0x01, 0x3D, 0x01, 0x1F, 0x84};
+    CHECK(rs_allowlist_check(0x01, lo, 5, &id));
+    const uint8_t no[] = {0x01, 0x3D, 0x01, 0x1F, 0x85};
+    CHECK(!rs_allowlist_check(0x01, no, 5, &id));
+}
+
 int main(void)
 {
     test_batch_g2_table_shape_and_allowlist();
@@ -1042,6 +1055,7 @@ int main(void)
     test_batch_t1_table_and_allowlist();
     test_allowlist_t2_unmute();
     test_allowlist_t3_input_format();
+    test_allowlist_t4_csc_latch();
     test_allowlist_g1_and_gl730_read_pattern();
     test_allowlist_accepts_audio_format_and_p9();
     test_allowlist_accepts_flush_opcode_14_only_as_single_byte();
