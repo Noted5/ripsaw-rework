@@ -1,0 +1,1480 @@
+14:38:53 OBS closed, starting session
+14:38:53.507 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+14:38:53.808 state: streaming (OK) 1920x1080 UYVY 60p, 48 kHz stereo
+   1 s  streaming  fps  37  frames      37 rejected 0 drops 0 id_gaps 1  audio    30395 frames  usb to/err 0/0  recov 0 tx 0
+   2 s  streaming  fps  60  frames      97 rejected 1 drops 0 id_gaps 1  audio    78394 frames  usb to/err 0/0  recov 0 tx 0
+   3 s  streaming  fps  60  frames     157 rejected 1 drops 0 id_gaps 1  audio   126394 frames  usb to/err 0/0  recov 0 tx 0
+   4 s  streaming  fps  61  frames     218 rejected 1 drops 0 id_gaps 1  audio   175194 frames  usb to/err 0/0  recov 0 tx 0
+   5 s  streaming  fps  60  frames     278 rejected 1 drops 0 id_gaps 1  audio   223193 frames  usb to/err 0/0  recov 0 tx 0
+   6 s  streaming  fps  60  frames     338 rejected 1 drops 0 id_gaps 1  audio   271193 frames  usb to/err 0/0  recov 0 tx 0
+   7 s  streaming  fps  60  frames     398 rejected 1 drops 0 id_gaps 1  audio   319193 frames  usb to/err 0/0  recov 0 tx 0
+   8 s  streaming  fps  61  frames     459 rejected 1 drops 0 id_gaps 1  audio   367992 frames  usb to/err 0/0  recov 0 tx 0
+   9 s  streaming  fps  60  frames     519 rejected 1 drops 0 id_gaps 1  audio   415992 frames  usb to/err 0/0  recov 0 tx 0
+  10 s  streaming  fps  60  frames     579 rejected 1 drops 0 id_gaps 1  audio   463991 frames  usb to/err 0/0  recov 0 tx 0
+  11 s  streaming  fps  61  frames     640 rejected 1 drops 0 id_gaps 1  audio   512791 frames  usb to/err 0/0  recov 0 tx 0
+  12 s  streaming  fps  60  frames     700 rejected 1 drops 0 id_gaps 1  audio   560791 frames  usb to/err 0/0  recov 0 tx 0
+  13 s  streaming  fps  60  frames     760 rejected 1 drops 0 id_gaps 1  audio   608790 frames  usb to/err 0/0  recov 0 tx 0
+  14 s  streaming  fps  61  frames     821 rejected 1 drops 0 id_gaps 1  audio   657590 frames  usb to/err 0/0  recov 0 tx 0
+  15 s  streaming  fps  60  frames     881 rejected 1 drops 0 id_gaps 1  audio   705590 frames  usb to/err 0/0  recov 0 tx 0
+  16 s  streaming  fps  60  frames     941 rejected 1 drops 0 id_gaps 1  audio   753589 frames  usb to/err 0/0  recov 0 tx 0
+  17 s  streaming  fps  60  frames    1001 rejected 1 drops 0 id_gaps 1  audio   801589 frames  usb to/err 0/0  recov 0 tx 0
+  18 s  streaming  fps  61  frames    1062 rejected 1 drops 0 id_gaps 1  audio   850389 frames  usb to/err 0/0  recov 0 tx 0
+  19 s  streaming  fps  60  frames    1122 rejected 1 drops 0 id_gaps 1  audio   898388 frames  usb to/err 0/0  recov 0 tx 0
+  20 s  streaming  fps  60  frames    1182 rejected 1 drops 0 id_gaps 1  audio   946388 frames  usb to/err 0/0  recov 0 tx 0
+  21 s  streaming  fps  60  frames    1242 rejected 1 drops 0 id_gaps 1  audio   994387 frames  usb to/err 0/0  recov 0 tx 0
+  22 s  streaming  fps  60  frames    1302 rejected 1 drops 0 id_gaps 1  audio  1042387 frames  usb to/err 0/0  recov 0 tx 0
+  23 s  streaming  fps  60  frames    1362 rejected 1 drops 0 id_gaps 1  audio  1090387 frames  usb to/err 0/0  recov 0 tx 0
+  24 s  streaming  fps  61  frames    1423 rejected 1 drops 0 id_gaps 1  audio  1139186 frames  usb to/err 0/0  recov 0 tx 0
+  25 s  streaming  fps  60  frames    1483 rejected 1 drops 0 id_gaps 1  audio  1187186 frames  usb to/err 0/0  recov 0 tx 0
+  26 s  streaming  fps  60  frames    1543 rejected 1 drops 0 id_gaps 1  audio  1235186 frames  usb to/err 0/0  recov 0 tx 0
+  27 s  streaming  fps  60  frames    1603 rejected 1 drops 0 id_gaps 1  audio  1283185 frames  usb to/err 0/0  recov 0 tx 0
+  28 s  streaming  fps  61  frames    1664 rejected 1 drops 0 id_gaps 1  audio  1331985 frames  usb to/err 0/0  recov 0 tx 0
+  29 s  streaming  fps  60  frames    1724 rejected 1 drops 0 id_gaps 1  audio  1379984 frames  usb to/err 0/0  recov 0 tx 0
+  30 s  streaming  fps  60  frames    1784 rejected 1 drops 0 id_gaps 1  audio  1427984 frames  usb to/err 0/0  recov 0 tx 0
+  31 s  streaming  fps  60  frames    1844 rejected 1 drops 0 id_gaps 1  audio  1475984 frames  usb to/err 0/0  recov 0 tx 0
+  32 s  streaming  fps  60  frames    1904 rejected 1 drops 0 id_gaps 1  audio  1523983 frames  usb to/err 0/0  recov 0 tx 0
+  stop sequence: no device
+14:39:26.193 state: error (I/O error) I/O error
+14:39:26.193 state: recovering (I/O error) retrying
+  33 s  recovering fps  28  frames    1932 rejected 1 drops 0 id_gaps 1  audio  1546383 frames  usb to/err 0/1  recov 1 tx 0
+  34 s  recovering fps   0  frames    1932 rejected 1 drops 0 id_gaps 1  audio  1546383 frames  usb to/err 0/1  recov 1 tx 0
+14:39:28.446 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:39:28.463 state: error (no device) no device
+14:39:28.463 state: recovering (no device) retrying
+  35 s  recovering fps   0  frames    1932 rejected 1 drops 0 id_gaps 1  audio  1546383 frames  usb to/err 0/1  recov 2 tx 0
+  36 s  recovering fps   0  frames    1932 rejected 1 drops 0 id_gaps 1  audio  1546383 frames  usb to/err 0/1  recov 2 tx 0
+14:39:30.643 state: init (OK) opening the card
+  37 s  init       fps   0  frames    1932 rejected 1 drops 0 id_gaps 1  audio  1546383 frames  usb to/err 0/1  recov 2 tx 0
+  open failed: no device 1532:0D00 not found
+14:39:30.662 state: error (no device) no device
+14:39:30.662 state: recovering (no device) retrying
+  38 s  recovering fps   0  frames    1932 rejected 1 drops 0 id_gaps 1  audio  1546383 frames  usb to/err 0/1  recov 3 tx 0
+  39 s  recovering fps   0  frames    1932 rejected 1 drops 0 id_gaps 1  audio  1546383 frames  usb to/err 0/1  recov 3 tx 0
+14:39:32.819 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:39:32.836 state: error (no device) no device
+14:39:32.836 state: recovering (no device) retrying
+  40 s  recovering fps   0  frames    1932 rejected 1 drops 0 id_gaps 1  audio  1546383 frames  usb to/err 0/1  recov 4 tx 0
+  41 s  recovering fps   0  frames    1932 rejected 1 drops 0 id_gaps 1  audio  1546383 frames  usb to/err 0/1  recov 4 tx 0
+14:39:34.991 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:39:35.007 state: error (no device) no device
+14:39:35.007 state: recovering (no device) retrying
+  42 s  recovering fps   0  frames    1932 rejected 1 drops 0 id_gaps 1  audio  1546383 frames  usb to/err 0/1  recov 5 tx 0
+  43 s  recovering fps   0  frames    1932 rejected 1 drops 0 id_gaps 1  audio  1546383 frames  usb to/err 0/1  recov 5 tx 0
+14:39:37.196 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:39:37.211 state: error (no device) no device
+14:39:37.211 state: recovering (no device) retrying
+  44 s  recovering fps   0  frames    1932 rejected 1 drops 0 id_gaps 1  audio  1546383 frames  usb to/err 0/1  recov 6 tx 0
+  45 s  recovering fps   0  frames    1932 rejected 1 drops 0 id_gaps 1  audio  1546383 frames  usb to/err 0/1  recov 6 tx 0
+14:39:39.382 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x31 out1=0xCF cfg1=0x89
+  bring-up: video: power-on state, bringing up
+  bring-up: release    OK
+  bring-up: boardcfg   OK
+  bring-up: rxreset    OK
+  46 s  init       fps   0  frames    1932 rejected 1 drops 0 id_gaps 1  audio  1546383 frames  usb to/err 0/1  recov 6 tx 0
+  bring-up: edid       OK
+  bring-up: rxpower    OK
+  bring-up: vxmode     OK
+  bring-up: audiofmt   OK
+  bring-up: glreset    OK
+  bring-up: glinit     OK
+  bring-up: glvol      OK
+  bring-up: codecinit  OK
+  bring-up: audiomux   OK
+  bring-up: txup       OK
+  bring-up: txaudio    OK
+  bring-up: pass-through: HDMI mode + audio
+  not ready to stream: FPGA 0x64/0x00/0x00, receiver not locked 0 x 4095
+14:39:40.615 state: error (unexpected device state (nothing changed by the guard)) unexpected device state (nothing changed by the guard)
+14:39:40.615 state: recovering (unexpected device state (nothing changed by the guard)) retrying
+  47 s  recovering fps   0  frames    1932 rejected 1 drops 0 id_gaps 1  audio  1546383 frames  usb to/err 0/1  recov 7 tx 0
+  48 s  recovering fps   0  frames    1932 rejected 1 drops 0 id_gaps 1  audio  1546383 frames  usb to/err 0/1  recov 7 tx 0
+  49 s  recovering fps   0  frames    1932 rejected 1 drops 0 id_gaps 1  audio  1546383 frames  usb to/err 0/1  recov 7 tx 0
+14:39:42.820 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+14:39:43.124 state: streaming (OK) 1920x1080 UYVY 60p, 48 kHz stereo
+  50 s  streaming  fps  34  frames    1966 rejected 1 drops 0 id_gaps 1  audio  1573577 frames  usb to/err 0/1  recov 7 tx 0
+  51 s  streaming  fps  60  frames    2026 rejected 0 drops 0 id_gaps 1  audio  1621577 frames  usb to/err 0/1  recov 7 tx 0
+  52 s  streaming  fps  60  frames    2086 rejected 0 drops 0 id_gaps 1  audio  1669576 frames  usb to/err 0/1  recov 7 tx 0
+  53 s  streaming  fps  61  frames    2147 rejected 0 drops 0 id_gaps 1  audio  1718376 frames  usb to/err 0/1  recov 7 tx 0
+  54 s  streaming  fps  60  frames    2207 rejected 0 drops 0 id_gaps 1  audio  1766376 frames  usb to/err 0/1  recov 7 tx 0
+  stop sequence: no device
+14:39:47.924 state: error (I/O error) I/O error
+14:39:47.924 state: recovering (I/O error) retrying
+  55 s  recovering fps   5  frames    2212 rejected 0 drops 0 id_gaps 1  audio  1770376 frames  usb to/err 0/2  recov 8 tx 0
+  56 s  recovering fps   0  frames    2212 rejected 0 drops 0 id_gaps 1  audio  1770376 frames  usb to/err 0/2  recov 8 tx 0
+14:39:50.093 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:39:50.121 state: error (no device) no device
+14:39:50.121 state: recovering (no device) retrying
+  57 s  recovering fps   0  frames    2212 rejected 0 drops 0 id_gaps 1  audio  1770376 frames  usb to/err 0/2  recov 9 tx 0
+  58 s  recovering fps   0  frames    2212 rejected 0 drops 0 id_gaps 1  audio  1770376 frames  usb to/err 0/2  recov 9 tx 0
+14:39:52.293 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:39:52.308 state: error (no device) no device
+14:39:52.308 state: recovering (no device) retrying
+  59 s  recovering fps   0  frames    2212 rejected 0 drops 0 id_gaps 1  audio  1770376 frames  usb to/err 0/2  recov 10 tx 0
+  60 s  recovering fps   0  frames    2212 rejected 0 drops 0 id_gaps 1  audio  1770376 frames  usb to/err 0/2  recov 10 tx 0
+14:39:54.462 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:39:54.486 state: error (no device) no device
+14:39:54.486 state: recovering (no device) retrying
+  61 s  recovering fps   0  frames    2212 rejected 0 drops 0 id_gaps 1  audio  1770376 frames  usb to/err 0/2  recov 11 tx 0
+  62 s  recovering fps   0  frames    2212 rejected 0 drops 0 id_gaps 1  audio  1770376 frames  usb to/err 0/2  recov 11 tx 0
+14:39:56.651 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:39:56.668 state: error (no device) no device
+14:39:56.668 state: recovering (no device) retrying
+  63 s  recovering fps   0  frames    2212 rejected 0 drops 0 id_gaps 1  audio  1770376 frames  usb to/err 0/2  recov 12 tx 0
+  64 s  recovering fps   0  frames    2212 rejected 0 drops 0 id_gaps 1  audio  1770376 frames  usb to/err 0/2  recov 12 tx 0
+  65 s  recovering fps   0  frames    2212 rejected 0 drops 0 id_gaps 1  audio  1770376 frames  usb to/err 0/2  recov 12 tx 0
+14:39:58.882 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:39:58.901 state: error (no device) no device
+14:39:58.901 state: recovering (no device) retrying
+  66 s  recovering fps   0  frames    2212 rejected 0 drops 0 id_gaps 1  audio  1770376 frames  usb to/err 0/2  recov 13 tx 0
+  67 s  recovering fps   0  frames    2212 rejected 0 drops 0 id_gaps 1  audio  1770376 frames  usb to/err 0/2  recov 13 tx 0
+14:40:01.041 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x31 out1=0xCF cfg1=0x89
+  bring-up: video: power-on state, bringing up
+  bring-up: release    OK
+  bring-up: boardcfg   OK
+  bring-up: rxreset    OK
+  bring-up: edid       OK
+  bring-up: rxpower    OK
+  bring-up: vxmode     OK
+  bring-up: audiofmt   OK
+  bring-up: glreset    OK
+  bring-up: glinit     OK
+  bring-up: glvol      OK
+  bring-up: codecinit  OK
+  bring-up: audiomux   OK
+  68 s  init       fps   0  frames    2212 rejected 0 drops 0 id_gaps 1  audio  1770376 frames  usb to/err 0/2  recov 13 tx 0
+  bring-up: txup       OK
+  bring-up: txaudio    OK
+  bring-up: pass-through: HDMI mode + audio
+  not ready to stream: FPGA 0x64/0x00/0x00, receiver not locked 0 x 4095
+14:40:02.294 state: error (unexpected device state (nothing changed by the guard)) unexpected device state (nothing changed by the guard)
+14:40:02.294 state: recovering (unexpected device state (nothing changed by the guard)) retrying
+  69 s  recovering fps   0  frames    2212 rejected 0 drops 0 id_gaps 1  audio  1770376 frames  usb to/err 0/2  recov 14 tx 0
+  70 s  recovering fps   0  frames    2212 rejected 0 drops 0 id_gaps 1  audio  1770376 frames  usb to/err 0/2  recov 14 tx 0
+14:40:04.471 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+14:40:04.772 state: streaming (OK) 1920x1080 UYVY 60p, 48 kHz stereo
+  71 s  streaming  fps   1  frames    2213 rejected 0 drops 0 id_gaps 1  audio  1771171 frames  usb to/err 0/2  recov 14 tx 0
+  72 s  streaming  fps  60  frames    2273 rejected 0 drops 0 id_gaps 1  audio  1819171 frames  usb to/err 0/2  recov 14 tx 0
+  stop sequence: no device
+14:40:06.145 state: error (I/O error) I/O error
+14:40:06.145 state: recovering (I/O error) retrying
+  73 s  recovering fps  14  frames    2287 rejected 0 drops 0 id_gaps 1  audio  1830370 frames  usb to/err 0/3  recov 15 tx 0
+  74 s  recovering fps   0  frames    2287 rejected 0 drops 0 id_gaps 1  audio  1830370 frames  usb to/err 0/3  recov 15 tx 0
+14:40:08.314 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:40:08.332 state: error (no device) no device
+14:40:08.332 state: recovering (no device) retrying
+  75 s  recovering fps   0  frames    2287 rejected 0 drops 0 id_gaps 1  audio  1830370 frames  usb to/err 0/3  recov 16 tx 0
+  76 s  recovering fps   0  frames    2287 rejected 0 drops 0 id_gaps 1  audio  1830370 frames  usb to/err 0/3  recov 16 tx 0
+14:40:10.508 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:40:10.527 state: error (no device) no device
+14:40:10.527 state: recovering (no device) retrying
+  77 s  recovering fps   0  frames    2287 rejected 0 drops 0 id_gaps 1  audio  1830370 frames  usb to/err 0/3  recov 17 tx 0
+  78 s  recovering fps   0  frames    2287 rejected 0 drops 0 id_gaps 1  audio  1830370 frames  usb to/err 0/3  recov 17 tx 0
+14:40:12.684 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:40:12.702 state: error (no device) no device
+14:40:12.702 state: recovering (no device) retrying
+  79 s  recovering fps   0  frames    2287 rejected 0 drops 0 id_gaps 1  audio  1830370 frames  usb to/err 0/3  recov 18 tx 0
+  80 s  recovering fps   0  frames    2287 rejected 0 drops 0 id_gaps 1  audio  1830370 frames  usb to/err 0/3  recov 18 tx 0
+  81 s  recovering fps   0  frames    2287 rejected 0 drops 0 id_gaps 1  audio  1830370 frames  usb to/err 0/3  recov 18 tx 0
+14:40:14.877 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:40:14.899 state: error (no device) no device
+14:40:14.899 state: recovering (no device) retrying
+  82 s  recovering fps   0  frames    2287 rejected 0 drops 0 id_gaps 1  audio  1830370 frames  usb to/err 0/3  recov 19 tx 0
+  83 s  recovering fps   0  frames    2287 rejected 0 drops 0 id_gaps 1  audio  1830370 frames  usb to/err 0/3  recov 19 tx 0
+14:40:17.103 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:40:17.119 state: error (no device) no device
+14:40:17.119 state: recovering (no device) retrying
+  84 s  recovering fps   0  frames    2287 rejected 0 drops 0 id_gaps 1  audio  1830370 frames  usb to/err 0/3  recov 20 tx 0
+  85 s  recovering fps   0  frames    2287 rejected 0 drops 0 id_gaps 1  audio  1830370 frames  usb to/err 0/3  recov 20 tx 0
+14:40:19.272 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x31 out1=0xCF cfg1=0x89
+  bring-up: video: power-on state, bringing up
+  bring-up: release    OK
+  bring-up: boardcfg   OK
+  bring-up: rxreset    OK
+  bring-up: edid       OK
+  bring-up: rxpower    OK
+  bring-up: vxmode     OK
+  bring-up: audiofmt   OK
+  bring-up: glreset    OK
+  86 s  init       fps   0  frames    2287 rejected 0 drops 0 id_gaps 1  audio  1830370 frames  usb to/err 0/3  recov 20 tx 0
+  bring-up: glinit     OK
+  bring-up: glvol      OK
+  bring-up: codecinit  OK
+  bring-up: audiomux   OK
+  bring-up: txup       OK
+  bring-up: txaudio    OK
+  bring-up: pass-through: HDMI mode + audio
+14:40:20.449 state: streaming (OK) 1920x1080 UYVY 60p, 48 kHz stereo
+  87 s  streaming  fps  24  frames    2311 rejected 0 drops 0 id_gaps 1  audio  1849564 frames  usb to/err 0/3  recov 20 tx 0
+  88 s  streaming  fps  61  frames    2372 rejected 0 drops 0 id_gaps 1  audio  1898364 frames  usb to/err 0/3  recov 20 tx 0
+  89 s  streaming  fps  60  frames    2432 rejected 0 drops 0 id_gaps 1  audio  1946363 frames  usb to/err 0/3  recov 20 tx 0
+  90 s  streaming  fps  60  frames    2492 rejected 0 drops 0 id_gaps 1  audio  1994363 frames  usb to/err 0/3  recov 20 tx 0
+  91 s  streaming  fps  61  frames    2553 rejected 0 drops 0 id_gaps 1  audio  2043163 frames  usb to/err 0/3  recov 20 tx 0
+  92 s  streaming  fps  60  frames    2613 rejected 0 drops 0 id_gaps 1  audio  2091162 frames  usb to/err 0/3  recov 20 tx 0
+  stop sequence: no device
+14:40:26.081 state: error (I/O error) I/O error
+14:40:26.081 state: recovering (I/O error) retrying
+  93 s  recovering fps   4  frames    2617 rejected 0 drops 0 id_gaps 1  audio  2094362 frames  usb to/err 0/4  recov 21 tx 0
+  94 s  recovering fps   0  frames    2617 rejected 0 drops 0 id_gaps 1  audio  2094362 frames  usb to/err 0/4  recov 21 tx 0
+14:40:28.246 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:40:28.258 state: error (no device) no device
+14:40:28.258 state: recovering (no device) retrying
+  95 s  recovering fps   0  frames    2617 rejected 0 drops 0 id_gaps 1  audio  2094362 frames  usb to/err 0/4  recov 22 tx 0
+  96 s  recovering fps   0  frames    2617 rejected 0 drops 0 id_gaps 1  audio  2094362 frames  usb to/err 0/4  recov 22 tx 0
+14:40:30.423 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:40:30.443 state: error (no device) no device
+14:40:30.443 state: recovering (no device) retrying
+  97 s  recovering fps   0  frames    2617 rejected 0 drops 0 id_gaps 1  audio  2094362 frames  usb to/err 0/4  recov 23 tx 0
+  98 s  recovering fps   0  frames    2617 rejected 0 drops 0 id_gaps 1  audio  2094362 frames  usb to/err 0/4  recov 23 tx 0
+14:40:32.597 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:40:32.614 state: error (no device) no device
+14:40:32.614 state: recovering (no device) retrying
+  99 s  recovering fps   0  frames    2617 rejected 0 drops 0 id_gaps 1  audio  2094362 frames  usb to/err 0/4  recov 24 tx 0
+ 100 s  recovering fps   0  frames    2617 rejected 0 drops 0 id_gaps 1  audio  2094362 frames  usb to/err 0/4  recov 24 tx 0
+14:40:34.788 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:40:34.804 state: error (no device) no device
+14:40:34.804 state: recovering (no device) retrying
+ 101 s  recovering fps   0  frames    2617 rejected 0 drops 0 id_gaps 1  audio  2094362 frames  usb to/err 0/4  recov 25 tx 0
+ 102 s  recovering fps   0  frames    2617 rejected 0 drops 0 id_gaps 1  audio  2094362 frames  usb to/err 0/4  recov 25 tx 0
+ 103 s  recovering fps   0  frames    2617 rejected 0 drops 0 id_gaps 1  audio  2094362 frames  usb to/err 0/4  recov 25 tx 0
+14:40:37.042 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:40:37.072 state: error (no device) no device
+14:40:37.072 state: recovering (no device) retrying
+ 104 s  recovering fps   0  frames    2617 rejected 0 drops 0 id_gaps 1  audio  2094362 frames  usb to/err 0/4  recov 26 tx 0
+ 105 s  recovering fps   0  frames    2617 rejected 0 drops 0 id_gaps 1  audio  2094362 frames  usb to/err 0/4  recov 26 tx 0
+14:40:39.234 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x31 out1=0xCF cfg1=0x89
+  bring-up: video: power-on state, bringing up
+  bring-up: release    OK
+  bring-up: boardcfg   OK
+  bring-up: rxreset    OK
+  bring-up: edid       OK
+ 106 s  init       fps   0  frames    2617 rejected 0 drops 0 id_gaps 1  audio  2094362 frames  usb to/err 0/4  recov 26 tx 0
+  bring-up: rxpower    OK
+  bring-up: vxmode     OK
+  bring-up: audiofmt   OK
+  bring-up: glreset    OK
+  bring-up: glinit     OK
+  bring-up: glvol      OK
+  bring-up: codecinit  OK
+  bring-up: audiomux   OK
+  bring-up: txup       OK
+  bring-up: txaudio    OK
+  bring-up: pass-through: HDMI mode + audio
+  not ready to stream: FPGA 0x64/0x00/0x00, receiver not locked 0 x 4095
+14:40:40.705 state: error (unexpected device state (nothing changed by the guard)) unexpected device state (nothing changed by the guard)
+14:40:40.705 state: recovering (unexpected device state (nothing changed by the guard)) retrying
+ 107 s  recovering fps   0  frames    2617 rejected 0 drops 0 id_gaps 1  audio  2094362 frames  usb to/err 0/4  recov 27 tx 0
+ 108 s  recovering fps   0  frames    2617 rejected 0 drops 0 id_gaps 1  audio  2094362 frames  usb to/err 0/4  recov 27 tx 0
+14:40:42.883 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+ 109 s  init       fps   0  frames    2617 rejected 0 drops 0 id_gaps 1  audio  2094362 frames  usb to/err 0/4  recov 27 tx 0
+14:40:43.197 state: streaming (OK) 1920x1080 UYVY 60p, 48 kHz stereo
+ 110 s  streaming  fps  49  frames    2666 rejected 0 drops 0 id_gaps 1  audio  2133556 frames  usb to/err 0/4  recov 27 tx 0
+  stop sequence: no device
+14:40:44.669 state: error (I/O error) I/O error
+14:40:44.669 state: recovering (I/O error) retrying
+ 111 s  recovering fps  32  frames    2698 rejected 0 drops 0 id_gaps 1  audio  2159156 frames  usb to/err 0/5  recov 28 tx 0
+ 112 s  recovering fps   0  frames    2698 rejected 0 drops 0 id_gaps 1  audio  2159156 frames  usb to/err 0/5  recov 28 tx 0
+14:40:46.944 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:40:46.957 state: error (no device) no device
+14:40:46.957 state: recovering (no device) retrying
+ 113 s  recovering fps   0  frames    2698 rejected 0 drops 0 id_gaps 1  audio  2159156 frames  usb to/err 0/5  recov 29 tx 0
+ 114 s  recovering fps   0  frames    2698 rejected 0 drops 0 id_gaps 1  audio  2159156 frames  usb to/err 0/5  recov 29 tx 0
+ 115 s  recovering fps   0  frames    2698 rejected 0 drops 0 id_gaps 1  audio  2159156 frames  usb to/err 0/5  recov 29 tx 0
+14:40:49.130 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:40:49.147 state: error (no device) no device
+14:40:49.147 state: recovering (no device) retrying
+ 116 s  recovering fps   0  frames    2698 rejected 0 drops 0 id_gaps 1  audio  2159156 frames  usb to/err 0/5  recov 30 tx 0
+ 117 s  recovering fps   0  frames    2698 rejected 0 drops 0 id_gaps 1  audio  2159156 frames  usb to/err 0/5  recov 30 tx 0
+14:40:51.316 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:40:51.347 state: error (no device) no device
+14:40:51.347 state: recovering (no device) retrying
+ 118 s  recovering fps   0  frames    2698 rejected 0 drops 0 id_gaps 1  audio  2159156 frames  usb to/err 0/5  recov 31 tx 0
+ 119 s  recovering fps   0  frames    2698 rejected 0 drops 0 id_gaps 1  audio  2159156 frames  usb to/err 0/5  recov 31 tx 0
+14:40:53.520 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:40:53.538 state: error (no device) no device
+14:40:53.538 state: recovering (no device) retrying
+ 120 s  recovering fps   0  frames    2698 rejected 0 drops 0 id_gaps 1  audio  2159156 frames  usb to/err 0/5  recov 32 tx 0
+ 121 s  recovering fps   0  frames    2698 rejected 0 drops 0 id_gaps 1  audio  2159156 frames  usb to/err 0/5  recov 32 tx 0
+14:40:55.708 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:40:55.722 state: error (no device) no device
+14:40:55.722 state: recovering (no device) retrying
+ 122 s  recovering fps   0  frames    2698 rejected 0 drops 0 id_gaps 1  audio  2159156 frames  usb to/err 0/5  recov 33 tx 0
+ 123 s  recovering fps   0  frames    2698 rejected 0 drops 0 id_gaps 1  audio  2159156 frames  usb to/err 0/5  recov 33 tx 0
+14:40:57.887 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:40:57.905 state: error (no device) no device
+14:40:57.905 state: recovering (no device) retrying
+ 124 s  recovering fps   0  frames    2698 rejected 0 drops 0 id_gaps 1  audio  2159156 frames  usb to/err 0/5  recov 34 tx 0
+ 125 s  recovering fps   0  frames    2698 rejected 0 drops 0 id_gaps 1  audio  2159156 frames  usb to/err 0/5  recov 34 tx 0
+14:41:00.115 state: init (OK) opening the card
+ 126 s  init       fps   0  frames    2698 rejected 0 drops 0 id_gaps 1  audio  2159156 frames  usb to/err 0/5  recov 34 tx 0
+  bring-up: state: PCA out0=0x31 out1=0xCF cfg1=0x89
+  bring-up: video: power-on state, bringing up
+  bring-up: release    OK
+  bring-up: boardcfg   OK
+  bring-up: rxreset    OK
+  bring-up: edid       OK
+  bring-up: rxpower    OK
+  bring-up: vxmode     OK
+  bring-up: audiofmt   OK
+  bring-up: glreset    OK
+  bring-up: glinit     OK
+  bring-up: glvol      OK
+  bring-up: codecinit  OK
+  bring-up: audiomux   OK
+  bring-up: txup       OK
+ 127 s  init       fps   0  frames    2698 rejected 0 drops 0 id_gaps 1  audio  2159156 frames  usb to/err 0/5  recov 34 tx 0
+  bring-up: txaudio    OK
+  bring-up: pass-through: HDMI mode + audio
+14:41:01.595 state: streaming (OK) 1920x1080 UYVY 60p, 48 kHz stereo
+ 128 s  streaming  fps  30  frames    2728 rejected 0 drops 0 id_gaps 1  audio  2183950 frames  usb to/err 0/5  recov 34 tx 0
+ 129 s  streaming  fps  61  frames    2789 rejected 0 drops 0 id_gaps 1  audio  2231950 frames  usb to/err 0/5  recov 34 tx 0
+ 130 s  streaming  fps  60  frames    2849 rejected 0 drops 0 id_gaps 1  audio  2279950 frames  usb to/err 0/5  recov 34 tx 0
+ 131 s  streaming  fps  60  frames    2909 rejected 0 drops 0 id_gaps 1  audio  2327949 frames  usb to/err 0/5  recov 34 tx 0
+ 132 s  streaming  fps  61  frames    2970 rejected 0 drops 0 id_gaps 1  audio  2376749 frames  usb to/err 0/5  recov 34 tx 0
+  stop sequence: no device
+14:41:06.523 state: error (I/O error) I/O error
+14:41:06.523 state: recovering (I/O error) retrying
+ 133 s  recovering fps  16  frames    2986 rejected 0 drops 0 id_gaps 1  audio  2389549 frames  usb to/err 0/6  recov 35 tx 0
+ 134 s  recovering fps   0  frames    2986 rejected 0 drops 0 id_gaps 1  audio  2389549 frames  usb to/err 0/6  recov 35 tx 0
+14:41:08.700 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:41:08.712 state: error (no device) no device
+14:41:08.712 state: recovering (no device) retrying
+ 135 s  recovering fps   0  frames    2986 rejected 0 drops 0 id_gaps 1  audio  2389549 frames  usb to/err 0/6  recov 36 tx 0
+ 136 s  recovering fps   0  frames    2986 rejected 0 drops 0 id_gaps 1  audio  2389549 frames  usb to/err 0/6  recov 36 tx 0
+14:41:10.873 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:41:10.890 state: error (no device) no device
+14:41:10.890 state: recovering (no device) retrying
+ 137 s  recovering fps   0  frames    2986 rejected 0 drops 0 id_gaps 1  audio  2389549 frames  usb to/err 0/6  recov 37 tx 0
+ 138 s  recovering fps   0  frames    2986 rejected 0 drops 0 id_gaps 1  audio  2389549 frames  usb to/err 0/6  recov 37 tx 0
+14:41:13.037 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:41:13.051 state: error (no device) no device
+14:41:13.051 state: recovering (no device) retrying
+ 139 s  recovering fps   0  frames    2986 rejected 0 drops 0 id_gaps 1  audio  2389549 frames  usb to/err 0/6  recov 38 tx 0
+ 140 s  recovering fps   0  frames    2986 rejected 0 drops 0 id_gaps 1  audio  2389549 frames  usb to/err 0/6  recov 38 tx 0
+ 141 s  recovering fps   0  frames    2986 rejected 0 drops 0 id_gaps 1  audio  2389549 frames  usb to/err 0/6  recov 38 tx 0
+14:41:15.212 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:41:15.225 state: error (no device) no device
+14:41:15.225 state: recovering (no device) retrying
+ 142 s  recovering fps   0  frames    2986 rejected 0 drops 0 id_gaps 1  audio  2389549 frames  usb to/err 0/6  recov 39 tx 0
+ 143 s  recovering fps   0  frames    2986 rejected 0 drops 0 id_gaps 1  audio  2389549 frames  usb to/err 0/6  recov 39 tx 0
+14:41:17.399 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:41:17.412 state: error (no device) no device
+14:41:17.412 state: recovering (no device) retrying
+ 144 s  recovering fps   0  frames    2986 rejected 0 drops 0 id_gaps 1  audio  2389549 frames  usb to/err 0/6  recov 40 tx 0
+ 145 s  recovering fps   0  frames    2986 rejected 0 drops 0 id_gaps 1  audio  2389549 frames  usb to/err 0/6  recov 40 tx 0
+14:41:19.559 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:41:19.572 state: error (no device) no device
+14:41:19.572 state: recovering (no device) retrying
+ 146 s  recovering fps   0  frames    2986 rejected 0 drops 0 id_gaps 1  audio  2389549 frames  usb to/err 0/6  recov 41 tx 0
+ 147 s  recovering fps   0  frames    2986 rejected 0 drops 0 id_gaps 1  audio  2389549 frames  usb to/err 0/6  recov 41 tx 0
+14:41:21.728 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x31 out1=0xCF cfg1=0x89
+  bring-up: video: power-on state, bringing up
+  bring-up: release    OK
+  bring-up: boardcfg   OK
+  bring-up: rxreset    OK
+ 148 s  init       fps   0  frames    2986 rejected 0 drops 0 id_gaps 1  audio  2389549 frames  usb to/err 0/6  recov 41 tx 0
+  bring-up: edid       OK
+  bring-up: rxpower    OK
+  bring-up: vxmode     OK
+  bring-up: audiofmt   OK
+  bring-up: glreset    OK
+  bring-up: glinit     OK
+  bring-up: glvol      OK
+  bring-up: codecinit  OK
+  bring-up: audiomux   OK
+  bring-up: txup       OK
+  bring-up: txaudio    OK
+  bring-up: pass-through: HDMI mode + audio
+14:41:22.920 state: streaming (OK) 1920x1080 UYVY 60p, 48 kHz stereo
+ 149 s  streaming  fps  16  frames    3002 rejected 0 drops 0 id_gaps 1  audio  2402343 frames  usb to/err 0/6  recov 41 tx 0
+ 150 s  streaming  fps  60  frames    3062 rejected 0 drops 0 id_gaps 1  audio  2450343 frames  usb to/err 0/6  recov 41 tx 0
+ 151 s  streaming  fps  61  frames    3123 rejected 0 drops 0 id_gaps 1  audio  2499143 frames  usb to/err 0/6  recov 41 tx 0
+ 152 s  streaming  fps  60  frames    3183 rejected 0 drops 0 id_gaps 1  audio  2547142 frames  usb to/err 0/6  recov 41 tx 0
+  stop sequence: no device
+14:41:26.475 state: error (I/O error) I/O error
+14:41:26.475 state: recovering (I/O error) retrying
+ 153 s  recovering fps   8  frames    3191 rejected 0 drops 0 id_gaps 1  audio  2553542 frames  usb to/err 0/7  recov 42 tx 0
+ 154 s  recovering fps   0  frames    3191 rejected 0 drops 0 id_gaps 1  audio  2553542 frames  usb to/err 0/7  recov 42 tx 0
+14:41:28.623 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:41:28.643 state: error (no device) no device
+14:41:28.643 state: recovering (no device) retrying
+ 155 s  recovering fps   0  frames    3191 rejected 0 drops 0 id_gaps 1  audio  2553542 frames  usb to/err 0/7  recov 43 tx 0
+ 156 s  recovering fps   0  frames    3191 rejected 0 drops 0 id_gaps 1  audio  2553542 frames  usb to/err 0/7  recov 43 tx 0
+14:41:30.807 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:41:30.826 state: error (no device) no device
+14:41:30.826 state: recovering (no device) retrying
+ 157 s  recovering fps   0  frames    3191 rejected 0 drops 0 id_gaps 1  audio  2553542 frames  usb to/err 0/7  recov 44 tx 0
+ 158 s  recovering fps   0  frames    3191 rejected 0 drops 0 id_gaps 1  audio  2553542 frames  usb to/err 0/7  recov 44 tx 0
+14:41:32.999 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:41:33.014 state: error (no device) no device
+14:41:33.014 state: recovering (no device) retrying
+ 159 s  recovering fps   0  frames    3191 rejected 0 drops 0 id_gaps 1  audio  2553542 frames  usb to/err 0/7  recov 45 tx 0
+ 160 s  recovering fps   0  frames    3191 rejected 0 drops 0 id_gaps 1  audio  2553542 frames  usb to/err 0/7  recov 45 tx 0
+14:41:35.184 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:41:35.204 state: error (no device) no device
+14:41:35.204 state: recovering (no device) retrying
+ 161 s  recovering fps   0  frames    3191 rejected 0 drops 0 id_gaps 1  audio  2553542 frames  usb to/err 0/7  recov 46 tx 0
+ 162 s  recovering fps   0  frames    3191 rejected 0 drops 0 id_gaps 1  audio  2553542 frames  usb to/err 0/7  recov 46 tx 0
+ 163 s  recovering fps   0  frames    3191 rejected 0 drops 0 id_gaps 1  audio  2553542 frames  usb to/err 0/7  recov 46 tx 0
+14:41:37.370 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:41:37.399 state: error (no device) no device
+14:41:37.399 state: recovering (no device) retrying
+ 164 s  recovering fps   0  frames    3191 rejected 0 drops 0 id_gaps 1  audio  2553542 frames  usb to/err 0/7  recov 47 tx 0
+ 165 s  recovering fps   0  frames    3191 rejected 0 drops 0 id_gaps 1  audio  2553542 frames  usb to/err 0/7  recov 47 tx 0
+14:41:39.557 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x31 out1=0xCF cfg1=0x89
+  bring-up: video: power-on state, bringing up
+  bring-up: release    OK
+  bring-up: boardcfg   OK
+  bring-up: rxreset    OK
+  bring-up: edid       OK
+  bring-up: rxpower    OK
+  bring-up: vxmode     OK
+  bring-up: audiofmt   OK
+  bring-up: glreset    OK
+  bring-up: glinit     OK
+  bring-up: glvol      OK
+ 166 s  init       fps   0  frames    3191 rejected 0 drops 0 id_gaps 1  audio  2553542 frames  usb to/err 0/7  recov 47 tx 0
+  bring-up: codecinit  OK
+  bring-up: audiomux   OK
+  bring-up: txup       OK
+  bring-up: txaudio    OK
+  bring-up: pass-through: HDMI mode + audio
+  not ready to stream: FPGA 0x64/0x00/0x00, receiver not locked 0 x 4095
+14:41:40.951 state: error (unexpected device state (nothing changed by the guard)) unexpected device state (nothing changed by the guard)
+14:41:40.951 state: recovering (unexpected device state (nothing changed by the guard)) retrying
+ 167 s  recovering fps   0  frames    3191 rejected 0 drops 0 id_gaps 1  audio  2553542 frames  usb to/err 0/7  recov 48 tx 0
+ 168 s  recovering fps   0  frames    3191 rejected 0 drops 0 id_gaps 1  audio  2553542 frames  usb to/err 0/7  recov 48 tx 0
+14:41:43.116 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+ 169 s  init       fps   0  frames    3191 rejected 0 drops 0 id_gaps 1  audio  2553542 frames  usb to/err 0/7  recov 48 tx 0
+14:41:43.424 state: streaming (OK) 1920x1080 UYVY 60p, 48 kHz stereo
+ 170 s  streaming  fps  51  frames    3242 rejected 0 drops 0 id_gaps 1  audio  2594336 frames  usb to/err 0/7  recov 48 tx 0
+  stop sequence: no device
+14:41:45.078 state: error (I/O error) I/O error
+14:41:45.078 state: recovering (I/O error) retrying
+ 171 s  recovering fps  40  frames    3282 rejected 0 drops 0 id_gaps 1  audio  2626336 frames  usb to/err 0/8  recov 49 tx 0
+ 172 s  recovering fps   0  frames    3282 rejected 0 drops 0 id_gaps 1  audio  2626336 frames  usb to/err 0/8  recov 49 tx 0
+14:41:47.337 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:41:47.360 state: error (no device) no device
+14:41:47.360 state: recovering (no device) retrying
+ 173 s  recovering fps   0  frames    3282 rejected 0 drops 0 id_gaps 1  audio  2626336 frames  usb to/err 0/8  recov 50 tx 0
+ 174 s  recovering fps   0  frames    3282 rejected 0 drops 0 id_gaps 1  audio  2626336 frames  usb to/err 0/8  recov 50 tx 0
+ 175 s  recovering fps   0  frames    3282 rejected 0 drops 0 id_gaps 1  audio  2626336 frames  usb to/err 0/8  recov 50 tx 0
+14:41:49.514 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:41:49.530 state: error (no device) no device
+14:41:49.530 state: recovering (no device) retrying
+ 176 s  recovering fps   0  frames    3282 rejected 0 drops 0 id_gaps 1  audio  2626336 frames  usb to/err 0/8  recov 51 tx 0
+ 177 s  recovering fps   0  frames    3282 rejected 0 drops 0 id_gaps 1  audio  2626336 frames  usb to/err 0/8  recov 51 tx 0
+14:41:51.754 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:41:51.776 state: error (no device) no device
+14:41:51.776 state: recovering (no device) retrying
+ 178 s  recovering fps   0  frames    3282 rejected 0 drops 0 id_gaps 1  audio  2626336 frames  usb to/err 0/8  recov 52 tx 0
+ 179 s  recovering fps   0  frames    3282 rejected 0 drops 0 id_gaps 1  audio  2626336 frames  usb to/err 0/8  recov 52 tx 0
+14:41:53.946 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:41:54.275 state: error (no device) no device
+14:41:54.275 state: recovering (no device) retrying
+ 180 s  recovering fps   0  frames    3282 rejected 0 drops 0 id_gaps 1  audio  2626336 frames  usb to/err 0/8  recov 53 tx 0
+ 181 s  recovering fps   0  frames    3282 rejected 0 drops 0 id_gaps 1  audio  2626336 frames  usb to/err 0/8  recov 53 tx 0
+ 182 s  recovering fps   0  frames    3282 rejected 0 drops 0 id_gaps 1  audio  2626336 frames  usb to/err 0/8  recov 53 tx 0
+14:41:56.451 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x31 out1=0xCF cfg1=0x89
+  bring-up: video: power-on state, bringing up
+  bring-up: release    OK
+  bring-up: boardcfg   OK
+  bring-up: rxreset    OK
+  bring-up: edid       OK
+  bring-up: rxpower    OK
+  bring-up: vxmode     OK
+  bring-up: audiofmt   OK
+  bring-up: glreset    OK
+  bring-up: glinit     OK
+  bring-up: glvol      OK
+  bring-up: codecinit  OK
+  bring-up: audiomux   OK
+  bring-up: txup       OK
+ 183 s  init       fps   0  frames    3282 rejected 0 drops 0 id_gaps 1  audio  2626336 frames  usb to/err 0/8  recov 53 tx 0
+  bring-up: txaudio    OK
+  bring-up: pass-through: HDMI mode + audio
+  not ready to stream: FPGA 0x64/0x00/0x00, receiver not locked 0 x 4095
+14:41:57.696 state: error (unexpected device state (nothing changed by the guard)) unexpected device state (nothing changed by the guard)
+14:41:57.696 state: recovering (unexpected device state (nothing changed by the guard)) retrying
+ 184 s  recovering fps   0  frames    3282 rejected 0 drops 0 id_gaps 1  audio  2626336 frames  usb to/err 0/8  recov 54 tx 0
+ 185 s  recovering fps   0  frames    3282 rejected 0 drops 0 id_gaps 1  audio  2626336 frames  usb to/err 0/8  recov 54 tx 0
+14:41:59.894 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+14:42:00.195 state: streaming (OK) 1920x1080 UYVY 60p, 48 kHz stereo
+ 186 s  streaming  fps  15  frames    3297 rejected 0 drops 0 id_gaps 1  audio  2638331 frames  usb to/err 0/8  recov 54 tx 0
+ 187 s  streaming  fps  60  frames    3357 rejected 0 drops 0 id_gaps 1  audio  2686331 frames  usb to/err 0/8  recov 54 tx 0
+  stop sequence: no device
+14:42:01.618 state: error (I/O error) I/O error
+14:42:01.618 state: recovering (I/O error) retrying
+ 188 s  recovering fps   2  frames    3359 rejected 0 drops 0 id_gaps 1  audio  2687931 frames  usb to/err 0/9  recov 55 tx 0
+ 189 s  recovering fps   0  frames    3359 rejected 0 drops 0 id_gaps 1  audio  2687931 frames  usb to/err 0/9  recov 55 tx 0
+14:42:03.827 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:42:03.846 state: error (no device) no device
+14:42:03.846 state: recovering (no device) retrying
+ 190 s  recovering fps   0  frames    3359 rejected 0 drops 0 id_gaps 1  audio  2687931 frames  usb to/err 0/9  recov 56 tx 0
+ 191 s  recovering fps   0  frames    3359 rejected 0 drops 0 id_gaps 1  audio  2687931 frames  usb to/err 0/9  recov 56 tx 0
+14:42:06.011 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:42:06.029 state: error (no device) no device
+14:42:06.029 state: recovering (no device) retrying
+ 192 s  recovering fps   0  frames    3359 rejected 0 drops 0 id_gaps 1  audio  2687931 frames  usb to/err 0/9  recov 57 tx 0
+ 193 s  recovering fps   0  frames    3359 rejected 0 drops 0 id_gaps 1  audio  2687931 frames  usb to/err 0/9  recov 57 tx 0
+14:42:08.183 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:42:08.194 state: error (no device) no device
+14:42:08.194 state: recovering (no device) retrying
+ 194 s  recovering fps   0  frames    3359 rejected 0 drops 0 id_gaps 1  audio  2687931 frames  usb to/err 0/9  recov 58 tx 0
+ 195 s  recovering fps   0  frames    3359 rejected 0 drops 0 id_gaps 1  audio  2687931 frames  usb to/err 0/9  recov 58 tx 0
+14:42:10.381 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:42:10.400 state: error (no device) no device
+14:42:10.400 state: recovering (no device) retrying
+ 196 s  recovering fps   0  frames    3359 rejected 0 drops 0 id_gaps 1  audio  2687931 frames  usb to/err 0/9  recov 59 tx 0
+ 197 s  recovering fps   0  frames    3359 rejected 0 drops 0 id_gaps 1  audio  2687931 frames  usb to/err 0/9  recov 59 tx 0
+ 198 s  recovering fps   0  frames    3359 rejected 0 drops 0 id_gaps 1  audio  2687931 frames  usb to/err 0/9  recov 59 tx 0
+14:42:12.566 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x31 out1=0xCF cfg1=0x89
+  bring-up: video: power-on state, bringing up
+  bring-up: release    OK
+  bring-up: boardcfg   OK
+  bring-up: rxreset    OK
+  bring-up: edid       OK
+  bring-up: rxpower    OK
+  bring-up: vxmode     OK
+  bring-up: audiofmt   OK
+  bring-up: glreset    OK
+  bring-up: glinit     OK
+  bring-up: glvol      OK
+  bring-up: codecinit  OK
+  bring-up: audiomux   OK
+  bring-up: txup       OK
+ 199 s  init       fps   0  frames    3359 rejected 0 drops 0 id_gaps 1  audio  2687931 frames  usb to/err 0/9  recov 59 tx 0
+  bring-up: txaudio    OK
+  bring-up: pass-through: HDMI mode + audio
+  not ready to stream: FPGA 0x64/0x00/0x00, receiver not locked 0 x 4095
+14:42:13.848 state: error (unexpected device state (nothing changed by the guard)) unexpected device state (nothing changed by the guard)
+14:42:13.848 state: recovering (unexpected device state (nothing changed by the guard)) retrying
+ 200 s  recovering fps   0  frames    3359 rejected 0 drops 0 id_gaps 1  audio  2687931 frames  usb to/err 0/9  recov 60 tx 0
+ 201 s  recovering fps   0  frames    3359 rejected 0 drops 0 id_gaps 1  audio  2687931 frames  usb to/err 0/9  recov 60 tx 0
+14:42:16.029 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+14:42:16.331 state: streaming (OK) 1920x1080 UYVY 60p, 48 kHz stereo
+ 202 s  streaming  fps  11  frames    3370 rejected 0 drops 0 id_gaps 1  audio  2696726 frames  usb to/err 0/9  recov 60 tx 0
+ 203 s  streaming  fps  60  frames    3430 rejected 0 drops 0 id_gaps 1  audio  2744725 frames  usb to/err 0/9  recov 60 tx 0
+  stop sequence: no device
+14:42:18.060 state: error (I/O error) I/O error
+14:42:18.060 state: recovering (I/O error) retrying
+ 204 s  recovering fps  25  frames    3455 rejected 0 drops 0 id_gaps 1  audio  2764725 frames  usb to/err 0/10  recov 61 tx 0
+ 205 s  recovering fps   0  frames    3455 rejected 0 drops 0 id_gaps 1  audio  2764725 frames  usb to/err 0/10  recov 61 tx 0
+14:42:20.263 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:42:20.278 state: error (no device) no device
+14:42:20.278 state: recovering (no device) retrying
+ 206 s  recovering fps   0  frames    3455 rejected 0 drops 0 id_gaps 1  audio  2764725 frames  usb to/err 0/10  recov 62 tx 0
+ 207 s  recovering fps   0  frames    3455 rejected 0 drops 0 id_gaps 1  audio  2764725 frames  usb to/err 0/10  recov 62 tx 0
+14:42:22.431 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:42:22.448 state: error (no device) no device
+14:42:22.448 state: recovering (no device) retrying
+ 208 s  recovering fps   0  frames    3455 rejected 0 drops 0 id_gaps 1  audio  2764725 frames  usb to/err 0/10  recov 63 tx 0
+ 209 s  recovering fps   0  frames    3455 rejected 0 drops 0 id_gaps 1  audio  2764725 frames  usb to/err 0/10  recov 63 tx 0
+ 210 s  recovering fps   0  frames    3455 rejected 0 drops 0 id_gaps 1  audio  2764725 frames  usb to/err 0/10  recov 63 tx 0
+14:42:24.632 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:42:24.644 state: error (no device) no device
+14:42:24.644 state: recovering (no device) retrying
+ 211 s  recovering fps   0  frames    3455 rejected 0 drops 0 id_gaps 1  audio  2764725 frames  usb to/err 0/10  recov 64 tx 0
+ 212 s  recovering fps   0  frames    3455 rejected 0 drops 0 id_gaps 1  audio  2764725 frames  usb to/err 0/10  recov 64 tx 0
+14:42:26.788 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:42:26.807 state: error (no device) no device
+14:42:26.807 state: recovering (no device) retrying
+ 213 s  recovering fps   0  frames    3455 rejected 0 drops 0 id_gaps 1  audio  2764725 frames  usb to/err 0/10  recov 65 tx 0
+ 214 s  recovering fps   0  frames    3455 rejected 0 drops 0 id_gaps 1  audio  2764725 frames  usb to/err 0/10  recov 65 tx 0
+14:42:28.976 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x31 out1=0xCF cfg1=0x89
+  bring-up: video: power-on state, bringing up
+  bring-up: release    OK
+  bring-up: boardcfg   OK
+  bring-up: rxreset    OK
+  bring-up: edid       OK
+  bring-up: rxpower    OK
+  bring-up: vxmode     OK
+  bring-up: audiofmt   OK
+  bring-up: glreset    OK
+  bring-up: glinit     OK
+  bring-up: glvol      OK
+  bring-up: codecinit  OK
+  bring-up: audiomux   OK
+ 215 s  init       fps   0  frames    3455 rejected 0 drops 0 id_gaps 1  audio  2764725 frames  usb to/err 0/10  recov 65 tx 0
+  bring-up: txup       OK
+  bring-up: txaudio    OK
+  bring-up: pass-through: HDMI mode + audio
+14:42:30.133 state: streaming (OK) 1920x1080 UYVY 60p, 48 kHz stereo
+ 216 s  streaming  fps  28  frames    3483 rejected 0 drops 0 id_gaps 1  audio  2787120 frames  usb to/err 0/10  recov 65 tx 0
+ 217 s  streaming  fps  60  frames    3543 rejected 0 drops 0 id_gaps 1  audio  2835120 frames  usb to/err 0/10  recov 65 tx 0
+ 218 s  streaming  fps  60  frames    3603 rejected 0 drops 0 id_gaps 1  audio  2883919 frames  usb to/err 0/10  recov 65 tx 0
+ 219 s  streaming  fps  61  frames    3664 rejected 0 drops 0 id_gaps 1  audio  2931919 frames  usb to/err 0/10  recov 65 tx 0
+  stop sequence: no device
+14:42:34.457 state: error (I/O error) I/O error
+14:42:34.457 state: recovering (I/O error) retrying
+ 220 s  recovering fps  43  frames    3707 rejected 0 drops 0 id_gaps 1  audio  2966319 frames  usb to/err 0/11  recov 66 tx 0
+ 221 s  recovering fps   0  frames    3707 rejected 0 drops 0 id_gaps 1  audio  2966319 frames  usb to/err 0/11  recov 66 tx 0
+14:42:36.599 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:42:36.615 state: error (no device) no device
+14:42:36.615 state: recovering (no device) retrying
+ 222 s  recovering fps   0  frames    3707 rejected 0 drops 0 id_gaps 1  audio  2966319 frames  usb to/err 0/11  recov 67 tx 0
+ 223 s  recovering fps   0  frames    3707 rejected 0 drops 0 id_gaps 1  audio  2966319 frames  usb to/err 0/11  recov 67 tx 0
+ 224 s  recovering fps   0  frames    3707 rejected 0 drops 0 id_gaps 1  audio  2966319 frames  usb to/err 0/11  recov 67 tx 0
+14:42:38.774 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:42:38.800 state: error (no device) no device
+14:42:38.800 state: recovering (no device) retrying
+ 225 s  recovering fps   0  frames    3707 rejected 0 drops 0 id_gaps 1  audio  2966319 frames  usb to/err 0/11  recov 68 tx 0
+ 226 s  recovering fps   0  frames    3707 rejected 0 drops 0 id_gaps 1  audio  2966319 frames  usb to/err 0/11  recov 68 tx 0
+14:42:40.990 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:42:41.012 state: error (no device) no device
+14:42:41.012 state: recovering (no device) retrying
+ 227 s  recovering fps   0  frames    3707 rejected 0 drops 0 id_gaps 1  audio  2966319 frames  usb to/err 0/11  recov 69 tx 0
+ 228 s  recovering fps   0  frames    3707 rejected 0 drops 0 id_gaps 1  audio  2966319 frames  usb to/err 0/11  recov 69 tx 0
+14:42:43.176 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:42:43.192 state: error (no device) no device
+14:42:43.192 state: recovering (no device) retrying
+ 229 s  recovering fps   0  frames    3707 rejected 0 drops 0 id_gaps 1  audio  2966319 frames  usb to/err 0/11  recov 70 tx 0
+ 230 s  recovering fps   0  frames    3707 rejected 0 drops 0 id_gaps 1  audio  2966319 frames  usb to/err 0/11  recov 70 tx 0
+14:42:45.345 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x31 out1=0xCF cfg1=0x89
+  bring-up: video: power-on state, bringing up
+  bring-up: release    OK
+  bring-up: boardcfg   OK
+  bring-up: rxreset    OK
+ 231 s  init       fps   0  frames    3707 rejected 0 drops 0 id_gaps 1  audio  2966319 frames  usb to/err 0/11  recov 70 tx 0
+  bring-up: edid       OK
+  bring-up: rxpower    OK
+  bring-up: vxmode     OK
+  bring-up: audiofmt   OK
+  bring-up: glreset    OK
+  bring-up: glinit     OK
+  bring-up: glvol      OK
+  bring-up: codecinit  OK
+  bring-up: audiomux   OK
+  bring-up: txup       OK
+  bring-up: txaudio    OK
+  bring-up: pass-through: HDMI mode + audio
+14:42:46.503 state: streaming (OK) 1920x1080 UYVY 60p, 48 kHz stereo
+ 232 s  streaming  fps  10  frames    3717 rejected 0 drops 0 id_gaps 1  audio  2974314 frames  usb to/err 0/11  recov 70 tx 0
+ 233 s  streaming  fps  60  frames    3777 rejected 0 drops 0 id_gaps 1  audio  3022313 frames  usb to/err 0/11  recov 70 tx 0
+ 234 s  streaming  fps  61  frames    3838 rejected 0 drops 0 id_gaps 1  audio  3071113 frames  usb to/err 0/11  recov 70 tx 0
+ 235 s  streaming  fps  60  frames    3898 rejected 0 drops 0 id_gaps 1  audio  3119113 frames  usb to/err 0/11  recov 70 tx 0
+  stop sequence: no device
+14:42:50.440 state: error (I/O error) I/O error
+14:42:50.440 state: recovering (I/O error) retrying
+ 236 s  recovering fps  37  frames    3935 rejected 0 drops 0 id_gaps 1  audio  3148713 frames  usb to/err 0/12  recov 71 tx 0
+ 237 s  recovering fps   0  frames    3935 rejected 0 drops 0 id_gaps 1  audio  3148713 frames  usb to/err 0/12  recov 71 tx 0
+14:42:52.643 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:42:52.656 state: error (no device) no device
+14:42:52.656 state: recovering (no device) retrying
+ 238 s  recovering fps   0  frames    3935 rejected 0 drops 0 id_gaps 1  audio  3148713 frames  usb to/err 0/12  recov 72 tx 0
+ 239 s  recovering fps   0  frames    3935 rejected 0 drops 0 id_gaps 1  audio  3148713 frames  usb to/err 0/12  recov 72 tx 0
+ 240 s  recovering fps   0  frames    3935 rejected 0 drops 0 id_gaps 1  audio  3148713 frames  usb to/err 0/12  recov 72 tx 0
+14:42:54.815 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:42:54.837 state: error (no device) no device
+14:42:54.838 state: recovering (no device) retrying
+ 241 s  recovering fps   0  frames    3935 rejected 0 drops 0 id_gaps 1  audio  3148713 frames  usb to/err 0/12  recov 73 tx 0
+ 242 s  recovering fps   0  frames    3935 rejected 0 drops 0 id_gaps 1  audio  3148713 frames  usb to/err 0/12  recov 73 tx 0
+14:42:57.001 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:42:57.016 state: error (no device) no device
+14:42:57.016 state: recovering (no device) retrying
+ 243 s  recovering fps   0  frames    3935 rejected 0 drops 0 id_gaps 1  audio  3148713 frames  usb to/err 0/12  recov 74 tx 0
+ 244 s  recovering fps   0  frames    3935 rejected 0 drops 0 id_gaps 1  audio  3148713 frames  usb to/err 0/12  recov 74 tx 0
+14:42:59.196 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:42:59.209 state: error (no device) no device
+14:42:59.209 state: recovering (no device) retrying
+ 245 s  recovering fps   0  frames    3935 rejected 0 drops 0 id_gaps 1  audio  3148713 frames  usb to/err 0/12  recov 75 tx 0
+ 246 s  recovering fps   0  frames    3935 rejected 0 drops 0 id_gaps 1  audio  3148713 frames  usb to/err 0/12  recov 75 tx 0
+14:43:01.384 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x31 out1=0xCF cfg1=0x89
+  bring-up: video: power-on state, bringing up
+  bring-up: release    OK
+  bring-up: boardcfg   OK
+  bring-up: rxreset    OK
+ 247 s  init       fps   0  frames    3935 rejected 0 drops 0 id_gaps 1  audio  3148713 frames  usb to/err 0/12  recov 75 tx 0
+  bring-up: edid       OK
+  bring-up: rxpower    OK
+  bring-up: vxmode     OK
+  bring-up: audiofmt   OK
+  bring-up: glreset    OK
+  bring-up: glinit     OK
+  bring-up: glvol      OK
+  bring-up: codecinit  OK
+  bring-up: audiomux   OK
+  bring-up: txup       OK
+  bring-up: txaudio    OK
+  bring-up: pass-through: HDMI mode + audio
+  not ready to stream: FPGA 0x64/0x00/0x00, receiver not locked 0 x 4095
+14:43:02.704 state: error (unexpected device state (nothing changed by the guard)) unexpected device state (nothing changed by the guard)
+14:43:02.704 state: recovering (unexpected device state (nothing changed by the guard)) retrying
+ 248 s  recovering fps   0  frames    3935 rejected 0 drops 0 id_gaps 1  audio  3148713 frames  usb to/err 0/12  recov 76 tx 0
+ 249 s  recovering fps   0  frames    3935 rejected 0 drops 0 id_gaps 1  audio  3148713 frames  usb to/err 0/12  recov 76 tx 0
+ 250 s  recovering fps   0  frames    3935 rejected 0 drops 0 id_gaps 1  audio  3148713 frames  usb to/err 0/12  recov 76 tx 0
+14:43:04.885 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+14:43:05.201 state: streaming (OK) 1920x1080 UYVY 60p, 48 kHz stereo
+ 251 s  streaming  fps  34  frames    3969 rejected 0 drops 0 id_gaps 1  audio  3175908 frames  usb to/err 0/12  recov 76 tx 0
+ 252 s  streaming  fps  61  frames    4030 rejected 0 drops 0 id_gaps 1  audio  3224707 frames  usb to/err 0/12  recov 76 tx 0
+  stop sequence: no device
+14:43:07.543 state: error (I/O error) I/O error
+14:43:07.543 state: recovering (I/O error) retrying
+ 253 s  recovering fps  38  frames    4068 rejected 0 drops 0 id_gaps 1  audio  3255107 frames  usb to/err 0/13  recov 77 tx 0
+ 254 s  recovering fps   0  frames    4068 rejected 0 drops 0 id_gaps 1  audio  3255107 frames  usb to/err 0/13  recov 77 tx 0
+14:43:09.758 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:43:09.776 state: error (no device) no device
+14:43:09.776 state: recovering (no device) retrying
+ 255 s  recovering fps   0  frames    4068 rejected 0 drops 0 id_gaps 1  audio  3255107 frames  usb to/err 0/13  recov 78 tx 0
+ 256 s  recovering fps   0  frames    4068 rejected 0 drops 0 id_gaps 1  audio  3255107 frames  usb to/err 0/13  recov 78 tx 0
+ 257 s  recovering fps   0  frames    4068 rejected 0 drops 0 id_gaps 1  audio  3255107 frames  usb to/err 0/13  recov 78 tx 0
+14:43:11.937 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:43:11.953 state: error (no device) no device
+14:43:11.953 state: recovering (no device) retrying
+ 258 s  recovering fps   0  frames    4068 rejected 0 drops 0 id_gaps 1  audio  3255107 frames  usb to/err 0/13  recov 79 tx 0
+ 259 s  recovering fps   0  frames    4068 rejected 0 drops 0 id_gaps 1  audio  3255107 frames  usb to/err 0/13  recov 79 tx 0
+14:43:14.094 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:43:14.112 state: error (no device) no device
+14:43:14.112 state: recovering (no device) retrying
+ 260 s  recovering fps   0  frames    4068 rejected 0 drops 0 id_gaps 1  audio  3255107 frames  usb to/err 0/13  recov 80 tx 0
+ 261 s  recovering fps   0  frames    4068 rejected 0 drops 0 id_gaps 1  audio  3255107 frames  usb to/err 0/13  recov 80 tx 0
+14:43:16.283 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:43:16.302 state: error (no device) no device
+14:43:16.302 state: recovering (no device) retrying
+ 262 s  recovering fps   0  frames    4068 rejected 0 drops 0 id_gaps 1  audio  3255107 frames  usb to/err 0/13  recov 81 tx 0
+ 263 s  recovering fps   0  frames    4068 rejected 0 drops 0 id_gaps 1  audio  3255107 frames  usb to/err 0/13  recov 81 tx 0
+14:43:18.505 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:43:18.524 state: error (no device) no device
+14:43:18.524 state: recovering (no device) retrying
+ 264 s  recovering fps   0  frames    4068 rejected 0 drops 0 id_gaps 1  audio  3255107 frames  usb to/err 0/13  recov 82 tx 0
+ 265 s  recovering fps   0  frames    4068 rejected 0 drops 0 id_gaps 1  audio  3255107 frames  usb to/err 0/13  recov 82 tx 0
+14:43:20.696 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x31 out1=0xCF cfg1=0x89
+  bring-up: video: power-on state, bringing up
+  bring-up: release    OK
+  bring-up: boardcfg   OK
+  bring-up: rxreset    OK
+ 266 s  init       fps   0  frames    4068 rejected 0 drops 0 id_gaps 1  audio  3255107 frames  usb to/err 0/13  recov 82 tx 0
+  bring-up: edid       OK
+  bring-up: rxpower    OK
+  bring-up: vxmode     OK
+  bring-up: audiofmt   OK
+  bring-up: glreset    OK
+  bring-up: glinit     OK
+  bring-up: glvol      OK
+  bring-up: codecinit  OK
+  bring-up: audiomux   OK
+  bring-up: txup       OK
+  bring-up: txaudio    OK
+  bring-up: pass-through: HDMI mode + audio
+  not ready to stream: FPGA 0x64/0x00/0x00, receiver not locked 0 x 4095
+14:43:21.773 state: error (unexpected device state (nothing changed by the guard)) unexpected device state (nothing changed by the guard)
+14:43:21.773 state: recovering (unexpected device state (nothing changed by the guard)) retrying
+ 267 s  recovering fps   0  frames    4068 rejected 0 drops 0 id_gaps 1  audio  3255107 frames  usb to/err 0/13  recov 83 tx 0
+ 268 s  recovering fps   0  frames    4068 rejected 0 drops 0 id_gaps 1  audio  3255107 frames  usb to/err 0/13  recov 83 tx 0
+ 269 s  recovering fps   0  frames    4068 rejected 0 drops 0 id_gaps 1  audio  3255107 frames  usb to/err 0/13  recov 83 tx 0
+14:43:24.023 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+14:43:24.325 state: streaming (OK) 1920x1080 UYVY 60p, 48 kHz stereo
+ 270 s  streaming  fps  34  frames    4102 rejected 0 drops 0 id_gaps 1  audio  3283485 frames  usb to/err 0/13  recov 83 tx 0
+ 271 s  streaming  fps  60  frames    4162 rejected 0 drops 0 id_gaps 1  audio  3331484 frames  usb to/err 0/13  recov 83 tx 0
+  stop sequence: no device
+14:43:26.507 state: error (I/O error) I/O error
+14:43:26.507 state: recovering (I/O error) retrying
+ 272 s  recovering fps  29  frames    4191 rejected 0 drops 0 id_gaps 1  audio  3354684 frames  usb to/err 0/14  recov 84 tx 0
+ 273 s  recovering fps   0  frames    4191 rejected 0 drops 0 id_gaps 1  audio  3354684 frames  usb to/err 0/14  recov 84 tx 0
+14:43:28.703 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:43:28.715 state: error (no device) no device
+14:43:28.715 state: recovering (no device) retrying
+ 274 s  recovering fps   0  frames    4191 rejected 0 drops 0 id_gaps 1  audio  3354684 frames  usb to/err 0/14  recov 85 tx 0
+ 275 s  recovering fps   0  frames    4191 rejected 0 drops 0 id_gaps 1  audio  3354684 frames  usb to/err 0/14  recov 85 tx 0
+14:43:30.870 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:43:30.901 state: error (no device) no device
+14:43:30.901 state: recovering (no device) retrying
+ 276 s  recovering fps   0  frames    4191 rejected 0 drops 0 id_gaps 1  audio  3354684 frames  usb to/err 0/14  recov 86 tx 0
+ 277 s  recovering fps   0  frames    4191 rejected 0 drops 0 id_gaps 1  audio  3354684 frames  usb to/err 0/14  recov 86 tx 0
+ 278 s  recovering fps   0  frames    4191 rejected 0 drops 0 id_gaps 1  audio  3354684 frames  usb to/err 0/14  recov 86 tx 0
+14:43:33.067 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:43:33.079 state: error (no device) no device
+14:43:33.079 state: recovering (no device) retrying
+ 279 s  recovering fps   0  frames    4191 rejected 0 drops 0 id_gaps 1  audio  3354684 frames  usb to/err 0/14  recov 87 tx 0
+ 280 s  recovering fps   0  frames    4191 rejected 0 drops 0 id_gaps 1  audio  3354684 frames  usb to/err 0/14  recov 87 tx 0
+14:43:35.237 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x31 out1=0xCF cfg1=0x89
+  bring-up: video: power-on state, bringing up
+  bring-up: release    OK
+  bring-up: boardcfg   OK
+  bring-up: rxreset    OK
+  bring-up: edid       OK
+  bring-up: rxpower    OK
+  bring-up: vxmode     OK
+  bring-up: audiofmt   OK
+  bring-up: glreset    OK
+ 281 s  init       fps   0  frames    4191 rejected 0 drops 0 id_gaps 1  audio  3354684 frames  usb to/err 0/14  recov 87 tx 0
+  bring-up: glinit     OK
+  bring-up: glvol      OK
+  bring-up: codecinit  OK
+  bring-up: audiomux   OK
+  bring-up: txup       OK
+  bring-up: txaudio    OK
+  bring-up: pass-through: HDMI mode + audio
+14:43:36.978 state: streaming (OK) 1920x1080 UYVY 60p, 48 kHz stereo
+ 282 s  streaming  fps   0  frames    4191 rejected 0 drops 0 id_gaps 1  audio  3354684 frames  usb to/err 0/14  recov 87 tx 0
+ 283 s  streaming  fps  58  frames    4249 rejected 0 drops 0 id_gaps 1  audio  3401078 frames  usb to/err 0/14  recov 87 tx 0
+ 284 s  streaming  fps  60  frames    4309 rejected 0 drops 0 id_gaps 1  audio  3449078 frames  usb to/err 0/14  recov 87 tx 0
+ 285 s  streaming  fps  61  frames    4370 rejected 0 drops 0 id_gaps 1  audio  3497878 frames  usb to/err 0/14  recov 87 tx 0
+ 286 s  streaming  fps  60  frames    4430 rejected 0 drops 0 id_gaps 1  audio  3545877 frames  usb to/err 0/14  recov 87 tx 0
+  stop sequence: no device
+14:43:41.368 state: error (I/O error) I/O error
+14:43:41.368 state: recovering (I/O error) retrying
+ 287 s  recovering fps  16  frames    4446 rejected 0 drops 0 id_gaps 1  audio  3558677 frames  usb to/err 0/15  recov 88 tx 0
+ 288 s  recovering fps   0  frames    4446 rejected 0 drops 0 id_gaps 1  audio  3558677 frames  usb to/err 0/15  recov 88 tx 0
+14:43:43.570 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:43:43.591 state: error (no device) no device
+14:43:43.591 state: recovering (no device) retrying
+ 289 s  recovering fps   0  frames    4446 rejected 0 drops 0 id_gaps 1  audio  3558677 frames  usb to/err 0/15  recov 89 tx 0
+ 290 s  recovering fps   0  frames    4446 rejected 0 drops 0 id_gaps 1  audio  3558677 frames  usb to/err 0/15  recov 89 tx 0
+14:43:45.753 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:43:45.785 state: error (no device) no device
+14:43:45.785 state: recovering (no device) retrying
+ 291 s  recovering fps   0  frames    4446 rejected 0 drops 0 id_gaps 1  audio  3558677 frames  usb to/err 0/15  recov 90 tx 0
+ 292 s  recovering fps   0  frames    4446 rejected 0 drops 0 id_gaps 1  audio  3558677 frames  usb to/err 0/15  recov 90 tx 0
+14:43:47.953 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:43:47.974 state: error (no device) no device
+14:43:47.974 state: recovering (no device) retrying
+ 293 s  recovering fps   0  frames    4446 rejected 0 drops 0 id_gaps 1  audio  3558677 frames  usb to/err 0/15  recov 91 tx 0
+ 294 s  recovering fps   0  frames    4446 rejected 0 drops 0 id_gaps 1  audio  3558677 frames  usb to/err 0/15  recov 91 tx 0
+ 295 s  recovering fps   0  frames    4446 rejected 0 drops 0 id_gaps 1  audio  3558677 frames  usb to/err 0/15  recov 91 tx 0
+14:43:50.159 state: init (OK) opening the card
+  open failed: no device 1532:0D00 not found
+14:43:50.178 state: error (no device) no device
+14:43:50.178 state: recovering (no device) retrying
+ 296 s  recovering fps   0  frames    4446 rejected 0 drops 0 id_gaps 1  audio  3558677 frames  usb to/err 0/15  recov 92 tx 0
+ 297 s  recovering fps   0  frames    4446 rejected 0 drops 0 id_gaps 1  audio  3558677 frames  usb to/err 0/15  recov 92 tx 0
+14:43:52.338 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x31 out1=0xCF cfg1=0x89
+  bring-up: video: power-on state, bringing up
+  bring-up: release    OK
+  bring-up: boardcfg   OK
+  bring-up: rxreset    OK
+ 298 s  init       fps   0  frames    4446 rejected 0 drops 0 id_gaps 1  audio  3558677 frames  usb to/err 0/15  recov 92 tx 0
+  bring-up: edid       OK
+  bring-up: rxpower    OK
+  bring-up: vxmode     OK
+  bring-up: audiofmt   OK
+  bring-up: glreset    OK
+  bring-up: glinit     OK
+  bring-up: glvol      OK
+  bring-up: codecinit  OK
+  bring-up: audiomux   OK
+  bring-up: txup       OK
+  bring-up: txaudio    OK
+  bring-up: pass-through: HDMI mode + audio
+  not ready to stream: FPGA 0x64/0x00/0x00, receiver not locked 0 x 4095
+14:43:53.903 state: error (unexpected device state (nothing changed by the guard)) unexpected device state (nothing changed by the guard)
+14:43:53.931 state: recovering (unexpected device state (nothing changed by the guard)) retrying
+ 299 s  recovering fps   0  frames    4446 rejected 0 drops 0 id_gaps 1  audio  3558677 frames  usb to/err 0/15  recov 93 tx 0
+ 300 s  recovering fps   0  frames    4446 rejected 0 drops 0 id_gaps 1  audio  3558677 frames  usb to/err 0/15  recov 93 tx 0
+14:43:56.076 state: init (OK) opening the card
+ 301 s  init       fps   0  frames    4446 rejected 0 drops 0 id_gaps 1  audio  3558677 frames  usb to/err 0/15  recov 93 tx 0
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+14:43:56.388 state: streaming (OK) 1920x1080 UYVY 60p, 48 kHz stereo
+ 302 s  streaming  fps  39  frames    4485 rejected 0 drops 0 id_gaps 1  audio  3589872 frames  usb to/err 0/15  recov 93 tx 0
+ 303 s  streaming  fps  61  frames    4546 rejected 0 drops 0 id_gaps 1  audio  3638671 frames  usb to/err 0/15  recov 93 tx 0
+ 304 s  streaming  fps  60  frames    4606 rejected 0 drops 0 id_gaps 1  audio  3686671 frames  usb to/err 0/15  recov 93 tx 0
+ 305 s  streaming  fps  60  frames    4666 rejected 0 drops 0 id_gaps 1  audio  3734671 frames  usb to/err 0/15  recov 93 tx 0
+ 306 s  streaming  fps  59  frames    4725 rejected 0 drops 0 id_gaps 1  audio  3783183 frames  usb to/err 0/15  recov 93 tx 0
+ 307 s  streaming  fps   6  frames    4731 rejected 0 drops 0 id_gaps 1  audio  3793245 frames  usb to/err 0/15  recov 93 tx 0
+ 308 s  streaming  fps   0  frames    4731 rejected 1 drops 0 id_gaps 1  audio  3793245 frames  usb to/err 1/15  recov 93 tx 0
+  no frames for 2 s (HDMI signal lost or changed): restarting
+  stop sequence: OK
+14:44:03.520 state: error (timeout) timeout
+14:44:03.520 state: recovering (timeout) retrying
+ 309 s  recovering fps   0  frames    4731 rejected 1 drops 0 id_gaps 1  audio  3793245 frames  usb to/err 1/15  recov 94 tx 0
+ 310 s  recovering fps   0  frames    4731 rejected 1 drops 0 id_gaps 1  audio  3793245 frames  usb to/err 1/15  recov 94 tx 0
+14:44:05.695 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+  not ready to stream: FPGA 0x64/0x00/0x00, receiver not locked 0 x 4095
+14:44:05.752 state: error (unexpected device state (nothing changed by the guard)) unexpected device state (nothing changed by the guard)
+14:44:05.752 state: recovering (unexpected device state (nothing changed by the guard)) retrying
+ 311 s  recovering fps   0  frames    4731 rejected 1 drops 0 id_gaps 1  audio  3793245 frames  usb to/err 1/15  recov 95 tx 0
+ 312 s  recovering fps   0  frames    4731 rejected 1 drops 0 id_gaps 1  audio  3793245 frames  usb to/err 1/15  recov 95 tx 0
+14:44:07.922 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+ 313 s  init       fps   0  frames    4731 rejected 1 drops 0 id_gaps 1  audio  3793245 frames  usb to/err 1/15  recov 95 tx 0
+14:44:08.247 state: streaming (OK) 1920x1080 UYVY 60p, 48 kHz stereo
+ 314 s  streaming  fps  52  frames    4783 rejected 1 drops 0 id_gaps 1  audio  3834839 frames  usb to/err 1/15  recov 95 tx 0
+ 315 s  streaming  fps  61  frames    4844 rejected 0 drops 0 id_gaps 1  audio  3883639 frames  usb to/err 1/15  recov 95 tx 0
+ 316 s  streaming  fps  60  frames    4904 rejected 0 drops 0 id_gaps 1  audio  3931639 frames  usb to/err 1/15  recov 95 tx 0
+ 317 s  streaming  fps  60  frames    4964 rejected 0 drops 0 id_gaps 1  audio  3979638 frames  usb to/err 1/15  recov 95 tx 0
+ 318 s  streaming  fps  60  frames    5024 rejected 0 drops 0 id_gaps 1  audio  4027638 frames  usb to/err 1/15  recov 95 tx 0
+ 319 s  streaming  fps  60  frames    5084 rejected 0 drops 0 id_gaps 1  audio  4075638 frames  usb to/err 1/15  recov 95 tx 0
+ 320 s  streaming  fps  61  frames    5145 rejected 0 drops 0 id_gaps 1  audio  4124438 frames  usb to/err 1/15  recov 95 tx 0
+ 321 s  streaming  fps  56  frames    5201 rejected 0 drops 0 id_gaps 1  audio  4171863 frames  usb to/err 1/15  recov 95 tx 0
+ 322 s  streaming  fps   0  frames    5201 rejected 5 drops 0 id_gaps 1  audio  4179037 frames  usb to/err 1/15  recov 95 tx 0
+ 323 s  streaming  fps   0  frames    5201 rejected 5 drops 0 id_gaps 1  audio  4179037 frames  usb to/err 2/15  recov 95 tx 0
+  no frames for 2 s (HDMI signal lost or changed): restarting
+  stop sequence: OK
+14:44:18.287 state: error (timeout) timeout
+14:44:18.287 state: recovering (timeout) retrying
+ 324 s  recovering fps   0  frames    5201 rejected 5 drops 0 id_gaps 1  audio  4179037 frames  usb to/err 2/15  recov 96 tx 0
+ 325 s  recovering fps   0  frames    5201 rejected 5 drops 0 id_gaps 1  audio  4179037 frames  usb to/err 2/15  recov 96 tx 0
+14:44:20.445 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+  not ready to stream: FPGA 0x64/0x00/0x00, receiver not locked 0 x 4095
+14:44:20.487 state: error (unexpected device state (nothing changed by the guard)) unexpected device state (nothing changed by the guard)
+14:44:20.487 state: recovering (unexpected device state (nothing changed by the guard)) retrying
+ 326 s  recovering fps   0  frames    5201 rejected 5 drops 0 id_gaps 1  audio  4179037 frames  usb to/err 2/15  recov 97 tx 0
+ 327 s  recovering fps   0  frames    5201 rejected 5 drops 0 id_gaps 1  audio  4179037 frames  usb to/err 2/15  recov 97 tx 0
+14:44:22.766 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+14:44:23.068 state: streaming (OK) 1920x1080 UYVY 60p, 48 kHz stereo
+ 328 s  streaming  fps   8  frames    5209 rejected 5 drops 0 id_gaps 1  audio  4185432 frames  usb to/err 2/15  recov 97 tx 0
+ 329 s  streaming  fps  60  frames    5269 rejected 0 drops 0 id_gaps 1  audio  4233431 frames  usb to/err 2/15  recov 97 tx 0
+ 330 s  streaming  fps  60  frames    5329 rejected 0 drops 0 id_gaps 1  audio  4281431 frames  usb to/err 2/15  recov 97 tx 0
+ 331 s  streaming  fps  60  frames    5389 rejected 0 drops 0 id_gaps 1  audio  4329431 frames  usb to/err 2/15  recov 97 tx 0
+ 332 s  streaming  fps  61  frames    5450 rejected 0 drops 0 id_gaps 1  audio  4378230 frames  usb to/err 2/15  recov 97 tx 0
+ 333 s  streaming  fps  60  frames    5510 rejected 0 drops 0 id_gaps 1  audio  4426230 frames  usb to/err 2/15  recov 97 tx 0
+ 334 s  streaming  fps  36  frames    5546 rejected 4 drops 0 id_gaps 1  audio  4462450 frames  usb to/err 2/15  recov 97 tx 0
+ 335 s  streaming  fps   0  frames    5546 rejected 4 drops 0 id_gaps 1  audio  4462450 frames  usb to/err 2/15  recov 97 tx 0
+  no frames for 2 s (HDMI signal lost or changed): restarting
+  stop sequence: OK
+14:44:31.078 state: error (timeout) timeout
+14:44:31.078 state: recovering (timeout) retrying
+ 336 s  recovering fps   0  frames    5546 rejected 4 drops 0 id_gaps 1  audio  4462450 frames  usb to/err 3/15  recov 98 tx 0
+ 337 s  recovering fps   0  frames    5546 rejected 4 drops 0 id_gaps 1  audio  4462450 frames  usb to/err 3/15  recov 98 tx 0
+14:44:33.246 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+ 338 s  init       fps   0  frames    5546 rejected 4 drops 0 id_gaps 1  audio  4462450 frames  usb to/err 3/15  recov 98 tx 0
+  not ready to stream: FPGA 0x64/0x00/0x00, receiver not locked 0 x 4095
+14:44:33.288 state: error (unexpected device state (nothing changed by the guard)) unexpected device state (nothing changed by the guard)
+14:44:33.288 state: recovering (unexpected device state (nothing changed by the guard)) retrying
+ 339 s  recovering fps   0  frames    5546 rejected 4 drops 0 id_gaps 1  audio  4462450 frames  usb to/err 3/15  recov 99 tx 0
+ 340 s  recovering fps   0  frames    5546 rejected 4 drops 0 id_gaps 1  audio  4462450 frames  usb to/err 3/15  recov 99 tx 0
+14:44:35.460 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+  not ready to stream: FPGA 0x64/0x00/0x00, receiver not locked 0 x 4095
+14:44:35.504 state: error (unexpected device state (nothing changed by the guard)) unexpected device state (nothing changed by the guard)
+14:44:35.504 state: recovering (unexpected device state (nothing changed by the guard)) retrying
+ 341 s  recovering fps   0  frames    5546 rejected 4 drops 0 id_gaps 1  audio  4462450 frames  usb to/err 3/15  recov 100 tx 0
+ 342 s  recovering fps   0  frames    5546 rejected 4 drops 0 id_gaps 1  audio  4462450 frames  usb to/err 3/15  recov 100 tx 0
+14:44:37.813 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+14:44:38.136 state: streaming (OK) 1920x1080 UYVY 60p, 48 kHz stereo
+ 343 s  streaming  fps   8  frames    5554 rejected 4 drops 0 id_gaps 1  audio  4468845 frames  usb to/err 3/15  recov 100 tx 0
+ 344 s  streaming  fps  60  frames    5614 rejected 0 drops 0 id_gaps 1  audio  4516845 frames  usb to/err 3/15  recov 100 tx 0
+ 345 s  streaming  fps  61  frames    5675 rejected 0 drops 0 id_gaps 1  audio  4565644 frames  usb to/err 3/15  recov 100 tx 0
+ 346 s  streaming  fps  60  frames    5735 rejected 0 drops 0 id_gaps 1  audio  4613644 frames  usb to/err 3/15  recov 100 tx 0
+ 347 s  streaming  fps  60  frames    5795 rejected 0 drops 0 id_gaps 1  audio  4661644 frames  usb to/err 3/15  recov 100 tx 0
+ 348 s  streaming  fps  60  frames    5855 rejected 0 drops 0 id_gaps 1  audio  4709644 frames  usb to/err 3/15  recov 100 tx 0
+ 349 s  streaming  fps  61  frames    5916 rejected 0 drops 0 id_gaps 1  audio  4758443 frames  usb to/err 3/15  recov 100 tx 0
+ 350 s  streaming  fps  25  frames    5941 rejected 2 drops 0 id_gaps 3  audio  4795795 frames  usb to/err 3/15  recov 100 tx 0
+ 351 s  streaming  fps  33  frames    5974 rejected 2 drops 0 id_gaps 3  audio  4843198 frames  usb to/err 3/15  recov 100 tx 0
+ 352 s  streaming  fps  33  frames    6007 rejected 2 drops 0 id_gaps 3  audio  4891914 frames  usb to/err 3/15  recov 100 tx 0
+ 353 s  streaming  fps  33  frames    6040 rejected 2 drops 0 id_gaps 3  audio  4939317 frames  usb to/err 3/15  recov 100 tx 0
+ 354 s  streaming  fps  27  frames    6067 rejected 2 drops 0 id_gaps 3  audio  4984321 frames  usb to/err 3/15  recov 100 tx 0
+ 355 s  streaming  fps   3  frames    6070 rejected 2 drops 0 id_gaps 6  audio  4992857 frames  usb to/err 3/15  recov 100 tx 0
+ 356 s  streaming  fps   0  frames    6070 rejected 8 drops 0 id_gaps 6  audio  4992857 frames  usb to/err 4/15  recov 100 tx 0
+  no frames for 2 s (HDMI signal lost or changed): restarting
+  stop sequence: OK
+14:44:51.518 state: error (timeout) timeout
+14:44:51.518 state: recovering (timeout) retrying
+ 357 s  recovering fps   0  frames    6070 rejected 8 drops 0 id_gaps 6  audio  4992857 frames  usb to/err 4/15  recov 101 tx 0
+ 358 s  recovering fps   0  frames    6070 rejected 8 drops 0 id_gaps 6  audio  4992857 frames  usb to/err 4/15  recov 101 tx 0
+14:44:53.672 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+14:44:53.975 state: streaming (OK) 1920x1080 UYVY 60p, 48 kHz stereo
+ 359 s  streaming  fps  22  frames    6092 rejected 8 drops 0 id_gaps 6  audio  5010451 frames  usb to/err 4/15  recov 101 tx 0
+ 360 s  streaming  fps  60  frames    6152 rejected 0 drops 0 id_gaps 6  audio  5058451 frames  usb to/err 4/15  recov 101 tx 0
+ 361 s  streaming  fps  60  frames    6212 rejected 0 drops 0 id_gaps 6  audio  5106451 frames  usb to/err 4/15  recov 101 tx 0
+ 362 s  streaming  fps  11  frames    6223 rejected 6 drops 0 id_gaps 6  audio  5146433 frames  usb to/err 4/15  recov 101 tx 0
+ 363 s  streaming  fps   0  frames    6223 rejected 43 drops 0 id_gaps 6  audio  5195949 frames  usb to/err 4/15  recov 101 tx 0
+  no frames for 2 s (HDMI signal lost or changed): restarting
+  stop sequence: OK
+14:44:58.744 state: error (timeout) timeout
+14:44:58.744 state: recovering (timeout) retrying
+ 364 s  recovering fps   0  frames    6223 rejected 43 drops 0 id_gaps 6  audio  5213425 frames  usb to/err 4/15  recov 102 tx 0
+ 365 s  recovering fps   0  frames    6223 rejected 43 drops 0 id_gaps 6  audio  5213425 frames  usb to/err 4/15  recov 102 tx 0
+14:45:00.932 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+  not ready to stream: FPGA 0x64/0x00/0x00, receiver not locked 0 x 4095
+14:45:00.981 state: error (unexpected device state (nothing changed by the guard)) unexpected device state (nothing changed by the guard)
+14:45:00.981 state: recovering (unexpected device state (nothing changed by the guard)) retrying
+ 366 s  recovering fps   0  frames    6223 rejected 43 drops 0 id_gaps 6  audio  5213425 frames  usb to/err 4/15  recov 103 tx 0
+ 367 s  recovering fps   0  frames    6223 rejected 43 drops 0 id_gaps 6  audio  5213425 frames  usb to/err 4/15  recov 103 tx 0
+14:45:03.200 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+ 368 s  init       fps   0  frames    6223 rejected 43 drops 0 id_gaps 6  audio  5213425 frames  usb to/err 4/15  recov 103 tx 0
+14:45:03.514 state: streaming (OK) 1920x1080 UYVY 60p, 48 kHz stereo
+ 369 s  streaming  fps  52  frames    6275 rejected 43 drops 0 id_gaps 6  audio  5255020 frames  usb to/err 4/15  recov 103 tx 0
+ 370 s  streaming  fps  60  frames    6335 rejected 0 drops 0 id_gaps 6  audio  5303019 frames  usb to/err 4/15  recov 103 tx 0
+ 371 s  streaming  fps  61  frames    6396 rejected 0 drops 0 id_gaps 6  audio  5351819 frames  usb to/err 4/15  recov 103 tx 0
+ 372 s  streaming  fps  60  frames    6456 rejected 0 drops 0 id_gaps 6  audio  5399819 frames  usb to/err 4/15  recov 103 tx 0
+ 373 s  streaming  fps  60  frames    6516 rejected 0 drops 0 id_gaps 6  audio  5447819 frames  usb to/err 4/15  recov 103 tx 0
+ 374 s  streaming  fps  14  frames    6530 rejected 0 drops 0 id_gaps 6  audio  5488170 frames  usb to/err 4/15  recov 103 tx 0
+ 375 s  streaming  fps   0  frames    6530 rejected 23 drops 0 id_gaps 6  audio  5536588 frames  usb to/err 4/15  recov 103 tx 0
+  no frames for 2 s (HDMI signal lost or changed): restarting
+  stop sequence: OK
+14:45:10.900 state: error (timeout) timeout
+14:45:10.900 state: recovering (timeout) retrying
+ 376 s  recovering fps   0  frames    6530 rejected 58 drops 0 id_gaps 6  audio  5558075 frames  usb to/err 4/15  recov 104 tx 0
+ 377 s  recovering fps   0  frames    6530 rejected 58 drops 0 id_gaps 6  audio  5558075 frames  usb to/err 4/15  recov 104 tx 0
+14:45:13.081 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+14:45:13.395 state: streaming (OK) 1920x1080 UYVY 60p, 48 kHz stereo
+ 378 s  streaming  fps   1  frames    6531 rejected 58 drops 0 id_gaps 6  audio  5558870 frames  usb to/err 4/15  recov 104 tx 0
+ 379 s  streaming  fps  61  frames    6592 rejected 0 drops 0 id_gaps 6  audio  5607670 frames  usb to/err 4/15  recov 104 tx 0
+ 380 s  streaming  fps  60  frames    6652 rejected 0 drops 0 id_gaps 6  audio  5655669 frames  usb to/err 4/15  recov 104 tx 0
+ 381 s  streaming  fps  60  frames    6712 rejected 0 drops 0 id_gaps 6  audio  5703669 frames  usb to/err 4/15  recov 104 tx 0
+ 382 s  streaming  fps  60  frames    6772 rejected 0 drops 0 id_gaps 6  audio  5751669 frames  usb to/err 4/15  recov 104 tx 0
+ 383 s  streaming  fps  60  frames    6832 rejected 0 drops 0 id_gaps 6  audio  5799668 frames  usb to/err 4/15  recov 104 tx 0
+ 384 s  streaming  fps  61  frames    6893 rejected 0 drops 0 id_gaps 6  audio  5848468 frames  usb to/err 4/15  recov 104 tx 0
+ 385 s  streaming  fps  60  frames    6953 rejected 0 drops 0 id_gaps 6  audio  5896468 frames  usb to/err 4/15  recov 104 tx 0
+ 386 s  streaming  fps  25  frames    6978 rejected 0 drops 0 id_gaps 12  audio  5934394 frames  usb to/err 4/15  recov 104 tx 0
+ 387 s  streaming  fps  34  frames    7012 rejected 6 drops 0 id_gaps 12  audio  5983910 frames  usb to/err 4/15  recov 104 tx 0
+ 388 s  streaming  fps  32  frames    7044 rejected 6 drops 0 id_gaps 12  audio  6030513 frames  usb to/err 4/15  recov 104 tx 0
+ 389 s  streaming  fps  34  frames    7078 rejected 6 drops 0 id_gaps 12  audio  6080029 frames  usb to/err 4/15  recov 104 tx 0
+ 390 s  streaming  fps  27  frames    7105 rejected 6 drops 0 id_gaps 13  audio  6120806 frames  usb to/err 4/15  recov 104 tx 0
+ 391 s  streaming  fps  50  frames    7155 rejected 8 drops 0 id_gaps 16  audio  6164519 frames  usb to/err 4/15  recov 104 tx 0
+ 392 s  streaming  fps  60  frames    7215 rejected 10 drops 0 id_gaps 16  audio  6212519 frames  usb to/err 4/15  recov 104 tx 0
+ 393 s  streaming  fps  60  frames    7275 rejected 10 drops 0 id_gaps 16  audio  6260518 frames  usb to/err 4/15  recov 104 tx 0
+ 394 s  streaming  fps  61  frames    7336 rejected 10 drops 0 id_gaps 16  audio  6309318 frames  usb to/err 4/15  recov 104 tx 0
+ 395 s  streaming  fps  60  frames    7396 rejected 10 drops 0 id_gaps 16  audio  6357318 frames  usb to/err 4/15  recov 104 tx 0
+ 396 s  streaming  fps  60  frames    7456 rejected 10 drops 0 id_gaps 16  audio  6405317 frames  usb to/err 4/15  recov 104 tx 0
+ 397 s  streaming  fps  48  frames    7504 rejected 10 drops 0 id_gaps 16  audio  6448968 frames  usb to/err 4/15  recov 104 tx 0
+ 398 s  streaming  fps   0  frames    7504 rejected 12 drops 0 id_gaps 16  audio  6453194 frames  usb to/err 4/15  recov 104 tx 0
+  no frames for 2 s (HDMI signal lost or changed): restarting
+ 399 s  streaming  fps   0  frames    7504 rejected 12 drops 0 id_gaps 16  audio  6453194 frames  usb to/err 5/15  recov 104 tx 0
+  stop sequence: OK
+14:45:34.615 state: error (timeout) timeout
+14:45:34.615 state: recovering (timeout) retrying
+ 400 s  recovering fps   0  frames    7504 rejected 12 drops 0 id_gaps 16  audio  6453194 frames  usb to/err 5/15  recov 105 tx 0
+ 401 s  recovering fps   0  frames    7504 rejected 12 drops 0 id_gaps 16  audio  6453194 frames  usb to/err 5/15  recov 105 tx 0
+14:45:36.848 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+  not ready to stream: FPGA 0x64/0x00/0x00, receiver not locked 0 x 4095
+14:45:36.945 state: error (unexpected device state (nothing changed by the guard)) unexpected device state (nothing changed by the guard)
+14:45:36.945 state: recovering (unexpected device state (nothing changed by the guard)) retrying
+ 402 s  recovering fps   0  frames    7504 rejected 12 drops 0 id_gaps 16  audio  6453194 frames  usb to/err 5/15  recov 106 tx 0
+ 403 s  recovering fps   0  frames    7504 rejected 12 drops 0 id_gaps 16  audio  6453194 frames  usb to/err 5/15  recov 106 tx 0
+14:45:39.124 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+14:45:39.427 state: streaming (OK) 1920x1080 UYVY 60p, 48 kHz stereo
+ 404 s  streaming  fps  10  frames    7514 rejected 12 drops 0 id_gaps 16  audio  6461189 frames  usb to/err 5/15  recov 106 tx 0
+ 405 s  streaming  fps  61  frames    7575 rejected 0 drops 0 id_gaps 16  audio  6509988 frames  usb to/err 5/15  recov 106 tx 0
+ 406 s  streaming  fps  60  frames    7635 rejected 0 drops 0 id_gaps 16  audio  6557988 frames  usb to/err 5/15  recov 106 tx 0
+ 407 s  streaming  fps  60  frames    7695 rejected 0 drops 0 id_gaps 16  audio  6605988 frames  usb to/err 5/15  recov 106 tx 0
+ 408 s  streaming  fps  52  frames    7747 rejected 0 drops 0 id_gaps 16  audio  6654213 frames  usb to/err 5/15  recov 106 tx 0
+ 409 s  streaming  fps   0  frames    7747 rejected 28 drops 0 id_gaps 16  audio  6697328 frames  usb to/err 5/15  recov 106 tx 0
+  no frames for 2 s (HDMI signal lost or changed): restarting
+ 410 s  streaming  fps   0  frames    7747 rejected 63 drops 0 id_gaps 16  audio  6747419 frames  usb to/err 5/15  recov 106 tx 0
+  stop sequence: OK
+14:45:45.696 state: error (timeout) timeout
+14:45:45.696 state: recovering (timeout) retrying
+ 411 s  recovering fps   0  frames    7747 rejected 63 drops 0 id_gaps 16  audio  6747419 frames  usb to/err 5/15  recov 107 tx 0
+ 412 s  recovering fps   0  frames    7747 rejected 63 drops 0 id_gaps 16  audio  6747419 frames  usb to/err 5/15  recov 107 tx 0
+14:45:47.870 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+  not ready to stream: FPGA 0x64/0x00/0x00, receiver not locked 0 x 4095
+14:45:47.905 state: error (unexpected device state (nothing changed by the guard)) unexpected device state (nothing changed by the guard)
+14:45:47.905 state: recovering (unexpected device state (nothing changed by the guard)) retrying
+ 413 s  recovering fps   0  frames    7747 rejected 63 drops 0 id_gaps 16  audio  6747419 frames  usb to/err 5/15  recov 108 tx 0
+ 414 s  recovering fps   0  frames    7747 rejected 63 drops 0 id_gaps 16  audio  6747419 frames  usb to/err 5/15  recov 108 tx 0
+14:45:50.058 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+  not ready to stream: FPGA 0x64/0x00/0x00, receiver not locked 0 x 4095
+14:45:50.092 state: error (unexpected device state (nothing changed by the guard)) unexpected device state (nothing changed by the guard)
+14:45:50.092 state: recovering (unexpected device state (nothing changed by the guard)) retrying
+ 415 s  recovering fps   0  frames    7747 rejected 63 drops 0 id_gaps 16  audio  6747419 frames  usb to/err 5/15  recov 109 tx 0
+ 416 s  recovering fps   0  frames    7747 rejected 63 drops 0 id_gaps 16  audio  6747419 frames  usb to/err 5/15  recov 109 tx 0
+14:45:52.291 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+14:45:52.593 state: streaming (OK) 1920x1080 UYVY 60p, 48 kHz stereo
+ 417 s  streaming  fps   5  frames    7752 rejected 63 drops 0 id_gaps 16  audio  6751414 frames  usb to/err 5/15  recov 109 tx 0
+ 418 s  streaming  fps  60  frames    7812 rejected 0 drops 0 id_gaps 16  audio  6799413 frames  usb to/err 5/15  recov 109 tx 0
+ 419 s  streaming  fps  60  frames    7872 rejected 0 drops 0 id_gaps 16  audio  6847413 frames  usb to/err 5/15  recov 109 tx 0
+ 420 s  streaming  fps  61  frames    7933 rejected 0 drops 0 id_gaps 16  audio  6896213 frames  usb to/err 5/15  recov 109 tx 0
+ 421 s  streaming  fps  60  frames    7993 rejected 0 drops 0 id_gaps 16  audio  6944212 frames  usb to/err 5/15  recov 109 tx 0
+ 422 s  streaming  fps  49  frames    8042 rejected 0 drops 0 id_gaps 16  audio  6989463 frames  usb to/err 5/15  recov 109 tx 0
+ 423 s  streaming  fps  21  frames    8063 rejected 4 drops 0 id_gaps 20  audio  7025728 frames  usb to/err 5/15  recov 109 tx 0
+ 424 s  streaming  fps   0  frames    8063 rejected 4 drops 0 id_gaps 20  audio  7025728 frames  usb to/err 6/15  recov 109 tx 0
+  no frames for 2 s (HDMI signal lost or changed): restarting
+  stop sequence: OK
+14:46:00.745 state: error (timeout) timeout
+14:46:00.745 state: recovering (timeout) retrying
+ 425 s  recovering fps   0  frames    8063 rejected 4 drops 0 id_gaps 20  audio  7025728 frames  usb to/err 7/15  recov 110 tx 0
+ 426 s  recovering fps   0  frames    8063 rejected 4 drops 0 id_gaps 20  audio  7025728 frames  usb to/err 7/15  recov 110 tx 0
+ 427 s  recovering fps   0  frames    8063 rejected 4 drops 0 id_gaps 20  audio  7025728 frames  usb to/err 7/15  recov 110 tx 0
+14:46:02.966 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+  not ready to stream: FPGA 0x64/0x00/0x00, receiver not locked 0 x 4095
+14:46:03.007 state: error (unexpected device state (nothing changed by the guard)) unexpected device state (nothing changed by the guard)
+14:46:03.007 state: recovering (unexpected device state (nothing changed by the guard)) retrying
+ 428 s  recovering fps   0  frames    8063 rejected 4 drops 0 id_gaps 20  audio  7025728 frames  usb to/err 7/15  recov 111 tx 0
+ 429 s  recovering fps   0  frames    8063 rejected 4 drops 0 id_gaps 20  audio  7025728 frames  usb to/err 7/15  recov 111 tx 0
+14:46:05.180 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+14:46:05.480 state: streaming (OK) 1920x1080 UYVY 60p, 48 kHz stereo
+ 430 s  streaming  fps  22  frames    8085 rejected 4 drops 0 id_gaps 20  audio  7043322 frames  usb to/err 7/15  recov 111 tx 0
+ 431 s  streaming  fps  60  frames    8145 rejected 0 drops 0 id_gaps 20  audio  7091322 frames  usb to/err 7/15  recov 111 tx 0
+ 432 s  streaming  fps  61  frames    8206 rejected 0 drops 0 id_gaps 20  audio  7140122 frames  usb to/err 7/15  recov 111 tx 0
+ 433 s  streaming  fps  60  frames    8266 rejected 0 drops 0 id_gaps 20  audio  7188121 frames  usb to/err 7/15  recov 111 tx 0
+ 434 s  streaming  fps  32  frames    8298 rejected 0 drops 0 id_gaps 20  audio  7226119 frames  usb to/err 7/15  recov 111 tx 0
+ 435 s  streaming  fps   0  frames    8298 rejected 25 drops 0 id_gaps 20  audio  7274840 frames  usb to/err 7/15  recov 111 tx 0
+  no frames for 2 s (HDMI signal lost or changed): restarting
+  stop sequence: OK
+14:46:11.621 state: error (timeout) timeout
+14:46:11.621 state: recovering (timeout) retrying
+ 436 s  recovering fps   0  frames    8298 rejected 25 drops 0 id_gaps 20  audio  7309792 frames  usb to/err 7/15  recov 112 tx 0
+ 437 s  recovering fps   0  frames    8298 rejected 25 drops 0 id_gaps 20  audio  7309792 frames  usb to/err 7/15  recov 112 tx 0
+14:46:13.824 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+  not ready to stream: FPGA 0x64/0x00/0x00, receiver not locked 0 x 4095
+14:46:13.880 state: error (unexpected device state (nothing changed by the guard)) unexpected device state (nothing changed by the guard)
+14:46:13.880 state: recovering (unexpected device state (nothing changed by the guard)) retrying
+ 438 s  recovering fps   0  frames    8298 rejected 25 drops 0 id_gaps 20  audio  7309792 frames  usb to/err 7/15  recov 113 tx 0
+ 439 s  recovering fps   0  frames    8298 rejected 25 drops 0 id_gaps 20  audio  7309792 frames  usb to/err 7/15  recov 113 tx 0
+ 440 s  recovering fps   0  frames    8298 rejected 25 drops 0 id_gaps 20  audio  7309792 frames  usb to/err 7/15  recov 113 tx 0
+14:46:16.045 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+14:46:16.355 state: streaming (OK) 1920x1080 UYVY 60p, 48 kHz stereo
+ 441 s  streaming  fps  32  frames    8330 rejected 25 drops 0 id_gaps 20  audio  7335386 frames  usb to/err 7/15  recov 113 tx 0
+ 442 s  streaming  fps  61  frames    8391 rejected 0 drops 0 id_gaps 20  audio  7384186 frames  usb to/err 7/15  recov 113 tx 0
+ 443 s  streaming  fps  60  frames    8451 rejected 0 drops 0 id_gaps 20  audio  7432186 frames  usb to/err 7/15  recov 113 tx 0
+ 444 s  streaming  fps  60  frames    8511 rejected 0 drops 0 id_gaps 20  audio  7480186 frames  usb to/err 7/15  recov 113 tx 0
+ 445 s  streaming  fps  61  frames    8572 rejected 0 drops 0 id_gaps 20  audio  7528985 frames  usb to/err 7/15  recov 113 tx 0
+ 446 s  streaming  fps  35  frames    8607 rejected 0 drops 0 id_gaps 21  audio  7565149 frames  usb to/err 7/15  recov 113 tx 0
+ 447 s  streaming  fps  34  frames    8641 rejected 2 drops 0 id_gaps 22  audio  7614665 frames  usb to/err 7/15  recov 113 tx 0
+ 448 s  streaming  fps  32  frames    8673 rejected 2 drops 0 id_gaps 22  audio  7661268 frames  usb to/err 7/15  recov 113 tx 0
+ 449 s  streaming  fps  34  frames    8707 rejected 2 drops 0 id_gaps 22  audio  7710784 frames  usb to/err 7/15  recov 113 tx 0
+ 450 s  streaming  fps  30  frames    8737 rejected 2 drops 0 id_gaps 23  audio  7756587 frames  usb to/err 7/15  recov 113 tx 0
+ 451 s  streaming  fps  28  frames    8765 rejected 5 drops 0 id_gaps 29  audio  7796265 frames  usb to/err 7/15  recov 113 tx 0
+ 452 s  streaming  fps  60  frames    8825 rejected 9 drops 0 id_gaps 29  audio  7844264 frames  usb to/err 7/15  recov 113 tx 0
+ 453 s  streaming  fps  60  frames    8885 rejected 9 drops 0 id_gaps 29  audio  7892264 frames  usb to/err 7/15  recov 113 tx 0
+ 454 s  streaming  fps  60  frames    8945 rejected 9 drops 0 id_gaps 29  audio  7940264 frames  usb to/err 7/15  recov 113 tx 0
+ 455 s  streaming  fps  61  frames    9006 rejected 9 drops 0 id_gaps 29  audio  7989064 frames  usb to/err 7/15  recov 113 tx 0
+ 456 s  streaming  fps  60  frames    9066 rejected 9 drops 0 id_gaps 29  audio  8037063 frames  usb to/err 7/15  recov 113 tx 0
+ 457 s  streaming  fps  60  frames    9126 rejected 9 drops 0 id_gaps 29  audio  8085063 frames  usb to/err 7/15  recov 113 tx 0
+ 458 s  streaming  fps  22  frames    9148 rejected 10 drops 0 id_gaps 31  audio  8119063 frames  usb to/err 7/15  recov 113 tx 0
+ 459 s  streaming  fps  33  frames    9181 rejected 11 drops 0 id_gaps 31  audio  8166619 frames  usb to/err 7/15  recov 113 tx 0
+ 460 s  streaming  fps  33  frames    9214 rejected 11 drops 0 id_gaps 31  audio  8215182 frames  usb to/err 7/15  recov 113 tx 0
+ 461 s  streaming  fps  33  frames    9247 rejected 11 drops 0 id_gaps 31  audio  8262738 frames  usb to/err 7/15  recov 113 tx 0
+ 462 s  streaming  fps   7  frames    9254 rejected 18 drops 0 id_gaps 33  audio  8298465 frames  usb to/err 7/15  recov 113 tx 0
+ 463 s  streaming  fps   0  frames    9254 rejected 81 drops 0 id_gaps 33  audio  8346464 frames  usb to/err 7/15  recov 113 tx 0
+  no frames for 2 s (HDMI signal lost or changed): restarting
+  stop sequence: OK
+14:46:39.443 state: error (timeout) timeout
+14:46:39.443 state: recovering (timeout) retrying
+ 464 s  recovering fps   0  frames    9254 rejected 81 drops 0 id_gaps 33  audio  8366464 frames  usb to/err 7/15  recov 114 tx 0
+ 465 s  recovering fps   0  frames    9254 rejected 81 drops 0 id_gaps 33  audio  8366464 frames  usb to/err 7/15  recov 114 tx 0
+14:46:41.592 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+14:46:41.897 state: streaming (OK) 1920x1080 UYVY 60p, 48 kHz stereo
+ 466 s  streaming  fps   6  frames    9260 rejected 81 drops 0 id_gaps 33  audio  8371258 frames  usb to/err 7/15  recov 114 tx 0
+ 467 s  streaming  fps  52  frames    9312 rejected 0 drops 0 id_gaps 33  audio  8418125 frames  usb to/err 7/15  recov 114 tx 0
+ 468 s  streaming  fps  25  frames    9337 rejected 3 drops 0 id_gaps 36  audio  8458904 frames  usb to/err 7/15  recov 114 tx 0
+ 469 s  streaming  fps  32  frames    9369 rejected 3 drops 0 id_gaps 36  audio  8505507 frames  usb to/err 7/15  recov 114 tx 0
+ 470 s  streaming  fps  34  frames    9403 rejected 3 drops 0 id_gaps 36  audio  8555023 frames  usb to/err 7/15  recov 114 tx 0
+ 471 s  streaming  fps  32  frames    9435 rejected 3 drops 0 id_gaps 36  audio  8601626 frames  usb to/err 7/15  recov 114 tx 0
+ 472 s  streaming  fps  32  frames    9467 rejected 12 drops 0 id_gaps 45  audio  8640756 frames  usb to/err 7/15  recov 114 tx 0
+ 473 s  streaming  fps  60  frames    9527 rejected 12 drops 0 id_gaps 45  audio  8688756 frames  usb to/err 7/15  recov 114 tx 0
+ 474 s  streaming  fps  60  frames    9587 rejected 12 drops 0 id_gaps 45  audio  8736756 frames  usb to/err 7/15  recov 114 tx 0
+ 475 s  streaming  fps  60  frames    9647 rejected 12 drops 0 id_gaps 45  audio  8784756 frames  usb to/err 7/15  recov 114 tx 0
+ 476 s  streaming  fps  61  frames    9708 rejected 12 drops 0 id_gaps 45  audio  8833555 frames  usb to/err 7/15  recov 114 tx 0
+ 477 s  streaming  fps  60  frames    9768 rejected 12 drops 0 id_gaps 45  audio  8881555 frames  usb to/err 7/15  recov 114 tx 0
+ 478 s  streaming  fps  60  frames    9828 rejected 12 drops 0 id_gaps 45  audio  8929555 frames  usb to/err 7/15  recov 114 tx 0
+ 479 s  streaming  fps  42  frames    9870 rejected 12 drops 0 id_gaps 45  audio  8970518 frames  usb to/err 7/15  recov 114 tx 0
+ 480 s  streaming  fps  29  frames    9899 rejected 14 drops 0 id_gaps 49  audio  9018433 frames  usb to/err 7/15  recov 114 tx 0
+ 481 s  streaming  fps  32  frames    9931 rejected 16 drops 0 id_gaps 49  audio  9065036 frames  usb to/err 7/15  recov 114 tx 0
+ 482 s  streaming  fps  33  frames    9964 rejected 16 drops 0 id_gaps 50  audio  9114552 frames  usb to/err 7/15  recov 114 tx 0
+ 483 s  streaming  fps  26  frames    9990 rejected 17 drops 0 id_gaps 52  audio  9155329 frames  usb to/err 7/15  recov 114 tx 0
+ 484 s  streaming  fps   1  frames    9991 rejected 19 drops 0 id_gaps 52  audio  9156129 frames  usb to/err 7/15  recov 114 tx 0
+ 485 s  streaming  fps   0  frames    9991 rejected 19 drops 0 id_gaps 52  audio  9156129 frames  usb to/err 8/15  recov 114 tx 0
+  no frames for 2 s (HDMI signal lost or changed): restarting
+  stop sequence: OK
+14:47:01.290 state: error (timeout) timeout
+14:47:01.290 state: recovering (timeout) retrying
+ 486 s  recovering fps   0  frames    9991 rejected 19 drops 0 id_gaps 52  audio  9156129 frames  usb to/err 9/15  recov 115 tx 0
+ 487 s  recovering fps   0  frames    9991 rejected 19 drops 0 id_gaps 52  audio  9156129 frames  usb to/err 9/15  recov 115 tx 0
+14:47:03.466 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+14:47:03.770 state: streaming (OK) 1920x1080 UYVY 60p, 48 kHz stereo
+ 488 s  streaming  fps  20  frames   10011 rejected 19 drops 0 id_gaps 52  audio  9172123 frames  usb to/err 9/15  recov 115 tx 0
+ 489 s  streaming  fps  61  frames   10072 rejected 0 drops 0 id_gaps 52  audio  9220923 frames  usb to/err 9/15  recov 115 tx 0
+ 490 s  streaming  fps   8  frames   10080 rejected 4 drops 0 id_gaps 52  audio  9237115 frames  usb to/err 9/15  recov 115 tx 0
+ 491 s  streaming  fps   0  frames   10080 rejected 4 drops 0 id_gaps 52  audio  9237115 frames  usb to/err 10/15  recov 115 tx 0
+  no frames for 2 s (HDMI signal lost or changed): restarting
+  stop sequence: OK
+14:47:07.465 state: error (timeout) timeout
+14:47:07.465 state: recovering (timeout) retrying
+ 492 s  recovering fps   0  frames   10080 rejected 4 drops 0 id_gaps 52  audio  9237115 frames  usb to/err 10/15  recov 116 tx 0
+ 493 s  recovering fps   0  frames   10080 rejected 4 drops 0 id_gaps 52  audio  9237115 frames  usb to/err 10/15  recov 116 tx 0
+14:47:09.708 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+  not ready to stream: FPGA 0x64/0x00/0x00, receiver not locked 1920 x 1080
+14:47:09.743 state: error (unexpected device state (nothing changed by the guard)) unexpected device state (nothing changed by the guard)
+14:47:09.743 state: recovering (unexpected device state (nothing changed by the guard)) retrying
+ 494 s  recovering fps   0  frames   10080 rejected 4 drops 0 id_gaps 52  audio  9237115 frames  usb to/err 10/15  recov 117 tx 0
+ 495 s  recovering fps   0  frames   10080 rejected 4 drops 0 id_gaps 52  audio  9237115 frames  usb to/err 10/15  recov 117 tx 0
+14:47:11.885 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+ 496 s  init       fps   0  frames   10080 rejected 4 drops 0 id_gaps 52  audio  9237115 frames  usb to/err 10/15  recov 117 tx 0
+14:47:12.194 state: streaming (OK) 1920x1080 UYVY 60p, 48 kHz stereo
+ 497 s  streaming  fps  58  frames   10138 rejected 4 drops 0 id_gaps 52  audio  9283509 frames  usb to/err 10/15  recov 117 tx 0
+ 498 s  streaming  fps  60  frames   10198 rejected 0 drops 0 id_gaps 52  audio  9331509 frames  usb to/err 10/15  recov 117 tx 0
+ 499 s  streaming  fps  54  frames   10252 rejected 0 drops 0 id_gaps 52  audio  9378647 frames  usb to/err 10/15  recov 117 tx 0
+ 500 s  streaming  fps  24  frames   10276 rejected 0 drops 0 id_gaps 54  audio  9415712 frames  usb to/err 10/15  recov 117 tx 0
+ 501 s  streaming  fps  33  frames   10309 rejected 2 drops 0 id_gaps 54  audio  9464395 frames  usb to/err 10/15  recov 117 tx 0
+ 502 s  streaming  fps  34  frames   10343 rejected 2 drops 0 id_gaps 54  audio  9513911 frames  usb to/err 10/15  recov 117 tx 0
+ 503 s  streaming  fps  30  frames   10373 rejected 2 drops 0 id_gaps 54  audio  9559681 frames  usb to/err 10/15  recov 117 tx 0
+ 504 s  streaming  fps  40  frames   10413 rejected 5 drops 0 id_gaps 61  audio  9602977 frames  usb to/err 10/15  recov 117 tx 0
+ 505 s  streaming  fps  60  frames   10473 rejected 9 drops 0 id_gaps 61  audio  9650977 frames  usb to/err 10/15  recov 117 tx 0
+ 506 s  streaming  fps  45  frames   10518 rejected 9 drops 0 id_gaps 89  audio  9698047 frames  usb to/err 10/15  recov 117 tx 0
+ 507 s  streaming  fps  46  frames   10564 rejected 37 drops 0 id_gaps 119  audio  9745841 frames  usb to/err 10/15  recov 117 tx 0
+ 508 s  streaming  fps  50  frames   10614 rejected 75 drops 0 id_gaps 140  audio  9793331 frames  usb to/err 10/15  recov 117 tx 0
+ 509 s  streaming  fps  50  frames   10664 rejected 88 drops 0 id_gaps 147  audio  9841370 frames  usb to/err 10/15  recov 117 tx 0
+ 510 s  streaming  fps  48  frames   10712 rejected 108 drops 0 id_gaps 176  audio  9889215 frames  usb to/err 10/15  recov 117 tx 0
+ 511 s  streaming  fps  49  frames   10761 rejected 133 drops 0 id_gaps 186  audio  9936029 frames  usb to/err 10/15  recov 117 tx 0
+ 512 s  streaming  fps  26  frames   10787 rejected 134 drops 0 id_gaps 189  audio  9978920 frames  usb to/err 10/15  recov 117 tx 0
+ 513 s  streaming  fps  32  frames   10819 rejected 137 drops 0 id_gaps 189  audio 10025523 frames  usb to/err 10/15  recov 117 tx 0
+ 514 s  streaming  fps  34  frames   10853 rejected 137 drops 0 id_gaps 189  audio 10075038 frames  usb to/err 10/15  recov 117 tx 0
+ 515 s  streaming  fps  33  frames   10886 rejected 137 drops 0 id_gaps 189  audio 10123754 frames  usb to/err 10/15  recov 117 tx 0
+ 516 s  streaming  fps  33  frames   10919 rejected 137 drops 0 id_gaps 189  audio 10171157 frames  usb to/err 10/15  recov 117 tx 0
+ 517 s  streaming  fps  34  frames   10953 rejected 137 drops 0 id_gaps 189  audio 10220673 frames  usb to/err 10/15  recov 117 tx 0
+ 518 s  streaming  fps  21  frames   10974 rejected 137 drops 0 id_gaps 190  audio 10256425 frames  usb to/err 10/15  recov 117 tx 0
+ 519 s  streaming  fps  57  frames   11031 rejected 143 drops 0 id_gaps 195  audio 10305917 frames  usb to/err 10/15  recov 117 tx 0
+ 520 s  streaming  fps  60  frames   11091 rejected 143 drops 0 id_gaps 195  audio 10353917 frames  usb to/err 10/15  recov 117 tx 0
+ 521 s  streaming  fps  60  frames   11151 rejected 143 drops 0 id_gaps 195  audio 10401916 frames  usb to/err 10/15  recov 117 tx 0
+ 522 s  streaming  fps  60  frames   11211 rejected 143 drops 0 id_gaps 195  audio 10449916 frames  usb to/err 10/15  recov 117 tx 0
+ 523 s  streaming  fps  61  frames   11272 rejected 143 drops 0 id_gaps 195  audio 10498716 frames  usb to/err 10/15  recov 117 tx 0
+ 524 s  streaming  fps  41  frames   11313 rejected 143 drops 0 id_gaps 195  audio 10538627 frames  usb to/err 10/15  recov 117 tx 0
+ 525 s  streaming  fps   0  frames   11313 rejected 159 drops 0 id_gaps 195  audio 10588670 frames  usb to/err 10/15  recov 117 tx 0
+  no frames for 2 s (HDMI signal lost or changed): restarting
+  stop sequence: OK
+14:47:42.134 state: error (timeout) timeout
+14:47:42.134 state: recovering (timeout) retrying
+ 526 s  recovering fps   0  frames   11313 rejected 193 drops 0 id_gaps 195  audio 10627330 frames  usb to/err 10/15  recov 118 tx 0
+ 527 s  recovering fps   0  frames   11313 rejected 193 drops 0 id_gaps 195  audio 10627330 frames  usb to/err 10/15  recov 118 tx 0
+14:47:44.283 state: init (OK) opening the card
+ 528 s  init       fps   0  frames   11313 rejected 193 drops 0 id_gaps 195  audio 10627330 frames  usb to/err 10/15  recov 118 tx 0
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+  not ready to stream: FPGA 0x64/0x00/0x00, receiver not locked 0 x 4095
+14:47:44.482 state: error (unexpected device state (nothing changed by the guard)) unexpected device state (nothing changed by the guard)
+14:47:44.482 state: recovering (unexpected device state (nothing changed by the guard)) retrying
+ 529 s  recovering fps   0  frames   11313 rejected 193 drops 0 id_gaps 195  audio 10627330 frames  usb to/err 10/15  recov 119 tx 0
+ 530 s  recovering fps   0  frames   11313 rejected 193 drops 0 id_gaps 195  audio 10627330 frames  usb to/err 10/15  recov 119 tx 0
+14:47:46.658 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+14:47:46.963 state: streaming (OK) 1920x1080 UYVY 60p, 48 kHz stereo
+ 531 s  streaming  fps  27  frames   11340 rejected 193 drops 0 id_gaps 195  audio 10648925 frames  usb to/err 10/15  recov 119 tx 0
+ 532 s  streaming  fps  60  frames   11400 rejected 0 drops 0 id_gaps 195  audio 10696925 frames  usb to/err 10/15  recov 119 tx 0
+ 533 s  streaming  fps  60  frames   11460 rejected 0 drops 0 id_gaps 195  audio 10744924 frames  usb to/err 10/15  recov 119 tx 0
+ 534 s  streaming  fps  40  frames   11500 rejected 0 drops 0 id_gaps 195  audio 10782200 frames  usb to/err 10/15  recov 119 tx 0
+ 535 s  streaming  fps   0  frames   11500 rejected 19 drops 0 id_gaps 195  audio 10826686 frames  usb to/err 10/15  recov 119 tx 0
+  no frames for 2 s (HDMI signal lost or changed): restarting
+  stop sequence: OK
+14:47:52.414 state: error (timeout) timeout
+14:47:52.414 state: recovering (timeout) retrying
+ 536 s  recovering fps   0  frames   11500 rejected 53 drops 0 id_gaps 195  audio 10871172 frames  usb to/err 10/15  recov 120 tx 0
+ 537 s  recovering fps   0  frames   11500 rejected 53 drops 0 id_gaps 195  audio 10871172 frames  usb to/err 10/15  recov 120 tx 0
+ 538 s  recovering fps   0  frames   11500 rejected 53 drops 0 id_gaps 195  audio 10871172 frames  usb to/err 10/15  recov 120 tx 0
+14:47:54.588 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+  not ready to stream: FPGA 0x64/0x00/0x00, receiver not locked 0 x 4095
+14:47:54.827 state: error (unexpected device state (nothing changed by the guard)) unexpected device state (nothing changed by the guard)
+14:47:54.827 state: recovering (unexpected device state (nothing changed by the guard)) retrying
+ 539 s  recovering fps   0  frames   11500 rejected 53 drops 0 id_gaps 195  audio 10871172 frames  usb to/err 10/15  recov 121 tx 0
+ 540 s  recovering fps   0  frames   11500 rejected 53 drops 0 id_gaps 195  audio 10871172 frames  usb to/err 10/15  recov 121 tx 0
+14:47:57.015 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+14:47:57.324 state: streaming (OK) 1920x1080 UYVY 60p, 48 kHz stereo
+ 541 s  streaming  fps   8  frames   11508 rejected 53 drops 0 id_gaps 195  audio 10877567 frames  usb to/err 10/15  recov 121 tx 0
+ 542 s  streaming  fps  60  frames   11568 rejected 0 drops 0 id_gaps 195  audio 10925566 frames  usb to/err 10/15  recov 121 tx 0
+ 543 s  streaming  fps  60  frames   11628 rejected 0 drops 0 id_gaps 195  audio 10973566 frames  usb to/err 10/15  recov 121 tx 0
+ 544 s  streaming  fps  60  frames   11688 rejected 0 drops 0 id_gaps 195  audio 11021566 frames  usb to/err 10/15  recov 121 tx 0
+ 545 s  streaming  fps   9  frames   11697 rejected 21 drops 0 id_gaps 195  audio 11062880 frames  usb to/err 10/15  recov 121 tx 0
+ 546 s  streaming  fps   0  frames   11697 rejected 56 drops 0 id_gaps 195  audio 11112396 frames  usb to/err 10/15  recov 121 tx 0
+  no frames for 2 s (HDMI signal lost or changed): restarting
+  stop sequence: OK
+14:48:02.810 state: error (timeout) timeout
+14:48:02.810 state: recovering (timeout) retrying
+ 547 s  recovering fps   0  frames   11697 rejected 56 drops 0 id_gaps 195  audio 11126959 frames  usb to/err 10/15  recov 122 tx 0
+ 548 s  recovering fps   0  frames   11697 rejected 56 drops 0 id_gaps 195  audio 11126959 frames  usb to/err 10/15  recov 122 tx 0
+14:48:05.065 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+14:48:05.371 state: streaming (OK) 1920x1080 UYVY 60p, 48 kHz stereo
+ 549 s  streaming  fps   9  frames   11706 rejected 56 drops 0 id_gaps 195  audio 11134153 frames  usb to/err 10/15  recov 122 tx 0
+ 550 s  streaming  fps  60  frames   11766 rejected 0 drops 0 id_gaps 195  audio 11182153 frames  usb to/err 10/15  recov 122 tx 0
+ 551 s  streaming  fps  60  frames   11826 rejected 0 drops 0 id_gaps 195  audio 11230153 frames  usb to/err 10/15  recov 122 tx 0
+ 552 s  streaming  fps  61  frames   11887 rejected 0 drops 0 id_gaps 195  audio 11278952 frames  usb to/err 10/15  recov 122 tx 0
+ 553 s  streaming  fps  60  frames   11947 rejected 0 drops 0 id_gaps 195  audio 11326952 frames  usb to/err 10/15  recov 122 tx 0
+ 554 s  streaming  fps  60  frames   12007 rejected 0 drops 0 id_gaps 195  audio 11374952 frames  usb to/err 10/15  recov 122 tx 0
+ 555 s  streaming  fps  24  frames   12031 rejected 2 drops 0 id_gaps 197  audio 11410233 frames  usb to/err 10/15  recov 122 tx 0
+ 556 s  streaming  fps  16  frames   12047 rejected 2 drops 0 id_gaps 197  audio 11456836 frames  usb to/err 10/15  recov 122 tx 0
+ 557 s  streaming  fps  16  frames   12063 rejected 2 drops 0 id_gaps 197  audio 11503439 frames  usb to/err 10/15  recov 122 tx 0
+ 558 s  streaming  fps  18  frames   12081 rejected 2 drops 0 id_gaps 197  audio 11555868 frames  usb to/err 10/15  recov 122 tx 0
+ 559 s  streaming  fps  16  frames   12097 rejected 2 drops 0 id_gaps 197  audio 11602471 frames  usb to/err 10/15  recov 122 tx 0
+ 560 s  streaming  fps  16  frames   12113 rejected 2 drops 0 id_gaps 197  audio 11649074 frames  usb to/err 10/15  recov 122 tx 0
+ 561 s  streaming  fps  15  frames   12128 rejected 2 drops 0 id_gaps 201  audio 11689627 frames  usb to/err 10/15  recov 122 tx 0
+ 562 s  streaming  fps  61  frames   12189 rejected 6 drops 0 id_gaps 201  audio 11738427 frames  usb to/err 10/15  recov 122 tx 0
+ 563 s  streaming  fps  49  frames   12238 rejected 6 drops 0 id_gaps 201  audio 11782877 frames  usb to/err 10/15  recov 122 tx 0
+ 564 s  streaming  fps  27  frames   12265 rejected 10 drops 0 id_gaps 205  audio 11828680 frames  usb to/err 10/15  recov 122 tx 0
+ 565 s  streaming  fps  32  frames   12297 rejected 10 drops 0 id_gaps 205  audio 11875283 frames  usb to/err 10/15  recov 122 tx 0
+ 566 s  streaming  fps  34  frames   12331 rejected 10 drops 0 id_gaps 205  audio 11924798 frames  usb to/err 10/15  recov 122 tx 0
+ 567 s  streaming  fps  33  frames   12364 rejected 10 drops 0 id_gaps 205  audio 11972202 frames  usb to/err 10/15  recov 122 tx 0
+ 568 s  streaming  fps  26  frames   12390 rejected 10 drops 0 id_gaps 209  audio 12015895 frames  usb to/err 10/15  recov 122 tx 0
+ 569 s  streaming  fps  49  frames   12439 rejected 16 drops 0 id_gaps 211  audio 12058008 frames  usb to/err 10/15  recov 122 tx 0
+ 570 s  streaming  fps  61  frames   12500 rejected 16 drops 0 id_gaps 211  audio 12106808 frames  usb to/err 10/15  recov 122 tx 0
+ 571 s  streaming  fps  60  frames   12560 rejected 16 drops 0 id_gaps 211  audio 12154807 frames  usb to/err 10/15  recov 122 tx 0
+ 572 s  streaming  fps  60  frames   12620 rejected 16 drops 0 id_gaps 211  audio 12202807 frames  usb to/err 10/15  recov 122 tx 0
+ 573 s  streaming  fps  60  frames   12680 rejected 16 drops 0 id_gaps 211  audio 12250807 frames  usb to/err 10/15  recov 122 tx 0
+ 574 s  streaming  fps  60  frames   12740 rejected 16 drops 0 id_gaps 211  audio 12298806 frames  usb to/err 10/15  recov 122 tx 0
+ 575 s  streaming  fps  61  frames   12801 rejected 16 drops 0 id_gaps 211  audio 12347606 frames  usb to/err 10/15  recov 122 tx 0
+ 576 s  streaming  fps  60  frames   12861 rejected 16 drops 0 id_gaps 211  audio 12395606 frames  usb to/err 10/15  recov 122 tx 0
+ 577 s  streaming  fps  60  frames   12921 rejected 16 drops 0 id_gaps 211  audio 12443605 frames  usb to/err 10/15  recov 122 tx 0
+ 578 s  streaming  fps  61  frames   12982 rejected 16 drops 0 id_gaps 211  audio 12492405 frames  usb to/err 10/15  recov 122 tx 0
+ 579 s  streaming  fps  60  frames   13042 rejected 16 drops 0 id_gaps 211  audio 12540405 frames  usb to/err 10/15  recov 122 tx 0
+ 580 s  streaming  fps  60  frames   13102 rejected 16 drops 0 id_gaps 211  audio 12588404 frames  usb to/err 10/15  recov 122 tx 0
+ 581 s  streaming  fps  60  frames   13162 rejected 16 drops 0 id_gaps 211  audio 12636404 frames  usb to/err 10/15  recov 122 tx 0
+ 582 s  streaming  fps  60  frames   13222 rejected 16 drops 0 id_gaps 211  audio 12684404 frames  usb to/err 10/15  recov 122 tx 0
+ 583 s  streaming  fps  60  frames   13282 rejected 16 drops 0 id_gaps 211  audio 12732403 frames  usb to/err 10/15  recov 122 tx 0
+ 584 s  streaming  fps  60  frames   13342 rejected 16 drops 0 id_gaps 211  audio 12780403 frames  usb to/err 10/15  recov 122 tx 0
+ 585 s  streaming  fps  61  frames   13403 rejected 16 drops 0 id_gaps 211  audio 12829203 frames  usb to/err 10/15  recov 122 tx 0
+ 586 s  streaming  fps  60  frames   13463 rejected 16 drops 0 id_gaps 211  audio 12877202 frames  usb to/err 10/15  recov 122 tx 0
+ 587 s  streaming  fps  60  frames   13523 rejected 16 drops 0 id_gaps 211  audio 12925202 frames  usb to/err 10/15  recov 122 tx 0
+ 588 s  streaming  fps  60  frames   13583 rejected 16 drops 0 id_gaps 211  audio 12973202 frames  usb to/err 10/15  recov 122 tx 0
+ 589 s  streaming  fps  61  frames   13644 rejected 16 drops 0 id_gaps 211  audio 13022001 frames  usb to/err 10/15  recov 122 tx 0
+ 590 s  streaming  fps  60  frames   13704 rejected 16 drops 0 id_gaps 211  audio 13070001 frames  usb to/err 10/15  recov 122 tx 0
+ 591 s  streaming  fps  60  frames   13764 rejected 16 drops 0 id_gaps 211  audio 13118001 frames  usb to/err 10/15  recov 122 tx 0
+ 592 s  streaming  fps  60  frames   13824 rejected 16 drops 0 id_gaps 211  audio 13166801 frames  usb to/err 10/15  recov 122 tx 0
+ 593 s  streaming  fps  60  frames   13885 rejected 16 drops 0 id_gaps 211  audio 13214800 frames  usb to/err 10/15  recov 122 tx 0
+ 594 s  streaming  fps  60  frames   13945 rejected 16 drops 0 id_gaps 211  audio 13262800 frames  usb to/err 10/15  recov 122 tx 0
+ 595 s  streaming  fps  60  frames   14005 rejected 16 drops 0 id_gaps 211  audio 13310800 frames  usb to/err 10/15  recov 122 tx 0
+ 596 s  streaming  fps  60  frames   14065 rejected 16 drops 0 id_gaps 211  audio 13358799 frames  usb to/err 10/15  recov 122 tx 0
+ 597 s  streaming  fps  61  frames   14126 rejected 16 drops 0 id_gaps 211  audio 13407599 frames  usb to/err 10/15  recov 122 tx 0
+ 598 s  streaming  fps  60  frames   14186 rejected 16 drops 0 id_gaps 211  audio 13455599 frames  usb to/err 10/15  recov 122 tx 0
+ 599 s  streaming  fps  60  frames   14246 rejected 16 drops 0 id_gaps 211  audio 13503598 frames  usb to/err 10/15  recov 122 tx 0
+ 600 s  streaming  fps  60  frames   14306 rejected 16 drops 0 id_gaps 211  audio 13551598 frames  usb to/err 10/15  recov 122 tx 0
+ 601 s  streaming  fps  60  frames   14366 rejected 16 drops 0 id_gaps 211  audio 13599598 frames  usb to/err 10/15  recov 122 tx 0
+ 602 s  streaming  fps  61  frames   14427 rejected 16 drops 0 id_gaps 211  audio 13648397 frames  usb to/err 10/15  recov 122 tx 0
+ 603 s  streaming  fps  60  frames   14487 rejected 16 drops 0 id_gaps 211  audio 13696397 frames  usb to/err 10/15  recov 122 tx 0
+ 604 s  streaming  fps  55  frames   14542 rejected 18 drops 0 id_gaps 213  audio 13741997 frames  usb to/err 10/15  recov 122 tx 0
+ 605 s  streaming  fps  41  frames   14583 rejected 18 drops 0 id_gaps 213  audio 13774796 frames  usb to/err 10/15  recov 122 tx 0
+  stop sequence: OK
+14:49:01.561 state: idle (OK) stopped
+session: 608.1 s, 14583 video frames delivered, 13774796 audio frames (22654/s), audio rms 1511.0, starts 32, recoveries 122
+transcript: captures/transcripts/2026-11-20-143028-replug-soak-usb.txt

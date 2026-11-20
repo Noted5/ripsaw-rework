@@ -62,3 +62,10 @@ Conditions: OBS 33.0.1 canvas running at **30 fps** (status bar "30.00 / 30.00 F
 | 2 | 14:28:43.492 | 14:28:43.409 | 83 ms |
 | 3 | 14:28:44.822 | 14:28:44.760 | 62 ms |
 **Mean 76 ms, range 62–84 ms**, under the 100 ms target in every sample. Each reading has about ±17 ms of display-refresh uncertainty. For comparison, at 30 fps one sample read 87 ms.
+
+## Unplug / replug soak (2026-11-20, `ripsawctl session`, log `captures/transcripts/2026-11-20-143028-replug-soak-log.txt`)
+One libripsaw session ran for 608 s while the user unplugged and replugged the card's USB and then the HDMI input. Each event, outage measured from the first error to streaming again (this includes the time the cable was out), `OBSERVED`:
+- **Card USB: 15 recoveries, all successful**, each through a full cold bring-up from the power-on state (15 cold bring-ups logged). Outage 10.5–17.1 s. Typical sequence: "open failed" retries every 2 s while unplugged, then cold bring-up and streaming. 69 open attempts failed while the card was absent, as expected.
+- **HDMI input: 16 recoveries, all successful.** The stream stalls, and after 2 s without frames the session restarts. Retries see "receiver not locked" until the Mac's signal is back (22 such attempts). Outage 2.5–7.1 s after detection.
+- No crash, no hang, no manual restart. The session stopped cleanly at the end ("stop sequence: OK", state idle). 0 refused packets in the transcript, no sanitizer reports. 32 stream starts in total.
+- Counts observed: 15 USB and 16 HDMI recoveries (the plan was 20 each; see the note to the user). The quality bar asks for 20 each, so this is **not yet the full count**.
