@@ -106,7 +106,10 @@ static void *io_thread(void *c)
 {
     io_ctx *x = c;
     pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
-    x->status = x->t->stream_run(x->t, 0x83, 262144, 1000, io_sink, x, &g_stop); /* 32 x 256 KiB in flight */
+    size_t sz = 65536; /* experiment knob RS_XFER_KB, default 64 KiB */
+    const char *ev = getenv("RS_XFER_KB");
+    if (ev) { long v = strtol(ev, NULL, 10); if (v >= 16 && v <= 1024) sz = (size_t)v * 1024u; }
+    x->status = x->t->stream_run(x->t, 0x83, sz, 1000, io_sink, x, &g_stop);
     g_stop = 1;
     return NULL;
 }

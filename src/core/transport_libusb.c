@@ -91,7 +91,8 @@ static int usb_in(rs_transport *t, uint8_t ep, uint8_t *buf, size_t cap, size_t 
 }
 
 /* ---- overlapped stream reader ---- */
-#define RS_INFLIGHT 32
+#define RS_INFLIGHT_MAX 64
+#define RS_INFLIGHT_DEFAULT 32
 #define RS_MAX_CONSEC_TIMEOUTS 16
 
 typedef struct {
@@ -149,19 +150,22 @@ static int usb_stream_common(rs_transport *t, uint8_t ep, unsigned count, size_t
     run.ctx = ctx;
     run.count = count;
     run.stop = stop;
-    struct libusb_transfer *xf[RS_INFLIGHT] = {0};
-    unsigned char *bufs[RS_INFLIGHT] = {0};
+    unsigned inflight = RS_INFLIGHT_DEFAULT;
+    const char *ev = getenv("RS_INFLIGHT"); /* experiment knob: transfers kept in flight */
+    if (ev) { long v = strtol(ev, NULL, 10); if (v >= 2 && v <= RS_INFLIGHT_MAX) inflight = (unsigned)v; }
+    struct libusb_transfer *xf[RS_INFLIGHT_MAX] = {0};
+    unsigned char *bufs[RS_INFLIGHT_MAX] = {0};
     int result = RS_OK;
     char note[160];
-    snprintf(note, sizeof note, "start: ep 0x%02x, %u transfers of %zu bytes, %d in flight", ep, count, size, RS_INFLIGHT);
+    snprintf(note, sizeof note, "start: ep 0x%02x, %u transfers of %zu bytes, %u in flight", ep, count, size, inflight);
     log_note(u->log, "stream", note);
-    for (int i = 0; i < RS_INFLIGHT; i++) {
+    for (unsigned i = 0; i < inflight; i++) {
         xf[i] = libusb_alloc_transfer(0);
         bufs[i] = malloc(size);
         if (!xf[i] || !bufs[i]) { result = RS_ERR_IO; goto out; }
         libusb_fill_bulk_transfer(xf[i], u->h, ep, bufs[i], (int)size, stream_cb, &run, timeout_ms);
     }
-    for (int i = 0; i < RS_INFLIGHT && (count == 0 || run.submitted < count); i++) {
+    for (unsigned i = 0; i < inflight && (count == 0 || run.submitted < count); i++) {
         int r = libusb_submit_transfer(xf[i]);
         if (r) { log_note(u->log, "stream submit:", libusb_error_name(r)); result = map_err(r); break; }
         run.submitted++;
@@ -171,7 +175,7 @@ static int usb_stream_common(rs_transport *t, uint8_t ep, unsigned count, size_t
     while (run.inflight > 0) {
         if (!cancelled && (run.stopping || (stop && *stop))) {
             run.stopping = 1;
-            for (int i = 0; i < RS_INFLIGHT; i++) libusb_cancel_transfer(xf[i]);
+            for (unsigned i = 0; i < inflight; i++) libusb_cancel_transfer(xf[i]);
             cancelled = 1;
         }
         struct timeval tv = {0, 100000};
@@ -179,11 +183,11 @@ static int usb_stream_common(rs_transport *t, uint8_t ep, unsigned count, size_t
         if (r && r != LIBUSB_ERROR_INTERRUPTED) {
             log_note(u->log, "stream events:", libusb_error_name(r));
             run.stopping = 1;
-            for (int i = 0; i < RS_INFLIGHT; i++) libusb_cancel_transfer(xf[i]);
+            for (unsigned i = 0; i < inflight; i++) libusb_cancel_transfer(xf[i]);
         }
     }
 out:
-    for (int i = 0; i < RS_INFLIGHT; i++) {
+    for (unsigned i = 0; i < inflight; i++) {
         if (xf[i]) libusb_free_transfer(xf[i]);
         free(bufs[i]);
     }
