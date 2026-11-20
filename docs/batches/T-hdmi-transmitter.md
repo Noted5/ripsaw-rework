@@ -222,3 +222,11 @@ Known limits (next steps):
 - **DVI mode, no audio** on the pass-through (0xAF bit 1 = 0, no audio packets). HDMI mode + audio need the driver's EDID/AVI-dependent path (sink EDID through EDID map 0x7E, audio N/CTS, 0x44 packet enables).
 - CSC is the driver's BT.601 full-range set. Colours look right to the user. The driver's choice for 1080p (BT.709) is still to be traced.
 - `scripts/ripsaw-up.sh` does not include G1–G3 and T1–T4 yet.
+
+## Hot-plug supervision test (2026-11-20, `captures/transcripts/2026-11-20-130209-txwatch.txt`)
+`ripsawctl txwatch 240` polls 0x41/0x42 once a second (`rs_tx_poll`, `src/core/tx.c`). The user switched the Lenovo off and on. **The picture came back with correct colours** (user). `OBSERVED`. Timeline:
+- 13:02:49: monitor off. 0x42 0x70 → 0x50 (monitor sense drops, HPD stays high). The chip stays powered (0x41 = 0x10). Nothing sent.
+- 13:02:55: monitor on. The chip is found **powered down** (0x41 = 0x50) with HPD + monitor sense (0x70). So the reset follows the hot-plug re-assert, and a 1 s poll catches it. The guard passes and the bring-up starts.
+- 13:02:56: T1 (107) + T2 + T3 done in **1.04 s** (about 9 ms per write). Then 0x41 = 0x10, 0x42 = 0x70, steady.
+- 1 re-init, 107 T1 writes logged, **0 refused**.
+The same poll runs every second inside `ripsawctl run` (switch off with `RS_TX_WATCH=0`).

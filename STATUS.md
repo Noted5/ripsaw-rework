@@ -1,6 +1,6 @@
 # STATUS
 
-_Last updated: 2026-11-20, HDMI pass-through working (T1–T4); audio still missing._
+_Last updated: 2026-11-20, pass-through working and self-recovering; one-command bring-up; audio still missing._
 
 ## Current phase
 **Phase 3 complete: Gate G2 PASSED** (2026-11-20, through the hub): 10 minutes of continuous 1080p60 capture, 35,999 complete frames at 60.00 fps, 0 lost, 0 USB errors, max frame interval 18.8 ms; 50/50 clean stop/start cycles; correct picture at start and end. Details: `docs/test-report.md`.
@@ -42,7 +42,7 @@ Next agreed order (user, 2026-11-20): **audio** (in progress: receiver audio wor
 - Restart offset fixed with the approved FX3 flush `14` (batch R); start-up stall fixed by queueing reads before work mode; frame-ID wrap handled; buffering 32 × 64 KiB (decision 006). Gate G2 passed.
 
 ## Wanted features (user, 2026-11-20)
-- **Pass-through lead (2026-11-20):** the driver holds a full HDMI transmitter driver for a chip at I²C 0x7A (ADV7511-family addresses and init values). It runs only when DevConfig byte 0x13 bit 3 is set, and our bring-up never powers it up. R9 sent: chip confirmed as **ADV7511**, powered down, and it sees the Lenovo (HPD + monitor sense). T1 sent (106/106 OK): transmitter powered up, PLL locked, black image on as predicted. After T1 the Lenovo showed solid green (black image through the YCbCr→RGB converter). T2 (unmute) sent: the Mac picture appeared with wrong colours and speckle (wrong input format: 4:4:4 instead of 4:2:2). A monitor power cycle resets the ADV7511 (needs re-init on HPD). T3 format fix sent: correct picture, no artifacts, but a red tint. Cause: the CSC red offset never latched (T1 compaction dropped its low-byte write). T4 sent: the CSC now matches the driver's table exactly. **Pass-through WORKS: correct picture and colours on the Lenovo (user, 2026-11-20).** Limits: DVI only (no audio); a monitor power cycle resets the ADV7511 until auto re-init is added. Decision 007. The card LED stays solid red (user).
+- **Pass-through lead (2026-11-20):** the driver holds a full HDMI transmitter driver for a chip at I²C 0x7A (ADV7511-family addresses and init values). It runs only when DevConfig byte 0x13 bit 3 is set, and our bring-up never powers it up. R9 sent: chip confirmed as **ADV7511**, powered down, and it sees the Lenovo (HPD + monitor sense). T1 sent (106/106 OK): transmitter powered up, PLL locked, black image on as predicted. After T1 the Lenovo showed solid green (black image through the YCbCr→RGB converter). T2 (unmute) sent: the Mac picture appeared with wrong colours and speckle (wrong input format: 4:4:4 instead of 4:2:2). A monitor power cycle resets the ADV7511 (needs re-init on HPD). T3 format fix sent: correct picture, no artifacts, but a red tint. Cause: the CSC red offset never latched (T1 compaction dropped its low-byte write). T4 sent: the CSC now matches the driver's table exactly. **Pass-through WORKS: correct picture and colours on the Lenovo (user, 2026-11-20).** Limits: DVI only (no audio). Monitor power cycles are handled: `rs_tx_poll` re-inits the transmitter within about 1 s (tested: picture back with correct colours). It runs inside `run` and in `txwatch`. Decision 007. `scripts/ripsaw-up.sh` now also covers audio (A, G1–G3) and pass-through (txup). The card LED stays solid red (user).
 - **HDMI pass-through** (Ripsaw HDMI OUT → monitor, here a Lenovo 1080p60) is a required feature, not optional. Currently dark. Planned after stability (Gate G2) and audio. Leads: VX8897 `SetParam` tables / other modes, other enables.
 
 ## Proven (with evidence)
@@ -69,7 +69,8 @@ Next agreed order (user, 2026-11-20): **audio** (in progress: receiver audio wor
 4. Remaining quality-bar tests: direct port, 720p60/1080p30 and mode changes, HDMI replug, USB hot-unplug, sleep/wake, 100 cycles with leak checks, latency, fuzzing.
 
 ## What the user must do
-- Choose the next step: (a) make pass-through survive monitor power cycles and add G/T batches to `scripts/ripsaw-up.sh`, (b) pass-through audio + HDMI mode, (c) capture audio, (d) Phase 4 OBS plugin.
+- Choose the next step: pass-through audio + HDMI mode, capture audio, or Phase 4 (OBS plugin).
+- To bring the card up after a replug: `scripts/ripsaw-up.sh` (video, audio mixer, pass-through, only what is missing).
 - Optional, any time: play audio from a phone into the card's 3.5 mm input while I capture (no cable handy right now).
 - Tell me whether the Lenovo on HDMI OUT shows anything now (G2 set the TX audio path).
 - Optional: set the Mac's sound output back to your usual device.
