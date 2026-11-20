@@ -285,6 +285,13 @@ bool rs_allowlist_check(uint8_t ep, const uint8_t *pkt, size_t len, const char *
         if (id) *id = "V1";
         return true;
     }
+    /* Batch X1 (docs/batches/X1-aux-mix-test.md), approved by the user 2026-11-21: TI AIC3101 (wire 0x18)
+     * LINE2 -> ADC mix on at 0 dB (0x11 := 0x0F, 0x12 := 0xF0) and back off (0xFF). Exactly these four packets. */
+    if (ep == 0x01 && len == 5 && pkt[0] == 0x01 && pkt[1] == 0x18 && pkt[2] == 0x01 &&
+        ((pkt[3] == 0x11 && (pkt[4] == 0x0F || pkt[4] == 0xFF)) || (pkt[3] == 0x12 && (pkt[4] == 0xF0 || pkt[4] == 0xFF)))) {
+        if (id) *id = "X1";
+        return true;
+    }
     if (id) *id = "not on allowlist";
     return false;
 }

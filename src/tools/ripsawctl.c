@@ -157,7 +157,7 @@ static const char *speed_name(int s)
 
 static int usage(void)
 {
-    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|i2cdump1 ADDR FROM COUNT (bus 1)|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send|capture FILE N|live --send FILE N|run SECONDS [FRAME_FILE]|audiofmt --send|glreset --send|glinit --send|glvol --send|txinit --send|txunmute --send|txformat --send|txcsc --send|glset REG VAL --send|codecinit --send|audiomux --send|up [EDID_FILE]|session SECONDS [EDID_FILE]|latency SECONDS|cycles N|txaudio --send|txup --send|txwatch SECONDS|ledread|led PRESET --send|ledtour SECONDS --send|cpadjust BRIGHTNESS CONTRAST SATURATION --send|volume CAPTURE%% PASSTHROUGH%% --send\n");
+    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|i2cdump1 ADDR FROM COUNT (bus 1)|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send|capture FILE N|live --send FILE N|run SECONDS [FRAME_FILE]|audiofmt --send|glreset --send|glinit --send|glvol --send|txinit --send|txunmute --send|txformat --send|txcsc --send|glset REG VAL --send|codecinit --send|audiomux --send|up [EDID_FILE]|session SECONDS [EDID_FILE]|latency SECONDS|cycles N|txaudio --send|txup --send|txwatch SECONDS|ledread|led PRESET --send|ledtour SECONDS --send|cpadjust BRIGHTNESS CONTRAST SATURATION --send|volume CAPTURE%% PASSTHROUGH%% --send|x1 on|off --send\n");
     return 2;
 }
 
@@ -417,13 +417,16 @@ int main(int argc, char **argv)
     int is_ledtour = strcmp(cmd, "ledtour") == 0;
     int is_cpadjust = strcmp(cmd, "cpadjust") == 0;
     int is_volume = strcmp(cmd, "volume") == 0;
+    int is_x1 = strcmp(cmd, "x1") == 0;
     if (strcmp(cmd, "list") != 0 && strcmp(cmd, "probe") != 0 && !is_get && !is_release && !is_rxreset &&
-        !is_rxstatus && !is_dump && !is_edid && !is_rxpower && !is_stream && !is_v1 && !is_v2 && !is_capture && !is_live && !is_run && !is_afmt && !is_glreset && !is_glinit && !is_glvol && !is_txinit && !is_txunmute && !is_txformat && !is_txcsc && !is_txup && !is_txwatch && !is_txaudio && !is_glset && !is_codecinit && !is_audiomux && !is_up && !is_ledread && !is_led && !is_ledtour && !is_cpadjust && !is_volume)
+        !is_rxstatus && !is_dump && !is_edid && !is_rxpower && !is_stream && !is_v1 && !is_v2 && !is_capture && !is_live && !is_run && !is_afmt && !is_glreset && !is_glinit && !is_glvol && !is_txinit && !is_txunmute && !is_txformat && !is_txcsc && !is_txup && !is_txwatch && !is_txaudio && !is_glset && !is_codecinit && !is_audiomux && !is_up && !is_ledread && !is_led && !is_ledtour && !is_cpadjust && !is_volume && !is_x1)
         return usage();
     unsigned long gaddr = 0, greg = 0, gcount = 1;
     static uint8_t edid[256];
     if (is_glreset || is_glinit || is_glvol || is_txinit || is_txunmute || is_txformat || is_txcsc || is_txup || is_txaudio || is_codecinit || is_audiomux) {
         if (nargs != 1 || strcmp(args[0], "--send") != 0) return usage();
+    } else if (is_x1) {
+        if (nargs != 2 || strcmp(args[1], "--send") != 0 || (strcmp(args[0], "on") != 0 && strcmp(args[0], "off") != 0)) return usage();
     } else if (is_volume) {
         if (nargs != 3 || strcmp(args[2], "--send") != 0) return usage();
     } else if (is_cpadjust) {
@@ -666,6 +669,27 @@ int main(int argc, char **argv)
             r = rs_run_batch(t, &b, &failed);
             if (r != RS_OK) { printf("C1 STOPPED at step %zu: %s\n", failed, rs_status_name(r)); rc = 1; }
             else printf("C1 sent: reset pulse + %zu codec writes OK\n", sizeof cw / sizeof cw[0]);
+        }
+    }
+    if (is_x1) {
+        int on = strcmp(args[0], "on") == 0;
+        uint8_t r3 = 0, r11 = 0, r12 = 0, r13 = 0, r16 = 0;
+        int r = rs_i2c_read8(t, 0x30, 0x03, &r3);
+        if (r == RS_OK) r = rs_i2c_read8(t, 0x30, 0x11, &r11);
+        if (r == RS_OK) r = rs_i2c_read8(t, 0x30, 0x12, &r12);
+        if (r == RS_OK) r = rs_i2c_read8(t, 0x30, 0x13, &r13);
+        if (r == RS_OK) r = rs_i2c_read8(t, 0x30, 0x16, &r16);
+        if (r != RS_OK || r3 != 0x91 || r13 != 0x1C || r16 != 0x1C || (on && (r11 != 0xFF || r12 != 0xFF))) {
+            printf("guard failed (3 %02X 11 %02X 12 %02X 13 %02X 16 %02X, %s). Nothing sent.\n", r3, r11, r12, r13, r16, rs_status_name(r));
+            rc = 1;
+        } else {
+            r = rs_i2c_write8(t, 0x30, 0x11, on ? 0x0F : 0xFF);
+            if (r == RS_OK) r = rs_i2c_write8(t, 0x30, 0x12, on ? 0xF0 : 0xFF);
+            uint8_t a11 = 0, a12 = 0;
+            if (r == RS_OK) r = rs_i2c_read8(t, 0x30, 0x11, &a11);
+            if (r == RS_OK) r = rs_i2c_read8(t, 0x30, 0x12, &a12);
+            printf("X1 %s: codec 0x11/0x12 %02X %02X -> %02X %02X (%s)\n", args[0], r11, r12, a11, a12, rs_status_name(r));
+            if (r != RS_OK) rc = 1;
         }
     }
     if (is_volume) {

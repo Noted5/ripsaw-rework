@@ -1604,8 +1604,22 @@ static void test_ntsc_detection(void)
     CHECK(rs_rx_read_cp_lines(NULL, NULL) != RS_OK);
 }
 
+static void test_x1_aux(void)
+{
+    const char *id = NULL;
+    uint8_t a[5] = {0x01, 0x18, 0x01, 0x11, 0x0F}, b[5] = {0x01, 0x18, 0x01, 0x12, 0xF0};
+    uint8_t c[5] = {0x01, 0x18, 0x01, 0x11, 0xFF}, d[5] = {0x01, 0x18, 0x01, 0x12, 0xFF};
+    uint8_t bad1[5] = {0x01, 0x18, 0x01, 0x11, 0x00}, bad2[5] = {0x01, 0x18, 0x01, 0x12, 0x0F}, bad3[5] = {0x01, 0x18, 0x01, 0x19, 0x40};
+    CHECK(rs_allowlist_check(0x01, a, 5, &id) && strcmp(id, "X1") == 0);
+    CHECK(rs_allowlist_check(0x01, b, 5, &id) && rs_allowlist_check(0x01, c, 5, &id) && rs_allowlist_check(0x01, d, 5, &id));
+    CHECK(!rs_allowlist_check(0x01, bad1, 5, &id));
+    CHECK(!rs_allowlist_check(0x01, bad2, 5, &id));
+    CHECK(!rs_allowlist_check(0x01, bad3, 5, &id)); /* mic bias: not part of X1 */
+}
+
 int main(void)
 {
+    test_x1_aux();
     test_ntsc_detection();
     test_v1_volume();
     test_allowlist_s1_picture_adjust();
