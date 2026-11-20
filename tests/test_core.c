@@ -1176,6 +1176,26 @@ static void test_allowlist_r11_chip30_reads(void)
     CHECK(ok);
 }
 
+static void test_allowlist_c1_codec_init(void)
+{
+    static const uint8_t c1[][2] = {{0x03, 0x91}, {0x04, 0x10}, {0x05, 0x00}, {0x06, 0x00}, {0x0B, 0x01}, {0x08, 0xC0},
+                                    {0x09, 0x30}, {0x0C, 0x00}, {0x15, 0x78}, {0x18, 0x78}, {0x0F, 0x0D}, {0x16, 0x1C},
+                                    {0x10, 0x0D}, {0x13, 0x1C}};
+    int all = 1;
+    for (size_t i = 0; i < sizeof c1 / sizeof c1[0]; i++) {
+        const uint8_t pkt[] = {0x01, 0x18, 0x01, c1[i][0], c1[i][1]};
+        const char *id = NULL;
+        all &= rs_allowlist_check(0x01, pkt, 5, &id) && strncmp(id, "C1", 2) == 0;
+    }
+    CHECK(all);
+    const char *id = NULL;
+    const uint8_t lo[] = {0x01, 0x74, 0x01, 0x02, 0x52}, hi[] = {0x01, 0x74, 0x01, 0x02, 0x72};
+    CHECK(rs_allowlist_check(0x01, lo, 5, &id));
+    CHECK(rs_allowlist_check(0x01, hi, 5, &id));
+    const uint8_t dac[] = {0x01, 0x18, 0x01, 0x25, 0xC0}; /* DAC power-up: not in C1 */
+    CHECK(!rs_allowlist_check(0x01, dac, 5, &id));
+}
+
 int main(void)
 {
     test_batch_g2_table_shape_and_allowlist();
@@ -1193,6 +1213,7 @@ int main(void)
     test_allowlist_t5_hdmi_audio();
     test_allowlist_g4_diagnostic();
     test_allowlist_r11_chip30_reads();
+    test_allowlist_c1_codec_init();
     test_allowlist_g1_and_gl730_read_pattern();
     test_allowlist_accepts_audio_format_and_p9();
     test_allowlist_accepts_flush_opcode_14_only_as_single_byte();

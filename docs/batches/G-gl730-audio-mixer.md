@@ -340,3 +340,9 @@ Reading: the codec is the **line-in ADC** ("external" input of the GL730) and th
 ```
 Guard: PCA output P0 = 0x72, codec reg 3 = 0x10 (still at defaults). Undo: the reset pulse alone returns the codec to defaults.
 Test: capture with music. The external (line-in) path may now show the codec's ADC idle noise instead of today's noise. The decisive check is whether the HDMI music appears in the capture or in the Lenovo's headphones.
+
+## C1 result (approved by the user 2026-11-20, sent; `captures/transcripts/2026-11-20-135005-*.txt`)
+- Guard passed (P0 = 0x72, codec reg 3 = 0x10). Reset pulse + 16 writes acknowledged, 0 refused. P0 back at 0x72.
+- Codec read-back: 3 = 0x91, 4 = 0x10, 8 = 0xC0, 9 = 0x30, 0x0F/0x10 = 0x0D, 0x13/0x16 = 0x1C, 0x15/0x18 = 0x78. Exactly as written. 0x0B = 0xC1 (overflow flags), 0x24 = 0xCC (ADC flags changed: ADC running). `OBSERVED`
+- Capture (4 s, music playing, 239/239 frames): the external path changed from ±3 noise to **constant DC offsets** (L ≈ +128…+150, R ≈ −155…−175, slowly drifting). With the DC removed, about 1.2 LSB of noise remains, **no music**. `OBSERVED`
+- Reading: the codec's line-in ADC now feeds the GL730's external input (DC offset of an idle ADC, nothing plugged in). This confirms the codec is the external-input converter. **The HDMI "game" path still carries zeros**, so the codec's clocks do not gate it. `INFERRED`
