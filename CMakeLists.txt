@@ -36,7 +36,7 @@ target_link_libraries(ripsaw_usb PUBLIC ripsaw_core PkgConfig::LIBUSB)
 target_compile_options(ripsaw_usb PRIVATE ${RS_WARN} ${RS_SAN})
 
 add_executable(ripsawctl src/tools/ripsawctl.c)
-target_link_libraries(ripsawctl PRIVATE ripsaw_usb)
+target_link_libraries(ripsawctl PRIVATE ripsaw_usb "-framework IOKit" "-framework CoreFoundation")
 target_compile_options(ripsawctl PRIVATE ${RS_WARN} ${RS_SAN})
 target_link_options(ripsawctl PRIVATE ${RS_SAN_LINK})
 

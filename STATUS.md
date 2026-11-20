@@ -36,6 +36,11 @@ Not yet: audio (side blocks stay empty even with the Mac's audio routed to the R
 - **No paid Apple Developer account; SIP stays on.** So the **OBS plugin is the main supported route**. A system-wide Camera Extension (QuickTime/Zoom) depends on what Apple allows without a paid account; that is checked in Phase 5 and is not promised. No DriverKit path.
 - **Today:** the card is not listed in OBS or QuickTime. This matches the measurements.
 
+## Stability work in progress (2026-11-20)
+- Built: frame ring + assembler (23 tests), continuous overlapped streaming on a dedicated I/O thread, `scripts/ripsaw-up.sh` (state-aware approved bring-up; tested in the "already up" path), `ripsawctl run SECONDS` (live statistics, sleep prevented while running).
+- Measured: 10 s continuous at 249.7 MB/s, 0 USB timeouts/errors.
+- Blocker for Gate G2: after a stop/start, frames come out 32 KiB short. The driver's fix needs one new packet (opcode 0x14). Proposal: `docs/batches/R-restart.md`, waiting for approval.
+
 ## Wanted features (user, 2026-11-20)
 - **HDMI pass-through** (Ripsaw HDMI OUT → monitor, here a Lenovo 1080p60) is a required feature, not optional. Currently dark. Planned after stability (Gate G2) and audio. Leads: VX8897 `SetParam` tables / other modes, other enables.
 
@@ -65,6 +70,7 @@ Not yet: audio (side blocks stay empty even with the Mac's audio routed to the R
 5. Then Phase 4: the OBS plugin.
 
 ## What the user must do
-- Nothing required. You can set the Mac's sound output back to your usual device (with the Ripsaw selected, macOS hides the volume slider; that is normal for HDMI outputs).
+- Approve (or refuse) the restart packet `14` (batch R, `docs/batches/R-restart.md`).
+- Optional: set the Mac's sound output back to your usual device.
 - Decide on decision 003 (one read-only flash read, or not). No rush: it only matters at Phase 3 init.
 - Later (Phase 3): move the card to a direct USB-C/USB 3 port on the Mac, without the hub. Keep the Mac's HDMI output connected.

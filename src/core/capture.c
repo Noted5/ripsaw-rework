@@ -172,6 +172,7 @@ static void asm_end(void *c, const rs_unit_trailer *t)
         a->slot = NULL;
         return;
     }
+    a->st.last_bad_fill = a->fill;
     rs_ring_abort(a->ring);
     a->slot = NULL;
 }

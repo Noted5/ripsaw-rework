@@ -1,0 +1,25 @@
+# ripsawctl capture
+# 2026-11-20T02:50:34.242 open 1532:0D00: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T02:50:34.243 GET_DESCRIPTOR(string, serial): OK
+# 2026-11-20T02:50:34.243 kernel driver active on interface 0: no
+# 2026-11-20T02:50:34.243 claim interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T02:50:34.243 stream start: ep 0x83, 32 transfers of 65536 bytes, 16 in flight
+# 2026-11-20T02:50:35.359 stream: transfer 4 status 2 actual 32768
+# 2026-11-20T02:50:36.482 stream: transfer 5 status 2 actual 0
+# 2026-11-20T02:50:37.603 stream: transfer 6 status 2 actual 0
+# 2026-11-20T02:50:38.727 stream: transfer 7 status 2 actual 0
+# 2026-11-20T02:50:39.840 stream: transfer 8 status 2 actual 0
+# 2026-11-20T02:50:40.947 stream: transfer 9 status 2 actual 0
+# 2026-11-20T02:50:41.976 stream: transfer 10 status 2 actual 0
+# 2026-11-20T02:50:42.978 stream: transfer 11 status 2 actual 0
+# 2026-11-20T02:50:43.983 stream: transfer 12 status 2 actual 0
+# 2026-11-20T02:50:45.103 stream: transfer 13 status 2 actual 0
+# 2026-11-20T02:50:46.227 stream: transfer 14 status 2 actual 0
+# 2026-11-20T02:50:47.265 stream: transfer 15 status 2 actual 0
+# 2026-11-20T02:50:48.376 stream: transfer 16 status 2 actual 0
+# 2026-11-20T02:50:49.498 stream: transfer 17 status 2 actual 0
+# 2026-11-20T02:50:50.523 stream: transfer 18 status 2 actual 0
+# 2026-11-20T02:50:51.596 stream: transfer 19 status 2 actual 0
+# 2026-11-20T02:50:51.598 stream end: 32 completed, 3 ok, 16 timeouts, 0 errors, 229376 bytes
+# 2026-11-20T02:50:51.600 release interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T02:50:51.601 closed

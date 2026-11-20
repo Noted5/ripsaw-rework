@@ -14,6 +14,7 @@
  *   ripsawctl boardcfg --dry-run|--send  batch V1 (PCA9539A port 1 pin 7) from the values read now; reads only
  *   ripsawctl vxmode --dry-run|--send    batch V2 (VX8897 reset + SetAllOutputMode 1) from the values read now; reads only
  *   ripsawctl live --send FILE N   batch L (approved 2026-11-20): real capture start (no reg 0x08), N x 64 KiB to FILE, then idle
+ *   ripsawctl run SECONDS [FRAME_FILE]  continuous capture (approved batch L writes), stats every second
  *   ripsawctl capture FILE N   read N x 64 KiB from EP 0x83 into FILE; sends nothing to the card
  *   ripsawctl i2cget ADDR REG   one-byte I2C read (hex); refused unless on the allowlist
  * Every run writes a transcript to captures/transcripts/ (or --transcript FILE). */
@@ -24,6 +25,11 @@
 #include <time.h>
 
 #include <CommonCrypto/CommonDigest.h>
+#include <IOKit/pwr_mgt/IOPMLib.h>
+#include <pthread.h>
+#include <signal.h>
+
+#include "capture.h"
 
 #include "allowlist.h"
 #include "batch.h"
@@ -75,6 +81,36 @@ static void print_batch(const rs_batch *b)
     }
 }
 
+/* ---- continuous capture (run) ---- */
+#define RS_FRAME_BYTES (1920u * 1080u * 2u)
+static volatile int g_stop = 0;
+static void on_sigint(int sig) { (void)sig; g_stop = 1; }
+
+typedef struct {
+    rs_transport *t;
+    rs_assembler *a;
+    int status;
+    size_t bytes, xfer_ok, xfer_timeout, xfer_err;
+} io_ctx;
+
+static void io_sink(void *c, const uint8_t *data, size_t len, int status)
+{
+    io_ctx *x = c;
+    if (status == RS_OK) x->xfer_ok++;
+    else if (status == RS_ERR_TIMEOUT) x->xfer_timeout++;
+    else x->xfer_err++;
+    if (len) { x->bytes += len; rs_asm_feed(x->a, data, len); }
+}
+
+static void *io_thread(void *c)
+{
+    io_ctx *x = c;
+    pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
+    x->status = x->t->stream_run(x->t, 0x83, 65536, 1000, io_sink, x, &g_stop);
+    g_stop = 1;
+    return NULL;
+}
+
 static const char *speed_name(int s)
 {
     switch (s) {
@@ -88,7 +124,7 @@ static const char *speed_name(int s)
 
 static int usage(void)
 {
-    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send|capture FILE N|live --send FILE N\n");
+    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send|capture FILE N|live --send FILE N|run SECONDS [FRAME_FILE]\n");
     return 2;
 }
 
@@ -112,15 +148,21 @@ int main(int argc, char **argv)
     int is_v2 = strcmp(cmd, "vxmode") == 0;
     int is_capture = strcmp(cmd, "capture") == 0;
     int is_live = strcmp(cmd, "live") == 0;
+    int is_run = strcmp(cmd, "run") == 0;
     int is_release = strcmp(cmd, "release") == 0;
     int is_rxreset = strcmp(cmd, "rxreset") == 0;
     int is_rxstatus = strcmp(cmd, "rxstatus") == 0;
     if (strcmp(cmd, "list") != 0 && strcmp(cmd, "probe") != 0 && !is_get && !is_release && !is_rxreset &&
-        !is_rxstatus && !is_dump && !is_edid && !is_rxpower && !is_stream && !is_v1 && !is_v2 && !is_capture && !is_live)
+        !is_rxstatus && !is_dump && !is_edid && !is_rxpower && !is_stream && !is_v1 && !is_v2 && !is_capture && !is_live && !is_run)
         return usage();
     unsigned long gaddr = 0, greg = 0, gcount = 1;
     static uint8_t edid[256];
-    if (is_live) {
+    if (is_run) {
+        char *e = NULL;
+        if (nargs < 1 || nargs > 2) return usage();
+        gcount = strtoul(args[0], &e, 10);
+        if (*e || gcount == 0 || gcount > 3600) return usage();
+    } else if (is_live) {
         char *e = NULL;
         if (nargs != 3 || strcmp(args[0], "--send") != 0) return usage();
         gcount = strtoul(args[2], &e, 10);
@@ -270,6 +312,103 @@ int main(int argc, char **argv)
             printf("IO 0xF3..0xFE (sub-map addresses) =");
             for (int k = 0; k < 12; k++) printf(" %02X", rx.io_map_addr[k]);
             printf("\n");
+        }
+    }
+    if (is_run) {
+        uint8_t ver = 0, r05 = 0, r06 = 0;
+        rs_rx_status rx;
+        int r = rs_fpga_read_version(t, &ver);
+        if (r == RS_OK) r = rs_i2c_read8(t, 0x20, 0x05, &r05);
+        if (r == RS_OK) r = rs_i2c_read8(t, 0x20, 0x06, &r06);
+        if (r == RS_OK) r = rs_rx_read_status(t, &rx);
+        unsigned w = ((unsigned)rx.hdmi_07 << 8 | rx.hdmi_08) & 0xFFFu, h = ((unsigned)rx.hdmi_09 << 8 | rx.hdmi_0a) & 0xFFFu;
+        int locked = (rx.io_6a & 0xE0) == 0xE0;
+        static rs_batch b;
+        if (r != RS_OK || ver != 0x64 || r05 != 0x00 || r06 != 0x00 || !locked || w != 1920 || h != 1080 || !t->stream_run ||
+            rs_build_live_batch(r05, 1, 65536, &b) != 0) {
+            printf("guard failed (FPGA 0x%02X/0x%02X/0x%02X, receiver %s %u x %u): run scripts/ripsaw-up.sh first. Nothing sent.\n",
+                   ver, r05, r06, locked ? "locked" : "not locked", w, h);
+            rc = 1;
+        } else {
+            /* Steps 0-4 of batch L: format, work mode, settle. Step 6 (idle) at the end. */
+            rs_batch start = b, stop = b;
+            start.n = 5;
+            stop.step[0] = b.step[6];
+            stop.n = 1;
+            size_t failed = 0;
+            r = rs_run_batch(t, &start, &failed);
+            if (r != RS_OK) { printf("start STOPPED at step %zu: %s\n", failed, rs_status_name(r)); rc = 1; }
+            else {
+                IOPMAssertionID pm = 0;
+                IOPMAssertionCreateWithName(kIOPMAssertionTypePreventUserIdleSystemSleep, kIOPMAssertionLevelOn,
+                                            CFSTR("Ripsaw capture"), &pm);
+                rs_ring *ring = rs_ring_create(8, RS_FRAME_BYTES);
+                static rs_assembler a;
+                rs_asm_init(&a, ring, RS_FRAME_BYTES, NULL);
+                io_ctx x = {t, &a, RS_OK, 0, 0, 0, 0};
+                signal(SIGINT, on_sigint);
+                g_stop = 0;
+                pthread_t th;
+                pthread_create(&th, NULL, io_thread, &x);
+                uint8_t *frame = malloc(RS_FRAME_BYTES);
+                rs_frame_info fi;
+                uint64_t t0 = rs_monotonic_ns(), next = t0 + 1000000000ull, end = t0 + (uint64_t)gcount * 1000000000ull;
+                uint64_t popped = 0, id_gaps = 0, last_pop = 0, sec_frames = 0, max_gap_ns = 0, last_t = 0;
+                int have_id = 0;
+                uint8_t last_id = 0;
+                size_t last_bytes = 0;
+                FILE *ff = NULL;
+                printf(" sec  fps   MB/s  ok_total incomplete bad_trl trunc  ring_drop id_gaps usb_to usb_err\n");
+                while (!g_stop) {
+                    if (rs_ring_pop(ring, frame, RS_FRAME_BYTES, &fi, 100)) {
+                        popped++;
+                        sec_frames++;
+                        if (have_id && (uint8_t)(last_id + 1) != fi.id) id_gaps += (uint8_t)(fi.id - last_id - 1);
+                        if (last_t && fi.t_ns - last_t > max_gap_ns) max_gap_ns = fi.t_ns - last_t;
+                        last_t = fi.t_ns;
+                        last_id = fi.id;
+                        have_id = 1;
+                        if (nargs == 2 && popped == 30 && (ff = fopen(args[1], "wb"))) { fwrite(frame, 1, fi.len, ff); fclose(ff); }
+                    }
+                    uint64_t now = rs_monotonic_ns();
+                    if (now >= next) {
+                        printf("%4llu %5llu %6.1f %9llu %10llu %7llu %5llu %10llu %7llu %6zu %7zu\n",
+                               (unsigned long long)((now - t0) / 1000000000ull), (unsigned long long)sec_frames,
+                               (double)(x.bytes - last_bytes) / 1e6, (unsigned long long)a.st.frames_ok,
+                               (unsigned long long)a.st.frames_incomplete, (unsigned long long)a.st.frames_bad_trailer,
+                               (unsigned long long)a.st.frames_truncated, (unsigned long long)rs_ring_dropped(ring),
+                               (unsigned long long)id_gaps, x.xfer_timeout, x.xfer_err);
+                        if (a.st.frames_incomplete) printf("      last rejected unit payload: %zu bytes (%.2f lines)\n", a.st.last_bad_fill, (double)a.st.last_bad_fill / 3840.0);
+                        fflush(stdout);
+                        last_bytes = x.bytes;
+                        sec_frames = 0;
+                        next += 1000000000ull;
+                    }
+                    if (now >= end) g_stop = 1;
+                }
+                (void)last_pop;
+                pthread_join(th, NULL);
+                double secs = (double)(rs_monotonic_ns() - t0) / 1e9;
+                printf("summary: %.1f s, %llu frames consumed (%.2f fps), %zu bytes (%.1f MB/s), assembler ok %llu incomplete %llu "
+                       "bad_trailer %llu truncated %llu oversize %llu, ring drops %llu, frame-id gaps %llu, max frame interval %.1f ms, "
+                       "usb: %zu ok %zu timeouts %zu errors, stream end: %s\n",
+                       secs, (unsigned long long)popped, (double)popped / secs, x.bytes, (double)x.bytes / secs / 1e6,
+                       (unsigned long long)a.st.frames_ok, (unsigned long long)a.st.frames_incomplete,
+                       (unsigned long long)a.st.frames_bad_trailer, (unsigned long long)a.st.frames_truncated,
+                       (unsigned long long)a.st.frames_oversize, (unsigned long long)rs_ring_dropped(ring),
+                       (unsigned long long)id_gaps, (double)max_gap_ns / 1e6, x.xfer_ok, x.xfer_timeout, x.xfer_err,
+                       rs_status_name(x.status));
+                free(frame);
+                rs_ring_destroy(ring);
+                if (x.status != RS_ERR_NO_DEVICE) {
+                    r = rs_run_batch(t, &stop, &failed);
+                    printf("idle (work mode off): %s\n", rs_status_name(r));
+                } else {
+                    printf("device disappeared during capture: nothing more sent\n");
+                }
+                if (pm) IOPMAssertionRelease(pm);
+                if (x.status != RS_OK || popped == 0) rc = 1;
+            }
         }
     }
     if (is_live) {

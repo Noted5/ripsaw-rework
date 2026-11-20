@@ -31,6 +31,11 @@ struct rs_transport {
      * delivered to sink in order. NULL means callers fall back to bulk_in. */
     int (*stream_in)(rs_transport *t, uint8_t ep, unsigned count, size_t size, unsigned timeout_ms,
                      rs_stream_sink sink, void *ctx);
+    /* Optional: continuous overlapped bulk IN until *stop becomes non-zero,
+     * the device disappears (RS_ERR_NO_DEVICE) or the stream times out
+     * repeatedly (RS_ERR_TIMEOUT). Blocks the calling thread. */
+    int (*stream_run)(rs_transport *t, uint8_t ep, size_t size, unsigned timeout_ms, rs_stream_sink sink, void *ctx,
+                      volatile int *stop);
 };
 
 const char *rs_status_name(int status);

@@ -40,6 +40,7 @@ unsigned rs_ring_count(rs_ring *r);
 typedef struct {
     uint64_t frames_ok, frames_incomplete, frames_bad_trailer, frames_truncated, frames_oversize;
     uint64_t side_bytes;
+    size_t last_bad_fill; /* payload length of the most recent rejected unit (diagnostics) */
 } rs_asm_stats;
 
 typedef struct {
