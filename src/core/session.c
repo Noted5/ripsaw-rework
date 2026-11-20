@@ -294,6 +294,9 @@ static int run_attempt(rs_session *s)
     uint64_t hdcp_poll_ns = (ev ? (uint64_t)strtoul(ev, NULL, 10) : 100u) * 1000000ull;
     ev = getenv("RS_MODE_POLL");
     int mode_poll = !(ev && strcmp(ev, "0") == 0);
+    ev = getenv("RS_STALL_MS"); /* stall threshold, default 250 ms (was 500 ms until 2026-11-20) */
+    uint64_t stall_ns = (ev ? (uint64_t)strtoul(ev, NULL, 10) : 250u) * 1000000ull;
+    if (stall_ns < 100000000ull) stall_ns = 100000000ull;
     uint64_t next_hdcp = 0;
     int have_id = 0;
     uint8_t last_id = 0;
@@ -316,8 +319,8 @@ static int run_attempt(rs_session *s)
             if (rs_rx_read_hdcp(s->t, &enc) == RS_OK && enc) { s->protected_flag = 1; went_protected = 1; break; }
             led_update(s, RS_LEDSTATE_CAPTURING); /* follows recording/streaming within 100 ms; writes only on change */
         }
-        if (now - last_frame > 500000000ull) { /* no complete frame for 0.5 s (>= 12 frame times even at 24p): stall, HDMI lost or mode changed */
-            slog(s, "no frames for 0.5 s (stream stall, HDMI lost or changed): restarting");
+        if (now - last_frame > stall_ns) { /* no complete frame for 0.25 s (6 frame times even at 24p): stall, HDMI lost or mode changed */
+            slog(s, "no frames for %llu ms (stream stall, HDMI lost or changed): restarting", (unsigned long long)(stall_ns / 1000000ull));
             stalled = 1;
             break;
         }
@@ -384,8 +387,8 @@ static void *worker(void *ctx)
         set_state(s, RS_STATE_ERROR, r, rs_status_name(r));
         set_state(s, RS_STATE_RECOVERING, r, "retrying");
         s->cnt.recoveries++;
-        /* first retry after a stream ended (mode change, signal loss): quick; then the normal pace */
-        msleep_interruptible(s, fails == 1 ? 300 : (s->cfg.retry_ms ? s->cfg.retry_ms : 2000));
+        /* first retry after a stream ended (stall, mode change, signal loss): 100 ms; then the normal pace */
+        msleep_interruptible(s, fails == 1 ? 100 : (s->cfg.retry_ms ? s->cfg.retry_ms : 2000));
     }
 #ifdef __APPLE__
     if (pm) IOPMAssertionRelease(pm);

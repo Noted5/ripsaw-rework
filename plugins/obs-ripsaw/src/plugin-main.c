@@ -31,7 +31,20 @@ struct ripsaw_src {
     float matrix[16], range_min[3], range_max[3];
     volatile long state; /* rs_state */
     uint64_t next_stats_ns; /* counters are logged once a minute */
+    /* hiding stalls: the last frame stays on screen through a short stall (blanked after
+     * RS_HOLD_NS without frames); missing audio is filled with silence so OBS sees one
+     * continuous audio stream and does not add audio buffering after each restart */
+    pthread_mutex_t amu;
+    uint64_t audio_end_ns;   /* timestamp just after the last audio sample handed to OBS, 0 = none */
+    uint64_t last_video_ns;  /* when the last real frame was handed to OBS, 0 = none or blanked */
+    int last_was_fill;       /* the last audio handed to OBS was generated silence */
+    uint64_t silence_frames, audio_shifts, audio_trimmed, blanks; /* counters for the log */
 };
+
+#define RS_HOLD_NS 3000000000ull     /* keep the last frame up to 3 s without new frames */
+#define RS_FILL_MAX_NS 3000000000ull /* fill audio gaps up to 3 s; longer = signal gone, stop */
+#define RS_FILL_AFTER_NS 40000000ull /* start filling when audio is 40 ms overdue */
+#define RS_SHIFT_MAX_NS 100000000ull /* audio up to 100 ms earlier than the stream end is moved up to it */
 
 /* Card LED follows OBS recording/streaming (batch L2 scheme). Sources register their session here;
  * frontend events arrive on the UI thread. */
@@ -96,12 +109,14 @@ static void on_video(void *ctx, const rs_video_frame *f)
             rs_session_get_counters(s->session, &c);
             blog(LOG_INFO,
                  "[obs-ripsaw] stats: %ux%u frames %llu rejected %llu ring_drops %llu id_gaps %llu audio_frames %llu "
-                 "usb_ok %llu usb_timeouts %llu usb_errors %llu starts %llu recoveries %llu protected %llu tx_reinits %llu",
+                 "usb_ok %llu usb_timeouts %llu usb_errors %llu starts %llu recoveries %llu protected %llu tx_reinits %llu "
+                 "silence_frames %llu audio_trimmed %llu audio_shifts %llu blanks %llu",
                  f->width, f->height, (unsigned long long)c.frames, (unsigned long long)c.frames_rejected,
                  (unsigned long long)c.ring_drops, (unsigned long long)c.id_gaps, (unsigned long long)c.audio_frames,
                  (unsigned long long)c.usb_ok, (unsigned long long)c.usb_timeouts, (unsigned long long)c.usb_errors,
                  (unsigned long long)c.starts, (unsigned long long)c.recoveries, (unsigned long long)c.protected_events,
-                 (unsigned long long)c.tx_reinits);
+                 (unsigned long long)c.tx_reinits, (unsigned long long)s->silence_frames,
+                 (unsigned long long)s->audio_trimmed, (unsigned long long)s->audio_shifts, (unsigned long long)s->blanks);
         }
         s->next_stats_ns = now + 60000000000ull;
     }
@@ -118,23 +133,90 @@ static void on_video(void *ctx, const rs_video_frame *f)
     memcpy(frame.color_range_min, s->range_min, sizeof s->range_min);
     memcpy(frame.color_range_max, s->range_max, sizeof s->range_max);
     obs_source_output_video2(s->source, &frame);
+    pthread_mutex_lock(&s->amu);
+    s->last_video_ns = frame.timestamp;
+    pthread_mutex_unlock(&s->amu);
+}
+
+static void emit_audio(struct ripsaw_src *s, const int16_t *pcm, uint32_t frames, uint64_t ts)
+{
+    struct obs_source_audio au;
+    memset(&au, 0, sizeof au);
+    au.data[0] = (const uint8_t *)pcm;
+    au.frames = frames;
+    au.speakers = SPEAKERS_STEREO;
+    au.format = AUDIO_FORMAT_16BIT;
+    au.samples_per_sec = 48000;
+    au.timestamp = ts;
+    obs_source_output_audio(s->source, &au);
 }
 
 static void on_audio(void *ctx, const rs_audio_buffer *a)
 {
     struct ripsaw_src *s = ctx;
-    struct obs_source_audio au;
-    memset(&au, 0, sizeof au);
-    au.data[0] = (const uint8_t *)a->pcm;
-    au.frames = (uint32_t)a->frames;
-    au.speakers = SPEAKERS_STEREO;
-    au.format = AUDIO_FORMAT_16BIT;
-    au.samples_per_sec = a->rate;
+    if (a->rate != 48000 || a->channels != 2 || a->frames == 0) return;
     /* timestamp of the first sample: now minus the buffer's duration */
     uint64_t dur = (uint64_t)a->frames * 1000000000ull / a->rate;
     uint64_t now = os_gettime_ns();
-    au.timestamp = now > dur ? now - dur : now;
-    obs_source_output_audio(s->source, &au);
+    uint64_t ts = now > dur ? now - dur : now;
+    const int16_t *pcm = a->pcm;
+    uint32_t frames = (uint32_t)a->frames;
+    pthread_mutex_lock(&s->amu);
+    if (s->audio_end_ns && ts < s->audio_end_ns && s->audio_end_ns - ts <= RS_SHIFT_MAX_NS) {
+        if (s->last_was_fill) {
+            /* after a silence fill: drop the overlapping samples so the audio stays on real time
+             * (shifting would add the overlap as permanent delay at every stall) */
+            uint64_t skip = (s->audio_end_ns - ts) * 48000ull / 1000000000ull;
+            s->audio_trimmed += skip < frames ? skip : frames;
+            if (skip >= frames) { pthread_mutex_unlock(&s->amu); return; }
+            pcm += 2 * skip;
+            frames -= (uint32_t)skip;
+            dur = (uint64_t)frames * 1000000000ull / 48000ull;
+        } else {
+            s->audio_shifts++; /* arrival jitter: keep samples back to back */
+        }
+        ts = s->audio_end_ns;
+    }
+    s->audio_end_ns = ts + dur;
+    s->last_was_fill = 0;
+    emit_audio(s, pcm, frames, ts);
+    pthread_mutex_unlock(&s->amu);
+}
+
+/* Graphics thread, once per OBS frame: fill audio gaps with silence and blank the picture
+ * only after a long gap (short stalls show the last frame). */
+static void ripsaw_video_tick(void *data, float seconds)
+{
+    (void)seconds;
+    struct ripsaw_src *s = data;
+    static const int16_t zeros[2 * 4800]; /* 100 ms of stereo silence */
+    uint64_t now = os_gettime_ns();
+    int blank = 0;
+    pthread_mutex_lock(&s->amu);
+    if (s->audio_end_ns && now > s->audio_end_ns + RS_FILL_AFTER_NS) {
+        if (now - s->audio_end_ns > RS_FILL_MAX_NS) {
+            s->audio_end_ns = 0; /* signal gone: stop filling; the next real audio starts fresh */
+        } else {
+            uint64_t upto = now - RS_FILL_AFTER_NS / 2; /* stay a little behind real time */
+            while (s->audio_end_ns + 1000000ull < upto) {
+                uint64_t gap = upto - s->audio_end_ns;
+                uint32_t n = (uint32_t)(gap * 48000ull / 1000000000ull);
+                if (n > 4800) n = 4800;
+                if (n == 0) break;
+                emit_audio(s, zeros, n, s->audio_end_ns);
+                s->audio_end_ns += (uint64_t)n * 1000000000ull / 48000ull;
+                s->silence_frames += n;
+                s->last_was_fill = 1;
+            }
+        }
+    }
+    if (s->last_video_ns && now - s->last_video_ns > RS_HOLD_NS) {
+        s->last_video_ns = 0;
+        blank = 1;
+        s->blanks++;
+    }
+    pthread_mutex_unlock(&s->amu);
+    if (blank) obs_source_output_video2(s->source, NULL);
 }
 
 static void on_state(void *ctx, rs_state st, int status, const char *detail)
@@ -143,7 +225,14 @@ static void on_state(void *ctx, rs_state st, int status, const char *detail)
     os_atomic_set_long(&s->state, (long)st);
     blog(st == RS_STATE_ERROR ? LOG_WARNING : LOG_INFO, "[obs-ripsaw] state %s (%d) %s", rs_state_name(st), status,
          detail ? detail : "");
-    if (st != RS_STATE_STREAMING) obs_source_output_video2(s->source, NULL); /* blank while not streaming */
+    /* short stalls keep the last frame (video_tick blanks after RS_HOLD_NS); a stop blanks at once */
+    if (st == RS_STATE_IDLE) {
+        obs_source_output_video2(s->source, NULL);
+        pthread_mutex_lock(&s->amu);
+        s->last_video_ns = 0;
+        s->audio_end_ns = 0;
+        pthread_mutex_unlock(&s->amu);
+    }
 }
 
 static void on_log(void *ctx, const char *line)
@@ -177,6 +266,7 @@ static void *ripsaw_create(obs_data_t *settings, obs_source_t *source)
 {
     struct ripsaw_src *s = bzalloc(sizeof *s);
     s->source = source;
+    pthread_mutex_init(&s->amu, NULL);
     apply_color(s, settings);
     /* capture card: show each frame as soon as it arrives instead of buffering for smooth timing (lower latency) */
     obs_source_set_async_unbuffered(source, true);
@@ -208,6 +298,7 @@ static void ripsaw_destroy(void *data)
         register_session(s->session, 0);
         rs_session_destroy(s->session); /* stops streaming (LED back to red) and joins threads */
     }
+    pthread_mutex_destroy(&s->amu);
     bfree(s);
 }
 
@@ -247,6 +338,7 @@ static struct obs_source_info ripsaw_source_info = {
     .update = ripsaw_update,
     .get_defaults = ripsaw_defaults,
     .get_properties = ripsaw_properties,
+    .video_tick = ripsaw_video_tick,
     .icon_type = OBS_ICON_TYPE_CAMERA,
 };
 
