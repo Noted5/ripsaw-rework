@@ -162,7 +162,19 @@ static int usage(void)
 
 /* ---- libripsaw session demo: `ripsawctl session SECONDS [EDID_FILE]` ---- */
 typedef struct { uint64_t video, audio_frames; double audio_sq; uint64_t audio_n; } sess_stats;
-static void sess_video(void *ctx, const rs_video_frame *f) { (void)f; ((sess_stats *)ctx)->video++; }
+static void sess_video(void *ctx, const rs_video_frame *f)
+{
+    sess_stats *ss = ctx;
+    ss->video++;
+    /* optional: RS_FRAME_DIR saves one frame per second as <dir>/frame-WxH-N.uyvy (any mode) */
+    const char *dir = getenv("RS_FRAME_DIR");
+    if (dir && ss->video % 60 == 0) {
+        char path[1024];
+        snprintf(path, sizeof path, "%s/frame-%ux%u-%06llu.uyvy", dir, f->width, f->height, (unsigned long long)ss->video);
+        FILE *fp = fopen(path, "wb");
+        if (fp) { fwrite(f->data, 1, f->len, fp); fclose(fp); }
+    }
+}
 static void sess_audio(void *ctx, const rs_audio_buffer *a)
 {
     sess_stats *ss = ctx;
