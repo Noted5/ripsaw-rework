@@ -166,11 +166,11 @@ static void sess_video(void *ctx, const rs_video_frame *f)
 {
     sess_stats *ss = ctx;
     ss->video++;
-    /* optional: RS_FRAME_DIR saves one frame per second as <dir>/frame-WxH-N.uyvy (any mode) */
+    /* optional: RS_FRAME_DIR keeps the latest frame of each mode as <dir>/frame-WxH.uyvy (rewritten once a second) */
     const char *dir = getenv("RS_FRAME_DIR");
     if (dir && ss->video % 60 == 0) {
         char path[1024];
-        snprintf(path, sizeof path, "%s/frame-%ux%u-%06llu.uyvy", dir, f->width, f->height, (unsigned long long)ss->video);
+        snprintf(path, sizeof path, "%s/frame-%ux%u.uyvy", dir, f->width, f->height);
         FILE *fp = fopen(path, "wb");
         if (fp) { fwrite(f->data, 1, f->len, fp); fclose(fp); }
     }
