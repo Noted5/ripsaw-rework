@@ -88,3 +88,10 @@ OUT ep=0x01 len=5 data=0110010500 status=OK transferred=5
 # 2026-11-20T02:54:37.848 allowlist F-WORK
 OUT ep=0x01 len=5 data=0110010502 status=OK transferred=5
 # 2026-11-20T02:54:37.956 stream start: ep 0x83, 0 transfers of 65536 bytes, 16 in flight
+# 2026-11-20T03:04:37.961 stream end: 2285586 completed, 2285572 ok, 0 timeouts, 0 errors, 149787246592 bytes
+# 2026-11-20T03:04:37.961 allowlist L-IDLE
+OUT ep=0x01 len=5 data=0110010500 status=OK transferred=5
+# 2026-11-20T03:04:37.962 allowlist R-FLUSH
+OUT ep=0x01 len=1 data=14 status=OK transferred=1
+# 2026-11-20T03:04:37.963 release interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T03:04:37.964 closed

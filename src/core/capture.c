@@ -198,3 +198,10 @@ void rs_asm_feed(rs_assembler *a, const uint8_t *data, size_t len)
 {
     rs_parser_feed(&a->parser, data, len);
 }
+
+unsigned rs_frame_id_gap(uint8_t prev, uint8_t next)
+{
+    int a = prev ? prev - 1 : 0, b = next ? next - 1 : 0; /* ids 1..255 -> 0..254 */
+    int g = (b - a - 1) % 255;
+    return (unsigned)(g < 0 ? g + 255 : g);
+}

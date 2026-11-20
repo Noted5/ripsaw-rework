@@ -106,7 +106,7 @@ static void *io_thread(void *c)
 {
     io_ctx *x = c;
     pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
-    x->status = x->t->stream_run(x->t, 0x83, 65536, 1000, io_sink, x, &g_stop);
+    x->status = x->t->stream_run(x->t, 0x83, 262144, 1000, io_sink, x, &g_stop); /* 32 x 256 KiB in flight */
     g_stop = 1;
     return NULL;
 }
@@ -334,8 +334,15 @@ int main(int argc, char **argv)
             static rs_batch start, stop;
             rs_build_run_start(&start);
             rs_build_run_stop(&stop);
+            /* Reads must be queued before the FPGA starts sending, or the FX3
+             * can overflow and stall: run the start up to idle, start the I/O
+             * thread, then send work mode (same approved packets, new timing). */
+            rs_batch pre = start, go = start;
+            pre.n = 7;                  /* format x3, flush, 100 ms, idle, 100 ms */
+            go.step[0] = start.step[7]; /* work mode */
+            go.n = 1;
             size_t failed = 0;
-            r = rs_run_batch(t, &start, &failed);
+            r = rs_run_batch(t, &pre, &failed);
             if (r != RS_OK) { printf("start STOPPED at step %zu: %s\n", failed, rs_status_name(r)); rc = 1; }
             else {
                 IOPMAssertionID pm = 0;
@@ -349,6 +356,10 @@ int main(int argc, char **argv)
                 g_stop = 0;
                 pthread_t th;
                 pthread_create(&th, NULL, io_thread, &x);
+                struct timespec qd = {0, 50 * 1000000L};
+                nanosleep(&qd, NULL); /* let the I/O thread queue its transfers */
+                r = rs_run_batch(t, &go, &failed);
+                if (r != RS_OK) { printf("work mode write failed: %s\n", rs_status_name(r)); g_stop = 1; }
                 uint8_t *frame = malloc(RS_FRAME_BYTES);
                 rs_frame_info fi;
                 uint64_t t0 = rs_monotonic_ns(), next = t0 + 1000000000ull, end = t0 + (uint64_t)gcount * 1000000000ull;
@@ -362,7 +373,10 @@ int main(int argc, char **argv)
                     if (rs_ring_pop(ring, frame, RS_FRAME_BYTES, &fi, 100)) {
                         popped++;
                         sec_frames++;
-                        if (have_id && (uint8_t)(last_id + 1) != fi.id) id_gaps += (uint8_t)(fi.id - last_id - 1);
+                        if (have_id && rs_frame_id_gap(last_id, fi.id) != 0) {
+                            id_gaps += rs_frame_id_gap(last_id, fi.id);
+                            if (getenv("RS_ID_DEBUG")) printf("      id jump 0x%02X -> 0x%02X\n", last_id, fi.id);
+                        }
                         if (last_t && fi.t_ns - last_t > max_gap_ns) max_gap_ns = fi.t_ns - last_t;
                         last_t = fi.t_ns;
                         last_id = fi.id;

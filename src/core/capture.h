@@ -61,4 +61,8 @@ void rs_asm_feed(rs_assembler *a, const uint8_t *data, size_t len);
 
 uint64_t rs_monotonic_ns(void);
 
+/* Frames missing between two consecutive frame ids. The card counts
+ * 0x01..0xFF and wraps to 0x01 (0x00 is skipped; observed 2026-11-20). */
+unsigned rs_frame_id_gap(uint8_t prev, uint8_t next);
+
 #endif

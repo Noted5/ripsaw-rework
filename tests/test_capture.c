@@ -142,8 +142,19 @@ static void test_monotonic_clock_advances(void)
     CHECK(t0 > 0 && t1 >= t0);
 }
 
+static void test_frame_id_gap_skips_zero_on_wrap(void)
+{
+    CHECK(rs_frame_id_gap(0x01, 0x02) == 0);
+    CHECK(rs_frame_id_gap(0xFF, 0x01) == 0);   /* wrap, 0x00 skipped */
+    CHECK(rs_frame_id_gap(0x1D, 0x1F) == 1);
+    CHECK(rs_frame_id_gap(0xFE, 0x01) == 1);   /* 0xFF missing */
+    CHECK(rs_frame_id_gap(0xFF, 0x02) == 1);   /* 0x01 missing */
+    CHECK(rs_frame_id_gap(0x05, 0x05) == 254); /* a full cycle minus one */
+}
+
 int main(void)
 {
+    test_frame_id_gap_skips_zero_on_wrap();
     test_ring_commit_and_pop_in_order();
     test_ring_full_drops_oldest_and_counts();
     test_ring_abort_discards_slot();

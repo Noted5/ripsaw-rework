@@ -91,7 +91,7 @@ static int usb_in(rs_transport *t, uint8_t ep, uint8_t *buf, size_t cap, size_t 
 }
 
 /* ---- overlapped stream reader ---- */
-#define RS_INFLIGHT 16
+#define RS_INFLIGHT 32
 #define RS_MAX_CONSEC_TIMEOUTS 16
 
 typedef struct {
