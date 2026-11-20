@@ -548,3 +548,140 @@
  489 s  protected  fps   1  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 8 tx 0
  490 s  protected  fps   2  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 8 tx 0
  491 s  protected  fps   2  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 8 tx 0
+ 492 s  protected  fps   2  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 8 tx 0
+ 493 s  protected  fps   2  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 8 tx 0
+ 494 s  protected  fps   2  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 8 tx 0
+ 495 s  protected  fps   2  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 8 tx 0
+ 496 s  protected  fps   2  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 8 tx 0
+ 497 s  protected  fps   1  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 8 tx 0
+ 498 s  protected  fps   2  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 8 tx 0
+ 499 s  protected  fps   2  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 8 tx 0
+ 500 s  protected  fps   2  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 8 tx 0
+ 501 s  protected  fps   2  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 8 tx 0
+ 502 s  protected  fps   2  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 8 tx 0
+ 503 s  protected  fps   1  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 8 tx 0
+ 504 s  protected  fps   2  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 8 tx 0
+ 505 s  protected  fps   2  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 8 tx 0
+ 506 s  protected  fps   2  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 8 tx 0
+ 507 s  protected  fps   2  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 8 tx 0
+ 508 s  protected  fps   2  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 8 tx 0
+ 509 s  protected  fps   2  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 8 tx 0
+ 510 s  protected  fps   1  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 8 tx 0
+ 511 s  protected  fps   2  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 8 tx 0
+ 512 s  protected  fps   2  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 8 tx 0
+ 513 s  protected  fps   2  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 8 tx 0
+ 514 s  protected  fps   2  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 8 tx 0
+ 515 s  protected  fps   2  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 8 tx 0
+ 516 s  protected  fps   2  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 8 tx 0
+ 517 s  protected  fps   2  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 8 tx 0
+ 518 s  protected  fps   1  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 8 tx 0
+ 519 s  protected  fps   2  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 8 tx 0
+ 520 s  protected  fps   2  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 8 tx 0
+ 521 s  protected  fps   2  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 8 tx 0
+ 522 s  protected  fps   2  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 8 tx 0
+ 523 s  protected  fps   2  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 8 tx 0
+ 524 s  protected  fps   2  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 8 tx 0
+ 525 s  protected  fps   1  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 8 tx 0
+ 526 s  protected  fps   2  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 8 tx 0
+ 527 s  protected  fps   2  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 8 tx 0
+ 528 s  protected  fps   2  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 8 tx 0
+ 529 s  protected  fps   2  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 8 tx 0
+  HDCP encryption ended: resuming
+18:11:32.891 state: error (unexpected device state (nothing changed by the guard)) unexpected device state (nothing changed by the guard)
+18:11:32.891 state: recovering (unexpected device state (nothing changed by the guard)) retrying
+18:11:33.216 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+  not ready to stream: FPGA 0x64/0x00/0x00, receiver not locked
+18:11:33.250 state: error (unexpected device state (nothing changed by the guard)) unexpected device state (nothing changed by the guard)
+18:11:33.250 state: recovering (unexpected device state (nothing changed by the guard)) retrying
+ 530 s  recovering fps   0  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 10 tx 0
+ 531 s  recovering fps   0  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 10 tx 0
+18:11:35.396 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+ 532 s  init       fps   0  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 10 tx 0
+  not ready to stream: FPGA 0x64/0x00/0x00, receiver not locked
+18:11:35.444 state: error (unexpected device state (nothing changed by the guard)) unexpected device state (nothing changed by the guard)
+18:11:35.444 state: recovering (unexpected device state (nothing changed by the guard)) retrying
+ 533 s  recovering fps   0  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 11 tx 0
+ 534 s  recovering fps   0  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 11 tx 0
+18:11:37.600 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+  not ready to stream: FPGA 0x64/0x00/0x00, receiver not locked
+18:11:37.652 state: error (unexpected device state (nothing changed by the guard)) unexpected device state (nothing changed by the guard)
+18:11:37.652 state: recovering (unexpected device state (nothing changed by the guard)) retrying
+ 535 s  recovering fps   0  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 12 tx 0
+ 536 s  recovering fps   0  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 12 tx 0
+18:11:39.796 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+  not ready to stream: FPGA 0x64/0x00/0x00, receiver not locked
+18:11:39.848 state: error (unexpected device state (nothing changed by the guard)) unexpected device state (nothing changed by the guard)
+18:11:39.848 state: recovering (unexpected device state (nothing changed by the guard)) retrying
+ 537 s  recovering fps   0  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 13 tx 0
+ 538 s  recovering fps   0  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 13 tx 0
+18:11:42.001 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+  not ready to stream: FPGA 0x64/0x00/0x00, receiver not locked
+18:11:42.053 state: error (unexpected device state (nothing changed by the guard)) unexpected device state (nothing changed by the guard)
+18:11:42.053 state: recovering (unexpected device state (nothing changed by the guard)) retrying
+ 539 s  recovering fps   0  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 14 tx 0
+ 540 s  recovering fps   0  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 14 tx 0
+18:11:44.220 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+ 541 s  init       fps   0  frames    2758 rejected 60 drops 0 id_gaps 1  audio  2308621 frames  usb to/err 0/0  recov 14 tx 0
+18:11:44.540 state: streaming (OK) 1920x1080 UYVY 60p, 48 kHz stereo
+  stop sequence (HDCP): OK
+18:11:44.590 state: protected (unexpected device state (nothing changed by the guard)) HDCP-encrypted input: not captured
+  input is HDCP-encrypted: showing the protected-content frame
+ 542 s  protected  fps   3  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+ 543 s  protected  fps   2  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+ 544 s  protected  fps   2  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+ 545 s  protected  fps   2  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+ 546 s  protected  fps   2  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+ 547 s  protected  fps   1  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+ 548 s  protected  fps   2  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+ 549 s  protected  fps   2  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+ 550 s  protected  fps   2  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+ 551 s  protected  fps   2  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+ 552 s  protected  fps   2  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+ 553 s  protected  fps   2  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+ 554 s  protected  fps   1  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+ 555 s  protected  fps   2  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+ 556 s  protected  fps   2  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+ 557 s  protected  fps   2  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+ 558 s  protected  fps   2  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+ 559 s  protected  fps   2  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+ 560 s  protected  fps   2  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+ 561 s  protected  fps   1  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+ 562 s  protected  fps   2  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+ 563 s  protected  fps   2  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+ 564 s  protected  fps   2  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+ 565 s  protected  fps   2  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+ 566 s  protected  fps   2  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+ 567 s  protected  fps   2  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+ 568 s  protected  fps   2  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+ 569 s  protected  fps   1  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+ 570 s  protected  fps   2  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+ 571 s  protected  fps   2  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+ 572 s  protected  fps   2  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+ 573 s  protected  fps   2  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+ 574 s  protected  fps   2  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+ 575 s  protected  fps   2  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+ 576 s  protected  fps   1  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+ 577 s  protected  fps   2  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+ 578 s  protected  fps   2  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+ 579 s  protected  fps   2  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+ 580 s  protected  fps   2  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+ 581 s  protected  fps   2  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+ 582 s  protected  fps   2  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+ 583 s  protected  fps   2  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+ 584 s  protected  fps   1  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+ 585 s  protected  fps   2  frames    2759 rejected 60 drops 0 id_gaps 1  audio  2309416 frames  usb to/err 0/0  recov 14 tx 0
+18:12:28.456 state: idle (OK) stopped
+session: 587.1 s, 3705 video frames delivered, 2309416 audio frames (3933/s), audio rms 1158.3, starts 3, recoveries 14
+transcript: captures/transcripts/2026-11-20-180231-hdcp-usb.txt
