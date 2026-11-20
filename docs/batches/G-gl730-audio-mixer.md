@@ -202,3 +202,25 @@ Test after: play the 1 kHz tone, `ripsawctl run 3` with `RS_SIDE_FILE`, then a G
 - The slightly higher noise fits 0x00 = more gain on an analog (idle) input. `INFERRED`, weak.
 - Receiver side, read back: IO 0x15 = 0xA0 (audio output pins not tristated), HDMI 0x03 = 0x18 (I2S, 24-bit). So the ADV7604 should be driving I2S. `OBSERVED` (register values), `INFERRED` (meaning, from ADI/Linux docs).
 - Conclusion: the GL730 → FPGA → USB path carries samples, but the HDMI audio does not reach it, or is not mixed in. Volume alone is not the cause. Next: tell the paths apart with a signal on the card's analog input, then trace the I2S routing (GL730 input select, FPGA reg 0x07).
+
+## After G3: where the HDMI audio stops (static + read-only, 2026-11-20)
+Receiver, read during the tone (`captures/transcripts/2026-11-20-0353*-rxaud-*.txt`), `OBSERVED` values, meaning from the Linux adv7604 driver:
+- HDMI 0x04 = 0xAB: audio PLL locked (bit 0), no AV mute (bit 6 = 0).
+- HDMI 0x18 = 0x31: audio sample packets detected (bit 0).
+- HDMI 0x1A = 0x40: audio mute bit 4 clear (unmuted).
+- IO 0x65 = 0x86: mute bit 6 clear.
+- CTS 148,500, N 6,144 (48 kHz). IO 0x15 = 0xA0 is the value Linux uses for "digital input, pins not tristated".
+- HDMI 0x01/0x02 low bits = 0. This equals what the driver's audio-interface setter (`0x41428`) writes for PCM ("mode 4"). HDMI 0x03 = 0x18 (I2S, 24-bit).
+So the receiver sends unmuted 48 kHz I2S. `INFERRED`, strong.
+
+Driver checks against our state, `OBSERVED` in decompile:
+- `CLFE3::SetAudioInputFormat` only writes FPGA 0x07 (0x0F = little-endian). Same as ours.
+- The GL730 sample-rate field (reg 0x12 low nibble: 7/8/9 = 32/44.1/48 kHz) is kept in step with the receiver by `ProcessHdmiAudioChanged`. The rate table at VA 0x76610 maps 48.0 kHz to code 3, which means nibble 9. We have 0x99, which is correct.
+
+**New lead: a TI TLV320AIC3101 codec at 8-bit address 0x30, probably on I²C bus 1.**
+- `CRXADV7604::TI3101Init` (`0x40d58`) runs when DevConfig byte 0x13 bit 0 is set. A blank DevConfig byte becomes 3, which has bit 0 set.
+- It resets the codec through **PCA9539A port 0 pin 5** (1 → 0 → 1, 10 ms). Earlier this pin was labelled "AT88-related"; that label was a guess and is now doubtful.
+- It then writes codec page 0. **The PLL values have a branch for USB PID 0x0D00 (the Ripsaw):** reg 3 = 0x91, 4 = 0x10, 5 = 0, 6 = 0. These are followed by regs 0x0B, 0x08, 0x09, 0x0C, 0x15, 0x18, a routing helper `0x41b9c` (×2), and 0x0F/0x10. `OBSERVED`
+- Its I²C bus comes from field `+0x11c`. The constructor sets it to 1, and the code clears it to 0 only when DevConfig byte 0x12 = 0. The VX8897 already answers at 0x30 on bus 0, so a codec at the same address must be on bus 1. `INFERRED`
+- The codec is never initialised in our bring-up. It may supply the audio clocks or the "external" input. `GUESSED`
+- Proposed next step (read-only, needs approval as a new read pattern): **R8**: `04 18 01 01 RR`, bus-1 write-then-read at 0x30, RR = 0x00–0x6D (AIC3101 page 0). It tells us whether the codec exists and what state it is in. Then the TI3101 init would be emulated (like EmuGl) and proposed as an exact batch.

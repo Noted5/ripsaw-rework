@@ -5,7 +5,7 @@ _Last updated: 2026-11-20, audio: G3 sent, HDMI audio still missing._
 ## Current phase
 **Phase 3 complete: Gate G2 PASSED** (2026-11-20, through the hub): 10 minutes of continuous 1080p60 capture, 35,999 complete frames at 60.00 fps, 0 lost, 0 USB errors, max frame interval 18.8 ms; 50/50 clean stop/start cycles; correct picture at start and end. Details: `docs/test-report.md`.
 
-Next agreed order (user, 2026-11-20): **audio** (in progress: receiver audio works; batch A sent (FPGA reg 0x07 = 0x0F), audio still empty; GL730 audio mixer found and released from reset (G1); G2 (117 writes) sent: 48 kHz 16-bit stereo audio bytes now flow, but carry only ±2 LSB noise, no HDMI tone. Cause found (`INFERRED`): the INF stores the volumes under a registry key the driver never reads, so Windows really uses 0x00. G3 (volumes to 0x00) sent: still noise only, so volume is not the cause; next is telling the analog and HDMI paths apart, `docs/batches/G-gl730-audio-mixer.md`), then **HDMI pass-through**, then the OBS plugin (Phase 4).
+Next agreed order (user, 2026-11-20): **audio** (in progress: receiver audio works; batch A sent (FPGA reg 0x07 = 0x0F), audio still empty; GL730 audio mixer found and released from reset (G1); G2 (117 writes) sent: 48 kHz 16-bit stereo audio bytes now flow, but carry only ±2 LSB noise, no HDMI tone. Cause found (`INFERRED`): the INF stores the volumes under a registry key the driver never reads, so Windows really uses 0x00. G3 (volumes to 0x00) sent: still noise only, so volume is not the cause; the receiver sends unmuted 48 kHz I2S; new lead is a TI AIC3101 codec on I²C bus 1 that our bring-up never initialises (R8 read proposed), `docs/batches/G-gl730-audio-mixer.md`), then **HDMI pass-through**, then the OBS plugin (Phase 4).
 
 ## Gate G1
 - **Firmware/bitstream:** the driver uploads none. FX3 firmware and the FPGA bitstream load from onboard flash. Nothing has to be reproduced or carried. `INFERRED`, strong.
@@ -68,7 +68,8 @@ Next agreed order (user, 2026-11-20): **audio** (in progress: receiver audio wor
 4. Remaining quality-bar tests: direct port, 720p60/1080p30 and mode changes, HDMI replug, USB hot-unplug, sleep/wake, 100 cycles with leak checks, latency, fuzzing.
 
 ## What the user must do
-- Audio test: plug a phone (or any player) into the card's 3.5 mm audio input and play something while I capture.
+- Approve (or refuse) read pattern R8: read-only access to I²C bus 1, address 0x30 (the suspected TI audio codec), registers 0x00–0x6D.
+- Optional, any time: play audio from a phone into the card's 3.5 mm input while I capture (no cable handy right now).
 - Tell me whether the Lenovo on HDMI OUT shows anything now (G2 set the TX audio path).
 - Optional: set the Mac's sound output back to your usual device.
 - Decide on decision 003 (one read-only flash read, or not). No rush: it only matters at Phase 3 init.
