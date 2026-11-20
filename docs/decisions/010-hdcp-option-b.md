@@ -1,0 +1,18 @@
+# 010: HDCP on the Mac link, and option (b) "stop offering HDCP" (open)
+
+## Context
+macOS HDCP-encrypts its output to the Ripsaw on every connect (`docs/test-report.md`, HDCP section). With the project rule enforced (`src/core/protect.c`), the Mac desktop therefore shows only the "PROTECTED CONTENT" frame. The user asked to explore option (b): make the card stop offering HDCP to the source, so a source sends ordinary content unencrypted and refuses protected content, as an HDCP-less capture device does. No decryption would be involved.
+
+## What is known (2026-11-20)
+- The receiver loads its HDCP keys itself: HDMI 0x04 bit 5 "HDCP keys read" = 1, bit 4 "error" = 0 (live 0xAB; meaning per Linux adv7604 log_status). `OBSERVED`
+- BCAPS (repeater map 0x40) reads 0x80. `OBSERVED`
+- **Neither the Windows driver nor the Linux adv7604/adv7842 drivers contain any code that disables HDCP**, changes BCAPS/BKSV, or stops the part answering HDCP on the DDC bus (Linux: repeater-map accesses are EDID/SPA only; driver: repeater writes in the emulated bring-up are EDID/SPA only). `OBSERVED` (Linux: fetched source, partly model-summarised; driver: decompile/emulation)
+- So there is **no observed or documented control** to base option (b) on. Any register choice now would be `GUESSED`, would touch the HDCP block itself, and is not allowed by the project rules ("a GUESSED fact is never implemented"; "never ... work around HDCP").
+
+## Options
+1. Keep the rule enforced; the Mac is not a capture source on this setup (current behaviour).
+2. Pursue (b) only from ADI's own documentation: the ADV7604 hardware user guide / register map. If it documents a supported way to stop the HDCP receiver from answering (so the source sees a non-HDCP sink), propose that exact register change as a reviewed batch, and the user decides whether it fits the rule.
+3. Use an HDMI source that does not apply HDCP (consoles' non-protected content, many cameras/PCs).
+
+## Status
+Open. Nothing written to the card. Waiting for the user: provide the ADV7604 register documentation for option 2, or stay with option 1.
