@@ -59,6 +59,7 @@
 #include "session.h"
 #include "latency.h"
 #include "batch_p.h"
+#include "led.h"
 #include "ripsaw.h"
 #include "usb.h"
 
@@ -156,7 +157,7 @@ static const char *speed_name(int s)
 
 static int usage(void)
 {
-    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|i2cdump1 ADDR FROM COUNT (bus 1)|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send|capture FILE N|live --send FILE N|run SECONDS [FRAME_FILE]|audiofmt --send|glreset --send|glinit --send|glvol --send|txinit --send|txunmute --send|txformat --send|txcsc --send|glset REG VAL --send|codecinit --send|audiomux --send|up [EDID_FILE]|session SECONDS [EDID_FILE]|latency SECONDS|cycles N|txaudio --send|txup --send|txwatch SECONDS\n");
+    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|i2cdump1 ADDR FROM COUNT (bus 1)|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send|capture FILE N|live --send FILE N|run SECONDS [FRAME_FILE]|audiofmt --send|glreset --send|glinit --send|glvol --send|txinit --send|txunmute --send|txformat --send|txcsc --send|glset REG VAL --send|codecinit --send|audiomux --send|up [EDID_FILE]|session SECONDS [EDID_FILE]|latency SECONDS|cycles N|txaudio --send|txup --send|txwatch SECONDS|ledread|led PRESET --send|ledtour SECONDS --send\n");
     return 2;
 }
 
@@ -411,13 +412,30 @@ int main(int argc, char **argv)
     int is_release = strcmp(cmd, "release") == 0;
     int is_rxreset = strcmp(cmd, "rxreset") == 0;
     int is_rxstatus = strcmp(cmd, "rxstatus") == 0;
+    int is_ledread = strcmp(cmd, "ledread") == 0;
+    int is_led = strcmp(cmd, "led") == 0;
+    int is_ledtour = strcmp(cmd, "ledtour") == 0;
     if (strcmp(cmd, "list") != 0 && strcmp(cmd, "probe") != 0 && !is_get && !is_release && !is_rxreset &&
-        !is_rxstatus && !is_dump && !is_edid && !is_rxpower && !is_stream && !is_v1 && !is_v2 && !is_capture && !is_live && !is_run && !is_afmt && !is_glreset && !is_glinit && !is_glvol && !is_txinit && !is_txunmute && !is_txformat && !is_txcsc && !is_txup && !is_txwatch && !is_txaudio && !is_glset && !is_codecinit && !is_audiomux && !is_up)
+        !is_rxstatus && !is_dump && !is_edid && !is_rxpower && !is_stream && !is_v1 && !is_v2 && !is_capture && !is_live && !is_run && !is_afmt && !is_glreset && !is_glinit && !is_glvol && !is_txinit && !is_txunmute && !is_txformat && !is_txcsc && !is_txup && !is_txwatch && !is_txaudio && !is_glset && !is_codecinit && !is_audiomux && !is_up && !is_ledread && !is_led && !is_ledtour)
         return usage();
     unsigned long gaddr = 0, greg = 0, gcount = 1;
     static uint8_t edid[256];
     if (is_glreset || is_glinit || is_glvol || is_txinit || is_txunmute || is_txformat || is_txcsc || is_txup || is_txaudio || is_codecinit || is_audiomux) {
         if (nargs != 1 || strcmp(args[0], "--send") != 0) return usage();
+    } else if (is_ledread) {
+        if (nargs != 0) return usage();
+    } else if (is_led) {
+        if (nargs != 2 || strcmp(args[1], "--send") != 0 || rs_led_from_name(args[0]) < 0) {
+            fprintf(stderr, "presets:");
+            for (int k = 0; k < RS_LED_COUNT; k++) fprintf(stderr, " %s", rs_led_name((rs_led_preset)k));
+            fprintf(stderr, "\n");
+            return usage();
+        }
+    } else if (is_ledtour) {
+        char *e = NULL;
+        if (nargs != 2 || strcmp(args[1], "--send") != 0) return usage();
+        gcount = strtoul(args[0], &e, 10);
+        if (*e || gcount == 0 || gcount > 60) return usage();
     } else if (is_glset) {
         char *e1 = NULL, *e2 = NULL;
         if (nargs != 3 || strcmp(args[2], "--send") != 0) return usage();
@@ -642,6 +660,47 @@ int main(int argc, char **argv)
             r = rs_run_batch(t, &b, &failed);
             if (r != RS_OK) { printf("C1 STOPPED at step %zu: %s\n", failed, rs_status_name(r)); rc = 1; }
             else printf("C1 sent: reset pulse + %zu codec writes OK\n", sizeof cw / sizeof cw[0]);
+        }
+    }
+    if (is_ledread || is_led || is_ledtour) {
+        uint8_t ver = 0, regs[10] = {0};
+        int r = rs_fpga_read_version(t, &ver);
+        if (r != RS_OK) { printf("guard: FPGA version read failed (%s). Nothing sent.\n", rs_status_name(r)); rc = 1; }
+        else {
+            r = rs_led_read(t, regs);
+            printf("FPGA version 0x%02X; LED regs 0x80..0x89 (%s):", ver, rs_status_name(r));
+            for (int k = 0; k < 10; k++) printf(" %02X", regs[k]);
+            printf("\n");
+            if (r != RS_OK) rc = 1;
+        }
+        if (rc == 0 && (is_led || is_ledtour)) {
+            r = rs_led_init(t);
+            printf("L2 init (0x87 := 3, 0x89 := 3): %s\n", rs_status_name(r));
+            if (r != RS_OK) rc = 1;
+        }
+        if (rc == 0 && is_led) {
+            int p = rs_led_from_name(args[0]);
+            r = rs_led_apply(t, (rs_led_preset)p);
+            printf("L2 preset %s: %s\n", args[0], rs_status_name(r));
+            if (r != RS_OK) rc = 1;
+        }
+        if (rc == 0 && is_ledtour) {
+            static const rs_led_preset order[] = {RS_LED_C1, RS_LED_C2, RS_LED_BOTH, RS_LED_OFF, RS_LED_C2_SLOW,
+                                                  RS_LED_C1_BREATHE, RS_LED_C2_BREATHE, RS_LED_ALT};
+            for (size_t k = 0; k < sizeof order / sizeof order[0] && rc == 0; k++) {
+                r = rs_led_apply(t, order[k]);
+                printf("[%zu/%zu] preset %s: %s\n", k + 1, sizeof order / sizeof order[0], rs_led_name(order[k]), rs_status_name(r));
+                fflush(stdout);
+                if (r != RS_OK) { rc = 1; break; }
+                struct timespec ts = {(time_t)gcount, 0};
+                nanosleep(&ts, NULL);
+            }
+            if (rc == 0) {
+                r = rs_led_read(t, regs);
+                printf("after tour, LED regs:");
+                for (int k = 0; k < 10; k++) printf(" %02X", regs[k]);
+                printf(" (%s)\n", rs_status_name(r));
+            }
         }
     }
     if (is_glset) {

@@ -15,6 +15,7 @@
 #include "mode.h"
 #include "protect.h"
 #include "cmd.h"
+#include "led.h"
 #include "ripsaw.h"
 #include "transcript.h"
 #include "transport.h"
@@ -760,7 +761,7 @@ static void test_allowlist_accepts_batch_f_packets_only(void)
     const char *id = NULL;
     CHECK(!rs_allowlist_check(0x01, rgb, 5, &id));
     CHECK(!rs_allowlist_check(0x01, pattern, 5, &id));
-    CHECK(!rs_allowlist_check(0x01, led, 5, &id));
+    CHECK(rs_allowlist_check(0x01, led, 5, &id) && strcmp(id, "L2") == 0); /* allowed since batch L2 (2026-11-20) */
 }
 
 static void test_allowlist_accepts_approved_vx8897_reads_only(void)
@@ -1470,8 +1471,54 @@ static void test_p2_pll_gear(void)
     if (t) t->close(t);
 }
 
+static void test_led_presets_and_allowlist_l2_r12(void)
+{
+    const char *id = NULL;
+    /* every preset step and the init are accepted as FPGA writes */
+    for (int p = 0; p < RS_LED_COUNT; p++) {
+        size_t n = 0;
+        const rs_led_step *st = rs_led_steps((rs_led_preset)p, &n);
+        CHECK(st != NULL && n >= 3);
+        CHECK(rs_led_from_name(rs_led_name((rs_led_preset)p)) == p);
+        for (size_t i = 0; i < n; i++) {
+            uint8_t w[5] = {0x01, 0x10, 0x01, st[i].reg, st[i].val};
+            CHECK(st[i].reg >= 0x80 && st[i].reg <= 0x89);
+            CHECK(rs_allowlist_check(0x01, w, 5, &id) && strcmp(id, "L2") == 0);
+        }
+    }
+    uint8_t i87[5] = {0x01, 0x10, 0x01, 0x87, 0x03}, i89[5] = {0x01, 0x10, 0x01, 0x89, 0x03};
+    CHECK(rs_allowlist_check(0x01, i87, 5, &id) && rs_allowlist_check(0x01, i89, 5, &id));
+    /* exact driver sequences: no-signal pattern and breathe */
+    size_t n = 0;
+    const rs_led_step *st = rs_led_steps(RS_LED_C2_SLOW, &n);
+    static const uint8_t slow[][2] = {{0x80, 0x22}, {0x81, 0x00}, {0x83, 0x01}, {0x84, 0xF4}, {0x86, 0x21},
+                                      {0x80, 0x22}, {0x81, 0x64}, {0x83, 0x03}, {0x84, 0xE8}, {0x86, 0x22}};
+    CHECK(n == 10);
+    for (size_t i = 0; i < n && i < 10; i++) CHECK(st[i].reg == slow[i][0] && st[i].val == slow[i][1]);
+    st = rs_led_steps(RS_LED_C2_BREATHE, &n);
+    CHECK(n == 14 && st[2].reg == 0x82 && st[2].val == 0x64 && st[5].reg == 0x85 && st[5].val == 0x02);
+    /* values outside the driver's set, other registers, and 0x88 writes are refused */
+    uint8_t bad1[5] = {0x01, 0x10, 0x01, 0x81, 0x65};  /* brightness 101 never used */
+    uint8_t bad2[5] = {0x01, 0x10, 0x01, 0x88, 0x03};  /* 0x88 never written */
+    uint8_t bad3[5] = {0x01, 0x10, 0x01, 0x8A, 0x00};
+    uint8_t bad4[5] = {0x01, 0x10, 0x01, 0x87, 0x01};
+    CHECK(!rs_allowlist_check(0x01, bad1, 5, &id));
+    CHECK(!rs_allowlist_check(0x01, bad2, 5, &id));
+    CHECK(!rs_allowlist_check(0x01, bad3, 5, &id));
+    CHECK(!rs_allowlist_check(0x01, bad4, 5, &id));
+    /* R12 reads 0x80-0x89 only */
+    uint8_t r80[5] = {0x02, 0x10, 0x01, 0x01, 0x80}, r89[5] = {0x02, 0x10, 0x01, 0x01, 0x89};
+    uint8_t r8a[5] = {0x02, 0x10, 0x01, 0x01, 0x8A}, r7f[5] = {0x02, 0x10, 0x01, 0x01, 0x7F};
+    CHECK(rs_allowlist_check(0x01, r80, 5, &id) && strcmp(id, "R12") == 0);
+    CHECK(rs_allowlist_check(0x01, r89, 5, &id));
+    CHECK(!rs_allowlist_check(0x01, r8a, 5, &id));
+    CHECK(!rs_allowlist_check(0x01, r7f, 5, &id));
+    CHECK(rs_led_from_name("nope") == -1);
+}
+
 int main(void)
 {
+    test_led_presets_and_allowlist_l2_r12();
     test_batch_g2_table_shape_and_allowlist();
     test_allowlist_g3_volume_zero();
     test_allowlist_r8_codec_bus1_reads();

@@ -26,6 +26,7 @@ add_library(ripsaw_core STATIC
   src/core/batch.c
   src/core/batch_p.c
   src/core/batch_g.c
+  src/core/led.c
   src/core/batch_t.c
   src/core/tx.c
   src/core/bringup.c

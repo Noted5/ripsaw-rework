@@ -6,6 +6,7 @@
 #include "batch_g.h"
 #include "batch_t.h"
 #include "batch_p.h"
+#include "led.h"
 
 typedef struct {
     const char *id;
@@ -253,6 +254,19 @@ bool rs_allowlist_check(uint8_t ep, const uint8_t *pkt, size_t len, const char *
     if (ep == 0x01 && len == 5 && pkt[0] == 0x02 && pkt[1] == 0x18 && pkt[2] == 0x01 && pkt[3] == 0x01 &&
         pkt[4] <= 0x6D) {
         if (id) *id = "R11";
+        return true;
+    }
+    /* R12: FPGA (0x20 -> wire 0x10) LED/PWM register reads 0x80-0x89. Approved by the user 2026-11-20. */
+    if (ep == 0x01 && len == 5 && pkt[0] == 0x02 && pkt[1] == 0x10 && pkt[2] == 0x01 && pkt[3] == 0x01 &&
+        pkt[4] >= 0x80 && pkt[4] <= 0x89) {
+        if (id) *id = "R12";
+        return true;
+    }
+    /* Batch L2 (docs/batches/L2-led.md), approved by the user 2026-11-20: FPGA LED/PWM writes whose
+     * (register, value) occurs in the driver's PWM init or one of its LED presets (src/core/led.c). */
+    if (ep == 0x01 && len == 5 && pkt[0] == 0x01 && pkt[1] == 0x10 && pkt[2] == 0x01 && pkt[3] >= 0x80 &&
+        pkt[3] <= 0x89 && rs_led_pair_allowed(pkt[3], pkt[4])) {
+        if (id) *id = "L2";
         return true;
     }
     if (id) *id = "not on allowlist";
