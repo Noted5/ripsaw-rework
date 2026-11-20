@@ -1,0 +1,40 @@
+# ripsawctl i2cget
+# 2026-11-20T14:01:16.492 open 1532:0D00: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T14:01:16.493 GET_DESCRIPTOR(string, serial): OK
+# 2026-11-20T14:01:16.493 kernel driver active on interface 0: no
+# 2026-11-20T14:01:16.494 claim interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T14:01:16.494 allowlist P3c
+OUT ep=0x01 len=5 data=0274010102 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=72
+# 2026-11-20T14:01:16.494 release interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T14:01:16.495 closed
+# ripsawctl i2cget
+# 2026-11-20T14:01:16.535 open 1532:0D00: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T14:01:16.535 GET_DESCRIPTOR(string, serial): OK
+# 2026-11-20T14:01:16.536 kernel driver active on interface 0: no
+# 2026-11-20T14:01:16.536 claim interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T14:01:16.536 allowlist P3d
+OUT ep=0x01 len=5 data=0274010103 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=4f
+# 2026-11-20T14:01:16.537 release interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T14:01:16.538 closed
+# ripsawctl i2cget
+# 2026-11-20T14:01:16.592 open 1532:0D00: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T14:01:16.592 GET_DESCRIPTOR(string, serial): OK
+# 2026-11-20T14:01:16.592 kernel driver active on interface 0: no
+# 2026-11-20T14:01:16.593 claim interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T14:01:16.593 allowlist P3f
+OUT ep=0x01 len=5 data=0274010107 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=09
+# 2026-11-20T14:01:16.594 release interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T14:01:16.594 closed
+# ripsawctl i2cget
+# 2026-11-20T14:01:16.802 open 1532:0D00: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T14:01:16.802 GET_DESCRIPTOR(string, serial): OK
+# 2026-11-20T14:01:16.802 kernel driver active on interface 0: no
+# 2026-11-20T14:01:16.802 claim interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T14:01:16.802 allowlist P9
+OUT ep=0x01 len=5 data=0210010107 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T14:01:16.803 release interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T14:01:16.804 closed

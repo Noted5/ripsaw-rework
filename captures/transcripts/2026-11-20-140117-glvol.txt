@@ -1,0 +1,29 @@
+# ripsawctl glvol
+# 2026-11-20T14:01:17.200 open 1532:0D00: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T14:01:17.200 GET_DESCRIPTOR(string, serial): OK
+# 2026-11-20T14:01:17.201 kernel driver active on interface 0: no
+# 2026-11-20T14:01:17.201 claim interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T14:01:17.201 allowlist P3d
+OUT ep=0x01 len=5 data=0274010103 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=cf
+# 2026-11-20T14:01:17.202 allowlist R7
+OUT ep=0x01 len=5 data=024a010100 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T14:01:17.202 allowlist G3
+OUT ep=0x01 len=5 data=014a014700 status=OK transferred=5
+# 2026-11-20T14:01:17.202 allowlist G3
+OUT ep=0x01 len=5 data=014a014800 status=OK transferred=5
+# 2026-11-20T14:01:17.203 allowlist G3
+OUT ep=0x01 len=5 data=014a014500 status=OK transferred=5
+# 2026-11-20T14:01:17.203 allowlist G3
+OUT ep=0x01 len=5 data=014a014600 status=OK transferred=5
+# 2026-11-20T14:01:17.203 allowlist G3
+OUT ep=0x01 len=5 data=014a014f00 status=OK transferred=5
+# 2026-11-20T14:01:17.203 allowlist G3
+OUT ep=0x01 len=5 data=014a015000 status=OK transferred=5
+# 2026-11-20T14:01:17.203 allowlist G3
+OUT ep=0x01 len=5 data=014a014d00 status=OK transferred=5
+# 2026-11-20T14:01:17.203 allowlist G3
+OUT ep=0x01 len=5 data=014a014e00 status=OK transferred=5
+# 2026-11-20T14:01:17.203 release interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T14:01:17.204 closed

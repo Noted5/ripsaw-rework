@@ -1,0 +1,51 @@
+# ripsawctl codecinit
+# 2026-11-20T14:01:17.328 open 1532:0D00: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T14:01:17.328 GET_DESCRIPTOR(string, serial): OK
+# 2026-11-20T14:01:17.329 kernel driver active on interface 0: no
+# 2026-11-20T14:01:17.329 claim interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T14:01:17.329 allowlist P3c
+OUT ep=0x01 len=5 data=0274010102 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=72
+# 2026-11-20T14:01:17.330 allowlist R11
+OUT ep=0x01 len=5 data=0218010103 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=10
+# 2026-11-20T14:01:17.330 allowlist W3/W5
+OUT ep=0x01 len=5 data=0174010272 status=OK transferred=5
+# 2026-11-20T14:01:17.343 allowlist C1-RST
+OUT ep=0x01 len=5 data=0174010252 status=OK transferred=5
+# 2026-11-20T14:01:17.354 allowlist W3/W5
+OUT ep=0x01 len=5 data=0174010272 status=OK transferred=5
+# 2026-11-20T14:01:17.367 allowlist C1-03
+OUT ep=0x01 len=5 data=0118010391 status=OK transferred=5
+# 2026-11-20T14:01:17.367 allowlist C1-04
+OUT ep=0x01 len=5 data=0118010410 status=OK transferred=5
+# 2026-11-20T14:01:17.367 allowlist C1-05
+OUT ep=0x01 len=5 data=0118010500 status=OK transferred=5
+# 2026-11-20T14:01:17.367 allowlist C1-06
+OUT ep=0x01 len=5 data=0118010600 status=OK transferred=5
+# 2026-11-20T14:01:17.368 allowlist C1-0B
+OUT ep=0x01 len=5 data=0118010b01 status=OK transferred=5
+# 2026-11-20T14:01:17.368 allowlist C1-08
+OUT ep=0x01 len=5 data=01180108c0 status=OK transferred=5
+# 2026-11-20T14:01:17.368 allowlist C1-09
+OUT ep=0x01 len=5 data=0118010930 status=OK transferred=5
+# 2026-11-20T14:01:17.368 allowlist C1-0C
+OUT ep=0x01 len=5 data=0118010c00 status=OK transferred=5
+# 2026-11-20T14:01:17.368 allowlist C1-15
+OUT ep=0x01 len=5 data=0118011578 status=OK transferred=5
+# 2026-11-20T14:01:17.368 allowlist C1-18
+OUT ep=0x01 len=5 data=0118011878 status=OK transferred=5
+# 2026-11-20T14:01:17.368 allowlist C1-0F
+OUT ep=0x01 len=5 data=0118010f0d status=OK transferred=5
+# 2026-11-20T14:01:17.368 allowlist C1-16
+OUT ep=0x01 len=5 data=011801161c status=OK transferred=5
+# 2026-11-20T14:01:17.368 allowlist C1-10
+OUT ep=0x01 len=5 data=011801100d status=OK transferred=5
+# 2026-11-20T14:01:17.369 allowlist C1-13
+OUT ep=0x01 len=5 data=011801131c status=OK transferred=5
+# 2026-11-20T14:01:17.369 allowlist C1-0F
+OUT ep=0x01 len=5 data=0118010f0d status=OK transferred=5
+# 2026-11-20T14:01:17.369 allowlist C1-10
+OUT ep=0x01 len=5 data=011801100d status=OK transferred=5
+# 2026-11-20T14:01:17.370 release interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T14:01:17.370 closed

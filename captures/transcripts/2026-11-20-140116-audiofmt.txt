@@ -1,0 +1,18 @@
+# ripsawctl audiofmt
+# 2026-11-20T14:01:16.853 open 1532:0D00: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T14:01:16.853 GET_DESCRIPTOR(string, serial): OK
+# 2026-11-20T14:01:16.853 kernel driver active on interface 0: no
+# 2026-11-20T14:01:16.853 claim interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T14:01:16.854 allowlist P1
+OUT ep=0x01 len=5 data=0210010100 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=64
+# 2026-11-20T14:01:16.854 allowlist P9
+OUT ep=0x01 len=5 data=0210010107 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T14:01:16.855 allowlist A-FMT
+OUT ep=0x01 len=5 data=011001070f status=OK transferred=5
+# 2026-11-20T14:01:16.855 allowlist P9
+OUT ep=0x01 len=5 data=0210010107 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=0f
+# 2026-11-20T14:01:16.856 release interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T14:01:16.857 closed

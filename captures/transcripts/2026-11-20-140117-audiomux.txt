@@ -1,0 +1,18 @@
+# ripsawctl audiomux
+# 2026-11-20T14:01:17.454 open 1532:0D00: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T14:01:17.455 GET_DESCRIPTOR(string, serial): OK
+# 2026-11-20T14:01:17.455 kernel driver active on interface 0: no
+# 2026-11-20T14:01:17.455 claim interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T14:01:17.455 allowlist P3c
+OUT ep=0x01 len=5 data=0274010102 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=72
+# 2026-11-20T14:01:17.456 allowlist P3e
+OUT ep=0x01 len=5 data=0274010106 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T14:01:17.457 allowlist M1
+OUT ep=0x01 len=5 data=0174010271 status=OK transferred=5
+# 2026-11-20T14:01:17.457 allowlist P3c
+OUT ep=0x01 len=5 data=0274010102 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=71
+# 2026-11-20T14:01:17.458 release interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T14:01:17.459 closed
