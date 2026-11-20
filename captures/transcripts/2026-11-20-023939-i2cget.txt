@@ -1,0 +1,10 @@
+# ripsawctl i2cget
+# 2026-11-20T02:39:39.823 open 1532:0D00: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T02:39:39.823 GET_DESCRIPTOR(string, serial): OK
+# 2026-11-20T02:39:39.823 kernel driver active on interface 0: no
+# 2026-11-20T02:39:39.823 claim interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T02:39:39.824 allowlist P8
+OUT ep=0x01 len=5 data=0210010108 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=01
+# 2026-11-20T02:39:39.824 release interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T02:39:39.825 closed

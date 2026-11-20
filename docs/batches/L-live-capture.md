@@ -1,6 +1,6 @@
 # Batch L: live capture without the test-stream switch (proposal)
 
-Status: **proposal, waiting for the user's review.** Nothing in this file has been sent.
+Status: **approved by the user (2026-11-20) and sent. LIVE VIDEO CAPTURED.** (Result at the end.)
 
 ## Finding (static analysis, 2026-11-20)
 - The only code path that ever writes FPGA reg 0x08 is command-object slot 0xA0 (`0x23838`). The only caller that passes "start" (1) to it is `0x1efe0`, a KS **property** handler (property table at VA `0x9fb00`). It takes a start flag and a duration in seconds (default **60 s**), and arms a timer that stops the stream automatically. Every other call passes 0 (stop).
@@ -27,3 +27,11 @@ Optional, for approval: **P8** `02 10 01 01 08`, a read of FPGA reg 0x08 before 
 
 ## Expected result
 If the theory is right: frames with the Mac's desktop instead of colour bars, and possibly the pass-through lit. If EP 0x83 stays silent, the theory is wrong or the stream needs another trigger, and we learn reg 0x08's power-on value (with P8).
+
+## Result (2026-11-20 02:39, cold run after a replug)
+- P8 before anything else: FPGA reg 0x08 power-on value = **0x01** (`captures/transcripts/2026-11-20-023939-i2cget.txt`).
+- Cold run: `release` (exit 1 only from the expected ADV7604 id timeout, reset still asserted), then `boardcfg`, `rxreset`, `edid`, `rxpower`, `vxmode`, `live`: every guard passed, every write acknowledged, 0 refused, real exit codes checked.
+- Batch L: FPGA format + work mode, **no reg 0x08 write** (0x01 before and after). **EP 0x83: 1024 / 1024 transfers OK, 67,108,864 bytes**, 0 timeouts. Raw: `captures/raw/2026-11-20-023953-cold-L.raw` (git-ignored, SHA-256 prefix `eb47e76ca13cd426`).
+- Parser: 16 complete units, IDs consecutive, each exactly 4,147,200 bytes (1080 lines), every trailer valid, 0 errors. 16 side blocks, all of length 0 (no audio arriving; the Mac is probably not sending audio to that display).
+- **Picture: the Mac's own extended desktop** (wallpaper, menu bar, clock "Fri 20 Nov 02.39"), correct colours. Rendered frame kept out of git (`captures/raw/2026-11-20-first-live-frame.png`) because it shows the user's screen.
+- Confirms: reg 0x08 = 3 is the port-checker test pattern; the real capture start is FPGA format + `SetWorkMode` with reg 0x08 left at its power-on value 0x01.

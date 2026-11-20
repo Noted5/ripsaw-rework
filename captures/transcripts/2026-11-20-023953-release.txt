@@ -1,0 +1,24 @@
+# ripsawctl release
+# 2026-11-20T02:39:53.588 open 1532:0D00: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T02:39:53.588 GET_DESCRIPTOR(string, serial): OK
+# 2026-11-20T02:39:53.588 kernel driver active on interface 0: no
+# 2026-11-20T02:39:53.589 claim interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T02:39:53.589 allowlist P3e
+OUT ep=0x01 len=5 data=0274010106 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T02:39:53.589 allowlist P3c
+OUT ep=0x01 len=5 data=0274010102 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=31
+# 2026-11-20T02:39:53.590 allowlist W1
+OUT ep=0x01 len=5 data=0174010233 status=OK transferred=5
+# 2026-11-20T02:39:53.590 allowlist W2
+OUT ep=0x01 len=5 data=0174010232 status=OK transferred=5
+# 2026-11-20T02:39:53.590 allowlist P3c
+OUT ep=0x01 len=5 data=0274010102 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=32
+# 2026-11-20T02:39:53.591 allowlist P2
+OUT ep=0x01 len=5 data=02200101fb status=OK transferred=5
+# 2026-11-20T02:39:54.611 libusb: LIBUSB_ERROR_TIMEOUT
+IN ep=0x81 cap=1024 status=TIMEOUT transferred=0 data=
+# 2026-11-20T02:39:54.613 release interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T02:39:54.616 closed

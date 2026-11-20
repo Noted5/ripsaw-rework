@@ -3,7 +3,9 @@
 _Last updated: 2026-11-19, Phase 3 started (read-only probing done)._
 
 ## Current phase
-**Phase 3. Full-rate, error-free 1080p60 capture works** (15 complete frames at ≈ 248 MB/s). **Likely cause of the colour bars found:** we have been starting the driver's USB port-checker test stream (FPGA reg 0x08 = 3, internal pattern). The real capture path never writes reg 0x08. Proposal for a live-capture test: `docs/batches/L-live-capture.md` (needs a replug and the user's approval).
+**Phase 3 milestone reached: LIVE 1080p60 CAPTURE ON macOS** (2026-11-20 02:39). From a cold power-on, the approved batches bring the card up and EP 0x83 delivers the Mac's real desktop as UYVY 1920 × 1080: 16 complete frames, every frame and trailer valid, full rate (≈ 248 MB/s through the hub). The colour bars were the driver's USB port-checker test mode (FPGA reg 0x08 = 3), which real capture never uses.
+
+Not yet: audio (side blocks are empty, probably because the Mac sends no audio to that display), HDMI pass-through (not checked since batch L), long-run stability (Gate G2: 10 minutes, 20 stop/start cycles), other modes.
 
 ## Gate G1
 - **Firmware/bitstream:** the driver uploads none. FX3 firmware and the FPGA bitstream load from onboard flash. Nothing has to be reproduced or carried. `INFERRED`, strong.
@@ -52,11 +54,14 @@ _Last updated: 2026-11-19, Phase 3 started (read-only probing done)._
 - The card sits behind a GenesysLogic USB 3.1 hub shared with an Ethernet adapter. Fine for now. Must retest on a direct Mac port before 1080p60 throughput tests.
 
 ## Next
-1. Batch L (after approval and a replug): the cold bring-up with the stream started the real way (no reg 0x08 write), then parse and render a frame.
-2. If that shows the Mac's picture: streaming engine in `libripsaw` (ring buffer, counters, hot-unplug), then the OBS plugin.
-3. If not: replay the receiver's interrupt-driven sequence with modelled time (the emulator now serves real register values; see `tools/ghidra/EmuAdv2.java`).
+1. Gate G2 groundwork: a continuous capture tool in `libripsaw` (ring buffer of frames, drop counters, frame-rate measurement, clean stop, hot-unplug), then 10 minutes at 1080p60 and 20 stop/start cycles.
+2. One-command bring-up (`ripsawctl up`) that runs the approved sequence with all guards, so a replug is easy to recover from.
+3. Audio: make the Mac send audio to the Ripsaw display and check the side blocks (48 kHz PCM expected).
+4. Move the card to a direct Mac port for the long runs.
+5. Then Phase 4: the OBS plugin.
 
 ## What the user must do
-- Review batch L (`docs/batches/L-live-capture.md`): approve the stop packet `01 10 01 05 00` and the optional read P8, then replug the card for a clean power-on.
+- Tell me whether the Lenovo on HDMI OUT shows anything now.
+- Optional: set the Mac's sound output to the "Razer Ripsaw" display for the audio test.
 - Decide on decision 003 (one read-only flash read, or not). No rush: it only matters at Phase 3 init.
 - Later (Phase 3): move the card to a direct USB-C/USB 3 port on the Mac, without the hub. Keep the Mac's HDMI output connected.

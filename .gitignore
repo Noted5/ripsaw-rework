@@ -19,3 +19,6 @@ captures/**/*.bin
 build/
 .DS_Store
 re/extracted/
+
+# Raw captures and frames rendered from them (can show the user's screen): never commit
+captures/raw/
