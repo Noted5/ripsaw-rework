@@ -28,6 +28,7 @@ struct ripsaw_src {
     enum video_colorspace space;
     float matrix[16], range_min[3], range_max[3];
     volatile long state; /* rs_state */
+    uint64_t next_stats_ns; /* counters are logged once a minute */
 };
 
 static const char *ripsaw_get_name(void *unused)
@@ -39,6 +40,22 @@ static const char *ripsaw_get_name(void *unused)
 static void on_video(void *ctx, const rs_video_frame *f)
 {
     struct ripsaw_src *s = ctx;
+    uint64_t now = os_gettime_ns();
+    if (s->session && now >= s->next_stats_ns) {
+        if (s->next_stats_ns) {
+            rs_session_counters c;
+            rs_session_get_counters(s->session, &c);
+            blog(LOG_INFO,
+                 "[obs-ripsaw] stats: %ux%u frames %llu rejected %llu ring_drops %llu id_gaps %llu audio_frames %llu "
+                 "usb_ok %llu usb_timeouts %llu usb_errors %llu starts %llu recoveries %llu protected %llu tx_reinits %llu",
+                 f->width, f->height, (unsigned long long)c.frames, (unsigned long long)c.frames_rejected,
+                 (unsigned long long)c.ring_drops, (unsigned long long)c.id_gaps, (unsigned long long)c.audio_frames,
+                 (unsigned long long)c.usb_ok, (unsigned long long)c.usb_timeouts, (unsigned long long)c.usb_errors,
+                 (unsigned long long)c.starts, (unsigned long long)c.recoveries, (unsigned long long)c.protected_events,
+                 (unsigned long long)c.tx_reinits);
+        }
+        s->next_stats_ns = now + 60000000000ull;
+    }
     struct obs_source_frame2 frame;
     memset(&frame, 0, sizeof frame);
     frame.data[0] = (uint8_t *)f->data;
