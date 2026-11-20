@@ -8,6 +8,7 @@
 #include "batch.h"
 #include "batch_p.h"
 #include "batch_g.h"
+#include "batch_t.h"
 #include "cmd.h"
 #include "ripsaw.h"
 #include "transcript.h"
@@ -985,10 +986,30 @@ static void test_allowlist_r9_tx_main_map_reads(void)
         if (!rs_allowlist_check(0x01, pkt, 5, &id) || strcmp(id, "R9") != 0) ok = 0;
     }
     CHECK(ok);
-    const uint8_t wr[] = {0x01, 0x3D, 0x01, 0x41, 0x10}; /* TX writes stay refused */
+    const uint8_t wr[] = {0x01, 0x3D, 0x01, 0x41, 0x50}; /* TX writes outside T1 stay refused */
     CHECK(!rs_allowlist_check(0x01, wr, 5, &id));
     const uint8_t two[] = {0x02, 0x3D, 0x01, 0x02, 0x00}; /* two-byte reads not covered */
     CHECK(!rs_allowlist_check(0x01, two, 5, &id));
+}
+
+static void test_batch_t1_table_and_allowlist(void)
+{
+    CHECK(RS_BATCH_T1_COUNT == 106);
+    CHECK(RS_BATCH_T1[0][0] == 0x0A && RS_BATCH_T1[0][1] == 0x00);    /* first */
+    CHECK(RS_BATCH_T1[21][0] == 0x41 && RS_BATCH_T1[21][1] == 0x10);  /* power-up */
+    CHECK(RS_BATCH_T1[105][0] == 0x96 && RS_BATCH_T1[105][1] == 0x40); /* last */
+    int all = 1;
+    for (size_t i = 0; i < RS_BATCH_T1_COUNT; i++) {
+        const uint8_t pkt[] = {0x01, 0x3D, 0x01, RS_BATCH_T1[i][0], RS_BATCH_T1[i][1]};
+        const char *id = NULL;
+        all &= rs_allowlist_check(0x01, pkt, 5, &id) && strcmp(id, "T1") == 0;
+    }
+    CHECK(all);
+    const char *id = NULL;
+    const uint8_t hdcp[] = {0x01, 0x3D, 0x01, 0xAF, 0x96}; /* HDCP enable: not in T1 */
+    CHECK(!rs_allowlist_check(0x01, hdcp, 5, &id));
+    const uint8_t pktmem[] = {0x01, 0x38, 0x01, 0xC0, 0x00}; /* 0x70 packet memory: left out */
+    CHECK(!rs_allowlist_check(0x01, pktmem, 5, &id));
 }
 
 int main(void)
@@ -997,6 +1018,7 @@ int main(void)
     test_allowlist_g3_volume_zero();
     test_allowlist_r8_codec_bus1_reads();
     test_allowlist_r9_tx_main_map_reads();
+    test_batch_t1_table_and_allowlist();
     test_allowlist_g1_and_gl730_read_pattern();
     test_allowlist_accepts_audio_format_and_p9();
     test_allowlist_accepts_flush_opcode_14_only_as_single_byte();

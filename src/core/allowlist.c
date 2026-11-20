@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "batch_g.h"
+#include "batch_t.h"
 #include "batch_p.h"
 
 typedef struct {
@@ -124,6 +125,16 @@ bool rs_allowlist_check(uint8_t ep, const uint8_t *pkt, size_t len, const char *
         for (size_t i = 0; i < RS_BATCH_G3_COUNT; i++) {
             if (RS_BATCH_G3[i][0] == pkt[3] && RS_BATCH_G3[i][1] == pkt[4]) {
                 if (id) *id = "G3";
+                return true;
+            }
+        }
+    }
+    /* Batch T1 (docs/batches/T-hdmi-transmitter.md), approved by the user 2026-11-20:
+     * ADV7511 (0x7A -> wire 0x3D) writes whose (register, value) is in the reviewed table. */
+    if (ep == 0x01 && len == 5 && pkt[0] == 0x01 && pkt[1] == 0x3D && pkt[2] == 0x01) {
+        for (size_t i = 0; i < RS_BATCH_T1_COUNT; i++) {
+            if (RS_BATCH_T1[i][0] == pkt[3] && RS_BATCH_T1[i][1] == pkt[4]) {
+                if (id) *id = "T1";
                 return true;
             }
         }

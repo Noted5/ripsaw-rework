@@ -149,3 +149,17 @@ After: R9 dump (0x41, 0x42, 0x9E, 0xD5) and look at the Lenovo.
 104  01 3d 01 96 40   write  (FUN_00051a78)
 105  01 3d 01 96 40   write  (FUN_00051a78)
 ```
+
+## T1 result (approved by the user 2026-11-20, sent)
+- `ripsawctl txinit --send`: guard passed (ID 75 11, 0x41 bit 6 set). **106/106 writes acknowledged, 0 refused** (`captures/transcripts/2026-11-20-041432-txinit.txt`). `OBSERVED`
+- Read-back 1 s later (`captures/transcripts/2026-11-20-041432-tx-after.txt`), `OBSERVED`:
+  - 0x41 = 0x10: **powered up** (bit 6 clear)
+  - 0x42 = 0x70: HPD and monitor sense still high
+  - **0x9E = 0x16: bit 4 set.** The driver waits for this bit before unmuting (`0x53f80`); read as "TX PLL locked". `INFERRED` (Linux names 0x9E `PLL_STATUS` without bit definitions)
+  - 0xD5 = 0x01: black image on, as the emulation predicted
+  - 0xA1 = 0x00 (TMDS on), 0x4B = 0x80 (Linux: "AV mute disable"), 0xAF = 0x04 (DVI mode, HDCP off), 0xD6 = 0x00 (HPD source "both"), 0x96 = 0x24 (pending interrupts)
+- Linux `adv7511` cross-check (torvalds master, `adv7511.h` / `_drv.c` / `_audio.c`): 0x41 bit 6 = power down; 0x42 bits 6/5 = HPD / monitor sense; 0xAF bit 1 = HDMI (1) vs DVI (0); 0x4B bit 7 = AV mute off. The fixed registers match T1, except 0xF9 (Linux 0x00, driver 0x9C, to avoid the 0x7C clash) and Linux's extra {0x55, 0x02}. **0xD5 is not defined in Linux; its reset default is 0x00.** The datasheets in the project folder (UG-235, ADV7511 brief) have no register map.
+
+## T2 (proposed): unmute, one write
+`01 3D 01 D5 00` (0xD5 := 0x00). This is the driver's unmute path (`TXAPI_MuteOutput` → `0x52f1c(0)` clears bit 0 when the mute flags are clear, after PLL lock), and it is the chip's reset default. `INFERRED`. Undo: `01 3D 01 D5 01` (already in T1).
+Expected: the Lenovo shows the Mac's picture (DVI, no audio yet). HDMI mode and audio on the pass-through are later steps (0xAF bit 1, the audio packet enables in 0x44, N/CTS), still to be traced.

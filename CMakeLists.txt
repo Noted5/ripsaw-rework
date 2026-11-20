@@ -26,6 +26,7 @@ add_library(ripsaw_core STATIC
   src/core/batch.c
   src/core/batch_p.c
   src/core/batch_g.c
+  src/core/batch_t.c
   src/core/parser.c
   src/core/capture.c)
 target_include_directories(ripsaw_core PUBLIC src/core)

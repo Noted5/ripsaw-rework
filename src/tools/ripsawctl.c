@@ -20,6 +20,7 @@
  *   ripsawctl glreset --send        batch G1: GL730 reset pulse on PCA9539A pin 1.7 (guarded)
  *   ripsawctl glinit --send         batch G2: GL730 configuration (117 writes, guarded)
  *   ripsawctl glvol --send          batch G3: GL730 volume pairs := 0x00 (8 writes, guarded)
+ *   ripsawctl txinit --send         batch T1: ADV7511 power-up (106 writes, guarded)
  *   ripsawctl capture FILE N   read N x 64 KiB from EP 0x83 into FILE; sends nothing to the card
  *   ripsawctl i2cget ADDR REG   one-byte I2C read (hex); refused unless on the allowlist
  * Every run writes a transcript to captures/transcripts/ (or --transcript FILE). */
@@ -39,6 +40,7 @@
 #include "allowlist.h"
 #include "batch.h"
 #include "batch_g.h"
+#include "batch_t.h"
 #include "batch_p.h"
 #include "ripsaw.h"
 #include "usb.h"
@@ -135,7 +137,7 @@ static const char *speed_name(int s)
 
 static int usage(void)
 {
-    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|i2cdump1 ADDR FROM COUNT (bus 1)|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send|capture FILE N|live --send FILE N|run SECONDS [FRAME_FILE]|audiofmt --send|glreset --send|glinit --send|glvol --send\n");
+    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|i2cdump1 ADDR FROM COUNT (bus 1)|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send|capture FILE N|live --send FILE N|run SECONDS [FRAME_FILE]|audiofmt --send|glreset --send|glinit --send|glvol --send|txinit --send\n");
     return 2;
 }
 
@@ -165,15 +167,16 @@ int main(int argc, char **argv)
     int is_glreset = strcmp(cmd, "glreset") == 0;
     int is_glinit = strcmp(cmd, "glinit") == 0;
     int is_glvol = strcmp(cmd, "glvol") == 0;
+    int is_txinit = strcmp(cmd, "txinit") == 0;
     int is_release = strcmp(cmd, "release") == 0;
     int is_rxreset = strcmp(cmd, "rxreset") == 0;
     int is_rxstatus = strcmp(cmd, "rxstatus") == 0;
     if (strcmp(cmd, "list") != 0 && strcmp(cmd, "probe") != 0 && !is_get && !is_release && !is_rxreset &&
-        !is_rxstatus && !is_dump && !is_edid && !is_rxpower && !is_stream && !is_v1 && !is_v2 && !is_capture && !is_live && !is_run && !is_afmt && !is_glreset && !is_glinit && !is_glvol)
+        !is_rxstatus && !is_dump && !is_edid && !is_rxpower && !is_stream && !is_v1 && !is_v2 && !is_capture && !is_live && !is_run && !is_afmt && !is_glreset && !is_glinit && !is_glvol && !is_txinit)
         return usage();
     unsigned long gaddr = 0, greg = 0, gcount = 1;
     static uint8_t edid[256];
-    if (is_glreset || is_glinit || is_glvol) {
+    if (is_glreset || is_glinit || is_glvol || is_txinit) {
         if (nargs != 1 || strcmp(args[0], "--send") != 0) return usage();
     } else if (is_afmt) {
         if (nargs != 1 || strcmp(args[0], "--send") != 0) return usage();
@@ -332,6 +335,30 @@ int main(int argc, char **argv)
             printf("IO 0xF3..0xFE (sub-map addresses) =");
             for (int k = 0; k < 12; k++) printf(" %02X", rx.io_map_addr[k]);
             printf("\n");
+        }
+    }
+    if (is_txinit) {
+        uint8_t id1 = 0, id2 = 0, pwr = 0;
+        int r = rs_i2c_read8(t, 0x7A, 0xF5, &id1);
+        if (r == RS_OK) r = rs_i2c_read8(t, 0x7A, 0xF6, &id2);
+        if (r == RS_OK) r = rs_i2c_read8(t, 0x7A, 0x41, &pwr);
+        if (r != RS_OK || id1 != 0x75 || id2 != 0x11 || !(pwr & 0x40)) {
+            printf("guard failed (chip id %02X %02X, reg 0x41 0x%02X, %s). Nothing sent.\n", id1, id2, pwr, rs_status_name(r));
+            rc = 1;
+        } else {
+            static rs_batch b;
+            memset(&b, 0, sizeof b);
+            for (size_t k = 0; k < RS_BATCH_T1_COUNT && b.n < RS_BATCH_MAX; k++) {
+                rs_step *sp = &b.step[b.n++];
+                sp->kind = RS_STEP_WRITE;
+                sp->pkt[0] = 0x01; sp->pkt[1] = 0x3D; sp->pkt[2] = 0x01;
+                sp->pkt[3] = RS_BATCH_T1[k][0]; sp->pkt[4] = RS_BATCH_T1[k][1];
+                sp->len = 5;
+            }
+            size_t failed = 0;
+            r = b.n == RS_BATCH_T1_COUNT ? rs_run_batch(t, &b, &failed) : RS_ERR_ARG;
+            if (r != RS_OK) { printf("T1 STOPPED at write %zu: %s. Nothing further sent.\n", failed, rs_status_name(r)); rc = 1; }
+            else printf("T1 sent: all %zu writes OK\n", b.n);
         }
     }
     if (is_glvol) {
