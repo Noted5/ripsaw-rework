@@ -1,0 +1,39 @@
+19:34:01.685 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+19:34:02.011 state: streaming (OK) 1280x720 UYVY 60p, 48 kHz stereo
+   1 s  streaming  fps  38  frames      38 rejected 0 drops 0 id_gaps 0  audio    30391 frames  usb to/err 0/0  recov 0 tx 0
+   2 s  streaming  fps  61  frames      99 rejected 0 drops 0 id_gaps 0  audio    79191 frames  usb to/err 0/0  recov 0 tx 0
+   3 s  streaming  fps  60  frames     159 rejected 0 drops 0 id_gaps 0  audio   127190 frames  usb to/err 0/0  recov 0 tx 0
+   4 s  streaming  fps  60  frames     219 rejected 0 drops 0 id_gaps 0  audio   175190 frames  usb to/err 0/0  recov 0 tx 0
+   5 s  streaming  fps  60  frames     279 rejected 0 drops 0 id_gaps 0  audio   223189 frames  usb to/err 0/0  recov 0 tx 0
+   6 s  streaming  fps  61  frames     340 rejected 0 drops 0 id_gaps 0  audio   271989 frames  usb to/err 0/0  recov 0 tx 0
+   7 s  streaming  fps  60  frames     400 rejected 0 drops 0 id_gaps 0  audio   319988 frames  usb to/err 0/0  recov 0 tx 0
+   8 s  streaming  fps  60  frames     460 rejected 0 drops 0 id_gaps 0  audio   367988 frames  usb to/err 0/0  recov 0 tx 0
+   9 s  streaming  fps  60  frames     520 rejected 0 drops 0 id_gaps 0  audio   415987 frames  usb to/err 0/0  recov 0 tx 0
+  10 s  streaming  fps  61  frames     581 rejected 0 drops 0 id_gaps 0  audio   464787 frames  usb to/err 0/0  recov 0 tx 0
+  11 s  streaming  fps  58  frames     639 rejected 2 drops 0 id_gaps 2  audio   512786 frames  usb to/err 0/0  recov 0 tx 0
+  12 s  streaming  fps  60  frames     699 rejected 2 drops 0 id_gaps 2  audio   560786 frames  usb to/err 0/0  recov 0 tx 0
+  13 s  streaming  fps  60  frames     759 rejected 2 drops 0 id_gaps 2  audio   608785 frames  usb to/err 0/0  recov 0 tx 0
+  14 s  streaming  fps  61  frames     820 rejected 2 drops 0 id_gaps 2  audio   657585 frames  usb to/err 0/0  recov 0 tx 0
+  15 s  streaming  fps  60  frames     880 rejected 2 drops 0 id_gaps 2  audio   705584 frames  usb to/err 0/0  recov 0 tx 0
+  16 s  streaming  fps  60  frames     940 rejected 2 drops 0 id_gaps 2  audio   753584 frames  usb to/err 0/0  recov 0 tx 0
+  17 s  streaming  fps  60  frames    1000 rejected 2 drops 0 id_gaps 2  audio   801583 frames  usb to/err 0/0  recov 0 tx 0
+  18 s  streaming  fps  58  frames    1058 rejected 3 drops 0 id_gaps 3  audio   848783 frames  usb to/err 0/0  recov 0 tx 0
+  19 s  streaming  fps  61  frames    1119 rejected 3 drops 0 id_gaps 3  audio   897583 frames  usb to/err 0/0  recov 0 tx 0
+  20 s  streaming  fps  54  frames    1173 rejected 4 drops 0 id_gaps 4  audio   941582 frames  usb to/err 0/0  recov 0 tx 0
+  21 s  streaming  fps  60  frames    1233 rejected 4 drops 0 id_gaps 4  audio   989582 frames  usb to/err 0/0  recov 0 tx 0
+  22 s  streaming  fps  60  frames    1293 rejected 4 drops 0 id_gaps 4  audio  1037581 frames  usb to/err 0/0  recov 0 tx 0
+  23 s  streaming  fps  61  frames    1354 rejected 4 drops 0 id_gaps 4  audio  1086381 frames  usb to/err 0/0  recov 0 tx 0
+  24 s  streaming  fps  58  frames    1412 rejected 4 drops 0 id_gaps 5  audio  1133580 frames  usb to/err 0/0  recov 0 tx 0
+  25 s  streaming  fps  60  frames    1472 rejected 5 drops 0 id_gaps 5  audio  1181580 frames  usb to/err 0/0  recov 0 tx 0
+  26 s  streaming  fps  60  frames    1532 rejected 5 drops 0 id_gaps 5  audio  1229579 frames  usb to/err 0/0  recov 0 tx 0
+  27 s  streaming  fps  60  frames    1592 rejected 5 drops 0 id_gaps 5  audio  1277579 frames  usb to/err 0/0  recov 0 tx 0
+  28 s  streaming  fps  59  frames    1651 rejected 6 drops 0 id_gaps 6  audio  1325578 frames  usb to/err 0/0  recov 0 tx 0
+  29 s  streaming  fps  60  frames    1711 rejected 6 drops 0 id_gaps 6  audio  1373578 frames  usb to/err 0/0  recov 0 tx 0
+  30 s  streaming  fps  61  frames    1772 rejected 6 drops 0 id_gaps 6  audio  1422377 frames  usb to/err 0/0  recov 0 tx 0
+  parser: units 1779 ok 1778 truncated 0 bad_trailer 0 stray_markers 0 side_blocks 1778 bad_hdr 0 side_too_long 0
+  stop sequence: OK
+19:34:31.910 state: idle (OK) stopped
+session: 30.2 s, 1772 video frames delivered, 1422377 audio frames (47055/s), audio rms 1208.1, starts 1, recoveries 0
+transcript: captures/transcripts/2026-11-20-193401-raw-usb.txt
