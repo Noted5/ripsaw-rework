@@ -213,3 +213,12 @@ Still open after T4: BT.601 vs BT.709. For 1080p the driver would pick the "in 4
 - Guard passed (powered, 0x1E = 0x1C). Both writes acknowledged, 0 refused (`captures/transcripts/2026-11-20-124958-txcsc.txt`).
 - Read-back 0x18–0x2F = `aa f7 08 00 00 00 1a 84 1a 6a 08 00 1d 50 04 22 00 00 08 00 0d db 19 12`, **identical to the driver's table entry**. 0x1E now reads 0x1A. `OBSERVED`. This confirms the latch-on-low-byte behaviour (`INFERRED` → strong).
 - T1's table now has 107 entries (`{0x1F, 0x84}` follows `{0x1E, 0x1A}`). A unit test checks the pair stays together.
+
+## Result: HDMI pass-through works (user, 2026-11-20)
+After T1 → T2 → T3 → T4 the Lenovo shows the Mac desktop with **correct picture and correct colours, no artifacts**. `OBSERVED` by the user. Capture over USB keeps running alongside it.
+
+Known limits (next steps):
+- **Monitor power cycle / HPD drop resets the ADV7511.** Our code must watch 0x42 bit 6 / 0x96 bit 7 and re-run T1 → T2 → T3 (T1 now includes T4's fix). Not automated yet.
+- **DVI mode, no audio** on the pass-through (0xAF bit 1 = 0, no audio packets). HDMI mode + audio need the driver's EDID/AVI-dependent path (sink EDID through EDID map 0x7E, audio N/CTS, 0x44 packet enables).
+- CSC is the driver's BT.601 full-range set. Colours look right to the user. The driver's choice for 1080p (BT.709) is still to be traced.
+- `scripts/ripsaw-up.sh` does not include G1–G3 and T1–T4 yet.
