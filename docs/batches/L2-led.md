@@ -1,6 +1,6 @@
 # Batch L2: card LED (FPGA PWM registers 0x80–0x89), proposal
 
-Status: **proposed, not approved.** No LED register has been read or written yet. The card's LED has been solid red since power-on, because we have never touched these registers.
+Status: **approved by the user 2026-11-20 and tested on the card.** Results are at the end of this file.
 
 ## Evidence (static, Ghidra project `~/Code/ripsaw-build/ghidra`, written in my own words)
 - All LED writes go through `CLFE3::WriteRegister` (`0x3c74c`). It is a 2-byte I²C write (register, value) to the FPGA's address (device field `+0x20`). This is the same FPGA write path as our approved FPGA writes (0x01, 0x02, 0x08). `OBSERVED`
@@ -58,3 +58,10 @@ Implementation:
 - libripsaw: `rs_session_set_led(preset)`. The session's worker thread owns the I²C bus and sends the queued preset between polls.
 - OBS plugin: OBS frontend events (recording / streaming started and stopped).
 - That needs `obs-frontend-api.h` from obs-studio 33.0.1. It is one small header, a separate download, and needs permission.
+
+## Results on the card (2026-11-20) `OBSERVED`
+- R12 (`captures/transcripts/2026-11-20-203934-ledread.txt`): FPGA version 0x64; LED registers 0x80–0x89 all read **00** at power-on. The solid red is the card's own power-on default, not a programmed pattern.
+- L2 tour (`ripsawctl ledtour 6 --send`, `captures/transcripts/2026-11-20-203941-ledtour.txt`): init + 8 presets, every write acknowledged, 0 refused. Read-back afterwards: `22 64 00 00 C8 02 44 03 00 03` (the last step of the alternating preset is loaded).
+- User: three colours, **red, green and yellow**, shown as steady, blinking and breathing (pulsating). After the tour the LED alternated green and red, which is the alternating preset.
+- `led c1 --send` (`captures/transcripts/2026-11-20-204247-led-c1.txt`): user saw **red**.
+- So **channel 1 = red, channel 2 = green, both = yellow**. The driver's own start patterns are therefore "green slow blink" (no signal) and "green steady" (signal present). `OBSERVED` for the colours; the driver mapping is from the static analysis.
