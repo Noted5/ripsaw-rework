@@ -81,3 +81,14 @@ Release build (no sanitizers), `MallocStackLogging=1 leaks --atExit -- ripsawctl
 ## Parser fuzz run (2026-11-20, `captures/transcripts/2026-11-20-145252-fuzz-30min.txt`)
 `fuzz_stream 1800` (`tests/fuzz_stream.c`, ASan + UBSan). Targets: stream parser (random chunking), frame assembler, CEA/EDID HDMI-block check, latency-clock decoder. Seeds: synthetic complete frames, two real EP 0x83 stream captures, real captured audio. Mutations: bit flips, random and boundary bytes, inserted `00 FF FF C0/C1/58` markers, wild side-block lengths, truncation, deletion, splicing. **3,579,638 inputs in 30 min, no crash, no sanitizer report, exit 0.** `OBSERVED`
 Limit: a mutation fuzzer without coverage feedback, because Apple clang ships no libFuzzer runtime. The target is written as `LLVMFuzzerTestOneInput`, so it can run under libFuzzer (Homebrew LLVM) or AFL++ later.
+
+## Sleep / wake during a session (2026-11-20, `captures/transcripts/2026-11-20-153150-sleepwake-log.txt`)
+One libripsaw session (`ripsawctl session`); the user put the Mac to sleep three times ( → Sleep, about 25 s each). Times from the session log and `pmset -g log`, `OBSERVED`:
+| cycle | stall detected | Mac sleep | Mac full wake | streaming again | after wake |
+|---|---|---|---|---|---|
+| 1 | 15:32:43.8 | 15:32:46 | 15:33:13 | 15:33:17.8 | **4.8 s** |
+| 2 | 15:33:37.6 | 15:33:40 | 15:34:05 | 15:34:11.2 | **6.2 s** |
+| 3 | 15:34:25.6 | 15:34:28 | 15:34:50 | 15:34:54.2 | **4.2 s** |
+- **Resumes on its own every time.** The HDMI signal drops about 2 s before the Mac sleeps (the display turns off first), and the 2 s frame-stall check catches it. During sleep and dark wake the retries report "receiver not locked". After full wake the Mac drives the Ripsaw display again and streaming restarts.
+- The card **kept its USB power** through sleep (P0 stayed 0x71, "video: already up", no cold bring-up needed), on this setup with the hub and the Mac on AC power.
+- The session stopped cleanly at the end (stop sequence OK, idle). 0 refused packets. 4 stream starts. 1 rejected frame and 11 frame-id gaps, all at the moments the signal dropped.
