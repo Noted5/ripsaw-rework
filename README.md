@@ -9,6 +9,11 @@ Native, userspace support for the Razer Ripsaw HD capture card (RZ20-0178, USB `
 - **OBS Studio** (33.0.1): source "Razer Ripsaw" with picture and audio.
 - One-command bring-up from power-on in about 3.5 s.
 
+## Known limitations
+- **HDCP:** protected input is never captured. libripsaw shows a "PROTECTED CONTENT / HDCP" frame instead. macOS HDCP-encrypts its output to this card on every connect, so a Mac cannot be a capture source. Pass-through to a monitor is unaffected.
+- **Some sources:** with a Nintendo-console dock as source (same cable as the clean Mac tests), the card mis-frames a few frames per minute (it flags them; they are dropped) and stalls about every few minutes (automatic recovery in about 1.2 s). Use HDMI pass-through for playing. It is unaffected and adds no delay.
+- 720p, 1080p50/30/24 tested; 480p/576p not tested (no source available); interlaced modes are refused.
+
 ## Not done / not tested yet
 - Modes other than 1080p60, and mode changes mid-stream.
 - Unplug/replug soak tests, sleep/wake, latency measurement, long OBS sessions, fuzzing.
