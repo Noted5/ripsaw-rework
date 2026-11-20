@@ -26,6 +26,8 @@ Opcodes 0x05, 0x06, 0x07, 0x08, 0x09 (AT88 security chip), 0x0D, 0x15 (flash wri
 
 | P6, P7 | `02 18 01 01 8A`, `02 18 01 01 0D` | 1 byte | VX8897 (0x30, wire 0x18, bus 0) reg 0x8A and 0x0D | `CVX8897::SetAllOutputMode` (`0x2ff98`) reads both before a read-modify-write; VX8897 active per INF `ENABLE_SCALER` = 1 | Reads | **allowed**, approved by the user 2026-11-19 |
 
+| P8 | `02 10 01 01 08` | 1 byte | FPGA reg 0x08 (test-stream switch), to record its power-on value | `docs/batches/L-live-capture.md` | Read of a register the driver never reads; no state change expected (`INFERRED`) | **allowed**, approved by the user 2026-11-20 |
+
 ## Read patterns (decision 004)
 | ID | Pattern on EP 0x01 | Meaning | Evidence |
 |---|---|---|---|
@@ -50,6 +52,7 @@ Opcodes 0x05, 0x06, 0x07, 0x08, 0x09 (AT88 security chip), 0x0D, 0x15 (flash wri
 | Batch | Entries | Rule | Result on the card |
 |---|---|---|---|
 | V: board configuration (`docs/batches/V-board-config.md`) | V1-a `01 74 01 03 4F`, V1-b `01 74 01 07 09`, V2-a `01 74 01 02 62` (V2-b = W3/W5 bytes), V2-c `01 18 01 8A 02`, V2-d `01 18 01 0D 80` | `boardcfg --send` (guard: output P1 0xCF, config P1 0x89); `vxmode --send` (guard: output P0 0x72, config P0 0x00, VX8897 0x8A/0x0D = 0x00; re-checked after the reset pulse) | Approved by the user 2026-11-19. |
+| L: live capture (`docs/batches/L-live-capture.md`) | F-FMT, F-RES, F-FR, F-WORK (already approved) + **L-IDLE** `01 10 01 05 00`; no reg 0x08 write | `live --send` after a cold bring-up | Approved by the user 2026-11-20. |
 | F: FPGA format and stream (`docs/batches/F-fpga-stream.md`) | F-FMT `01 10 01 06 00`, F-RES `01 10 01 01 0C`, F-FR `01 10 01 02 00`, F-WORK `01 10 01 05 02`, F-START `01 10 01 08 03`, F-STOP `01 10 01 08 01` | Sent by `stream --send` after guard reads (FPGA 64/00/00, receiver locked at 1920 × 1080) | Approved by the user 2026-11-19. Sent once: 6/6 OK, 0 refused. 3.7 MB of correctly framed UYVY stream (colour bars). |
 | P: receiver power-up (`docs/batches/P-power-up.md`) | P-BATCH: exactly the 36 approved packets (`RS_BATCH_P_APPROVED` in `src/core/batch_p.c`) | Sent only by `rxpower --send`, after re-reading all 43 registers and finding the dry-run values (`RS_BATCH_P_EXPECTED_INIT`), and after the plan reproduces the approved list exactly | Approved by the user 2026-11-19. Sent once: 36/36 OK, 0 refused. Receiver powered up and TMDS-locked at 1920 × 1080 HDMI within 1 s. |
 | E: EDID load (`docs/batches/E-edid.md`) | E-SPA `01 32 01 76 9F`; E-EN `01 32 01 77 01`; E-HPD `01 74 01 02 76` (plus `… 72` = W3/W5 bytes for hot-plug low); **E-EDID** `01 36 01 <off> <val>` | E-EDID is accepted only while a SHA-256-verified 256-byte EDID image is registered (`rs_allowlist_set_edid`) and `val` equals the image byte at `off`; the tool registers it for the duration of the batch only | Approved by the user 2026-11-19. Sent once (`captures/transcripts/2026-11-19-225239-edid.txt`): 262 steps OK, 0 refused, readback 256/256 identical, repeater 0x7D = 0x01. macOS then named the display "Razer Ripsaw" (vendor 0x06D8 "AVX", product 0x0013). |

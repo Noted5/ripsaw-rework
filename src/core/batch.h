@@ -68,6 +68,11 @@ int rs_build_fpga_stream_batch(uint8_t reg05, unsigned transfers, size_t size, r
  * status and does not stop the batch, so that the stop step is always sent. */
 int rs_run_batch_ex(rs_transport *t, const rs_batch *b, size_t *failed_step, rs_stream_sink sink, void *ctx);
 
+/* Batch L (docs/batches/L-live-capture.md): the real capture start. FPGA format
+ * 1920x1080 60p UYVY and work mode, 100 ms, `transfers` bulk reads of `size`
+ * bytes on EP 0x83, then work mode off. FPGA reg 0x08 is not written. */
+int rs_build_live_batch(uint8_t reg05, unsigned transfers, size_t size, rs_batch *b);
+
 /* Batch V1 (docs/batches/V-board-config.md): PCA9539A port 1 pin 7 output low.
  * out1/cfg1 are the values read from PCA registers 3 and 7. */
 int rs_build_v1_batch(uint8_t out1, uint8_t cfg1, rs_batch *b);

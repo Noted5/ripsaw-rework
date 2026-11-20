@@ -287,3 +287,29 @@ int rs_build_v2_batch(uint8_t out0, uint8_t vx8a, uint8_t vx0d, rs_batch *b)
     if (r == 0) r = add_write(b, VX8897, 0x0D, (uint8_t)(vx0d | 0x80), "VX8897 0x0D |= 0x80 (SetAllOutputMode 1)");
     return r;
 }
+
+int rs_build_live_batch(uint8_t reg05, unsigned transfers, size_t size, rs_batch *b)
+{
+    if (b == NULL || transfers == 0 || transfers > RS_STREAM_MAX_TRANSFERS || size == 0 ||
+        size > RS_STREAM_MAX_SIZE)
+        return -1;
+    b->n = 0;
+    int r = add_write(b, FPGA, 0x06, 0x00, "FPGA 0x06 VI_CLR_FMT := UYVY (0)");
+    if (r == 0) r = add_write(b, FPGA, 0x01, 0x0C, "FPGA 0x01 VI_RES := 1920x1080 (12)");
+    if (r == 0) r = add_write(b, FPGA, 0x02, 0x00, "FPGA 0x02 VI_FR := 60p (0)");
+    if (r == 0) r = add_write(b, FPGA, 0x05, (uint8_t)(reg05 | 0x02), "FPGA 0x05 SYS_CTL |= 0x02 (work mode)");
+    if (r == 0) r = add_sleep(b, 100, "settle before reading");
+    if (r == 0 && b->n < RS_BATCH_MAX) {
+        rs_step *s = &b->step[b->n++];
+        memset(s, 0, sizeof *s);
+        s->kind = RS_STEP_STREAM;
+        s->count = transfers;
+        s->size = size;
+        s->ms = 1000;
+        s->note = "bulk IN on EP 0x83";
+    } else if (r == 0) {
+        r = -1;
+    }
+    if (r == 0) r = add_write(b, FPGA, 0x05, (uint8_t)(reg05 & ~0x02), "FPGA 0x05 SYS_CTL &= ~0x02 (idle, SetIdleMode)");
+    return r;
+}

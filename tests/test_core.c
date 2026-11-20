@@ -64,7 +64,7 @@ static void test_allowlist_accepts_p1_exactly(void)
 
 static void test_allowlist_refuses_other_register_wrong_endpoint_and_longer_packet(void)
 {
-    const uint8_t other_reg[] = {0x02, 0x10, 0x01, 0x01, 0x08}; /* FPGA reg 0x08: not readable */
+    const uint8_t other_reg[] = {0x02, 0x10, 0x01, 0x01, 0x22}; /* FPGA reg 0x22: not readable */
     const uint8_t longer[] = {0x02, 0x10, 0x01, 0x01, 0x00, 0x00};
     const uint8_t p1[] = {0x02, 0x10, 0x01, 0x01, 0x00};
     const char *id = NULL;
@@ -664,7 +664,7 @@ static void test_allowlist_accepts_driver_observed_fpga_reads_only(void)
 {
     const uint8_t r05[] = {0x02, 0x10, 0x01, 0x01, 0x05};
     const uint8_t r06[] = {0x02, 0x10, 0x01, 0x01, 0x06};
-    const uint8_t r08[] = {0x02, 0x10, 0x01, 0x01, 0x08};
+    const uint8_t r08[] = {0x02, 0x10, 0x01, 0x01, 0x07};
     const char *id = NULL;
     CHECK(rs_allowlist_check(0x01, r05, 5, &id) && strcmp(id, "P4") == 0);
     CHECK(rs_allowlist_check(0x01, r06, 5, &id) && strcmp(id, "P5") == 0);
@@ -833,8 +833,39 @@ static void test_allowlist_accepts_batch_v_packets_only(void)
     CHECK(!rs_allowlist_check(0x01, cfg_all_out, 5, &id));
 }
 
+static void test_allowlist_accepts_p8_and_live_idle(void)
+{
+    const uint8_t p8[] = {0x02, 0x10, 0x01, 0x01, 0x08};
+    const uint8_t idle[] = {0x01, 0x10, 0x01, 0x05, 0x00};
+    const char *id = NULL;
+    CHECK(rs_allowlist_check(0x01, p8, 5, &id) && strcmp(id, "P8") == 0);
+    CHECK(rs_allowlist_check(0x01, idle, 5, &id) && strcmp(id, "L-IDLE") == 0);
+}
+
+static void test_live_batch_never_writes_reg_08(void)
+{
+    static rs_batch b;
+    CHECK(rs_build_live_batch(0x00, 1024, 65536, &b) == 0);
+    CHECK(b.n == 7);
+    const uint8_t fmt[] = {0x01, 0x10, 0x01, 0x06, 0x00};
+    const uint8_t work[] = {0x01, 0x10, 0x01, 0x05, 0x02};
+    const uint8_t idle[] = {0x01, 0x10, 0x01, 0x05, 0x00};
+    CHECK(memcmp(b.step[0].pkt, fmt, 5) == 0);
+    CHECK(memcmp(b.step[3].pkt, work, 5) == 0);
+    CHECK(b.step[4].kind == RS_STEP_SLEEP && b.step[4].ms == 100);
+    CHECK(b.step[5].kind == RS_STEP_STREAM && b.step[5].count == 1024);
+    CHECK(memcmp(b.step[6].pkt, idle, 5) == 0);
+    int touches08 = 0;
+    for (size_t i = 0; i < b.n; i++)
+        if (b.step[i].kind == RS_STEP_WRITE && b.step[i].pkt[1] == 0x10 && b.step[i].pkt[3] == 0x08) touches08 = 1;
+    CHECK(!touches08);
+    CHECK(rs_build_live_batch(0x00, 0, 65536, &b) == -1);
+}
+
 int main(void)
 {
+    test_allowlist_accepts_p8_and_live_idle();
+    test_live_batch_never_writes_reg_08();
     test_allowlist_accepts_batch_v_packets_only();
     test_v1_batch_from_power_on_values();
     test_v2_batch_layout();
