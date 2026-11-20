@@ -1,0 +1,38 @@
+# Test report
+
+All numbers measured on the real card (serial 201134600209), MacBook Pro (M1 Pro, macOS 27.2.1), card connected **through a GenesysLogic USB 3.1 hub shared with an Ethernet adapter**, source = the Mac's own HDMI output at 1920 × 1080 @ 60 Hz. Logs: `captures/raw/` (git-ignored, they include captured frames), transcripts: `captures/transcripts/`.
+
+## Gate G2: PASSED (2026-11-20)
+Criteria (PROMPT.md Phase 3): 10 minutes of continuous 1080p60 capture with a correct picture, zero dropped frames, zero USB errors, and clean stop/start 20 times in a row.
+
+### 10-minute continuous capture
+`ripsawctl run 600` (approved batches L/R, 32 × 64 KiB transfers in flight, user-interactive I/O thread), log `captures/raw/g2c-10min.log`:
+| Measure | Result |
+|---|---|
+| Duration | 600.0 s |
+| Frames delivered | **35,999 complete 1920 × 1080 UYVY frames, 60.00 fps** (599 of 600 seconds at exactly 60; second 1 = 59, start-up) |
+| Incomplete / bad trailer / truncated / oversize | **0 / 0 / 0 / 0** |
+| Frame-ID gaps (frames skipped by the card) | **0** |
+| Ring drops (consumer too slow) | **0** |
+| USB transfers | **2,285,939 OK, 0 timeouts, 0 errors** |
+| Data | 149,811,298,304 bytes, **249.7 MB/s** |
+| Longest interval between frames | **18.8 ms** (nominal 16.7 ms) |
+
+### Stop/start cycles
+`scripts/g2-cycles.sh 50 3` (each cycle: batch R start, 3 s capture, batch R stop), log `captures/raw/g2c-cycles50.log`: **50 / 50 cycles passed** (49 × 179 and 1 × 180 complete frames per 3 s, 0 gaps, 0 drops, 0 USB timeouts/errors).
+
+### Picture
+Frame 30 of the 10-minute run and a frame captured after the 50 cycles both show the Mac's desktop correctly (checked visually, 2026-11-20 03:17 and 03:30). Not yet done: a pixel-exact check against a known test pattern (e.g. SMPTE bars shown on the Mac) for colour range and chroma order.
+
+### What it took (history, for the record)
+| Change | Before | After |
+|---|---|---|
+| Stream started the real way (no FPGA reg 0x08 test switch) | colour bars | live picture |
+| Driver's restart sequence with FX3 flush `14` (batch R) | after a restart every frame 32 KiB short | complete frames |
+| Read transfers queued before FPGA work mode | 1 of 20 cycles stalled at start | 50 / 50 stream |
+| Frame-ID arithmetic (card wraps 0xFF → 0x01) | 148 false "gaps" in 10 min | correct count |
+| 32 × 64 KiB in flight (was 16 × 64 KiB) | 8 lost frames in 10 min, 2 lost in 1 of 50 cycles | 0 lost |
+| Transfers > 64 KiB tried and rejected (decision 006) | 128/256 KiB: losses, then stall | — |
+
+## Not tested yet
+Direct-port operation, other modes (720p60, 1080p30, mode changes), HDMI unplug/replug, USB hot-unplug during capture, sleep/wake, 100 start/stop cycles with leak checks, latency, fuzzing, audio, HDMI pass-through.

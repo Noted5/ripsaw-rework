@@ -3,9 +3,9 @@
 _Last updated: 2026-11-19, Phase 3 started (read-only probing done)._
 
 ## Current phase
-**Phase 3 milestone reached: LIVE 1080p60 CAPTURE ON macOS** (2026-11-20 02:39). From a cold power-on, the approved batches bring the card up and EP 0x83 delivers the Mac's real desktop as UYVY 1920 × 1080: 16 complete frames, every frame and trailer valid, full rate (≈ 248 MB/s through the hub). The colour bars were the driver's USB port-checker test mode (FPGA reg 0x08 = 3), which real capture never uses.
+**Phase 3 complete: Gate G2 PASSED** (2026-11-20, through the hub): 10 minutes of continuous 1080p60 capture, 35,999 complete frames at 60.00 fps, 0 lost, 0 USB errors, max frame interval 18.8 ms; 50/50 clean stop/start cycles; correct picture at start and end. Details: `docs/test-report.md`.
 
-Not yet: audio (side blocks stay empty even with the Mac's audio routed to the Ripsaw: the FPGA/receiver audio path is not configured yet), HDMI pass-through (still dark), long-run stability (Gate G2: 10 minutes, 20 stop/start cycles), other modes.
+Next agreed order (user, 2026-11-20): **audio**, then **HDMI pass-through**, then the OBS plugin (Phase 4).
 
 ## Gate G1
 - **Firmware/bitstream:** the driver uploads none. FX3 firmware and the FPGA bitstream load from onboard flash. Nothing has to be reproduced or carried. `INFERRED`, strong.
@@ -39,7 +39,7 @@ Not yet: audio (side blocks stay empty even with the Mac's audio routed to the R
 ## Stability work in progress (2026-11-20)
 - Built: frame ring + assembler (23 tests), continuous overlapped streaming on a dedicated I/O thread, `scripts/ripsaw-up.sh` (state-aware approved bring-up; tested in the "already up" path), `ripsawctl run SECONDS` (live statistics, sleep prevented while running).
 - Measured: 10 s continuous at 249.7 MB/s, 0 USB timeouts/errors.
-- Blocker for Gate G2: after a stop/start, frames come out 32 KiB short. The driver's fix needs one new packet (opcode 0x14). Proposal: `docs/batches/R-restart.md`, waiting for approval.
+- Restart offset fixed with the approved FX3 flush `14` (batch R); start-up stall fixed by queueing reads before work mode; frame-ID wrap handled; buffering 32 × 64 KiB (decision 006). Gate G2 passed.
 
 ## Wanted features (user, 2026-11-20)
 - **HDMI pass-through** (Ripsaw HDMI OUT → monitor, here a Lenovo 1080p60) is a required feature, not optional. Currently dark. Planned after stability (Gate G2) and audio. Leads: VX8897 `SetParam` tables / other modes, other enables.
@@ -62,15 +62,12 @@ Not yet: audio (side blocks stay empty even with the Mac's audio routed to the R
 - The card sits behind a GenesysLogic USB 3.1 hub shared with an Ethernet adapter. Fine for now. Must retest on a direct Mac port before 1080p60 throughput tests.
 
 ## Next
-0. Order agreed with the user: stability (Gate G2) first, then audio, then HDMI pass-through, then the OBS plugin.
-1. Gate G2 groundwork: a continuous capture tool in `libripsaw` (ring buffer of frames, drop counters, frame-rate measurement, clean stop, hot-unplug), then 10 minutes at 1080p60 and 20 stop/start cycles.
-2. One-command bring-up (`ripsawctl up`) that runs the approved sequence with all guards, so a replug is easy to recover from.
-3. Audio: trace the driver's audio set-up (FPGA reg 0x07 `SetAudioInputFormat`, receiver audio interface, TI3101 codec) and propose it as a reviewed batch.
-4. Move the card to a direct Mac port for the long runs.
-5. Then Phase 4: the OBS plugin.
+1. Audio: trace the driver's audio set-up (FPGA reg 0x07 `SetAudioInputFormat`, receiver audio interface, TI3101 codec, side-block format) and propose it as a reviewed batch.
+2. HDMI pass-through (wanted): VX8897 configuration beyond `SetAllOutputMode`, other enables.
+3. Phase 4: `libripsaw` session API (bring-up, start/stop, frames, hot-plug) and the OBS source plugin.
+4. Remaining quality-bar tests: direct port, 720p60/1080p30 and mode changes, HDMI replug, USB hot-unplug, sleep/wake, 100 cycles with leak checks, latency, fuzzing.
 
 ## What the user must do
-- Approve (or refuse) the restart packet `14` (batch R, `docs/batches/R-restart.md`).
 - Optional: set the Mac's sound output back to your usual device.
 - Decide on decision 003 (one read-only flash read, or not). No rush: it only matters at Phase 3 init.
 - Later (Phase 3): move the card to a direct USB-C/USB 3 port on the Mac, without the hub. Keep the Mac's HDMI output connected.
