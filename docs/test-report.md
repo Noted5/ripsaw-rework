@@ -130,3 +130,4 @@ Captured one 1080p frame of 8 colour bars and 8 grey patches (sRGB 0…255) and 
 A games console on Ripsaw HDMI IN, its output set to 720p, while a libripsaw session ran, `OBSERVED`:
 - The session logged `input mode changed: 1920x1080p 60 fps -> 1280x720p 60 fps: restarting` and resumed streaming **1280x720 UYVY 60p, 48 kHz stereo** with FPGA codes 5/0 (F2). 60 fps delivered, 0 USB errors.
 - A saved 1280×720 frame, converted as BT.709 full range, shows the game's title screen with correct colours and geometry. **720p capture works.** No HDCP on this content.
+- User: **the Lenovo (HDMI pass-through) shows the console's 720p picture with sound in its headphones.** `OBSERVED` by the user.

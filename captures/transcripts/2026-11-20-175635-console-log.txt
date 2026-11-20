@@ -138,3 +138,41 @@
  126 s  streaming  fps  60  frames    6864 rejected 4 drops 0 id_gaps 18  audio  6012627 frames  usb to/err 0/0  recov 1 tx 0
  127 s  streaming  fps  61  frames    6925 rejected 4 drops 0 id_gaps 18  audio  6061427 frames  usb to/err 0/0  recov 1 tx 0
  128 s  streaming  fps  60  frames    6985 rejected 4 drops 0 id_gaps 18  audio  6109426 frames  usb to/err 0/0  recov 1 tx 0
+ 129 s  streaming  fps  60  frames    7045 rejected 4 drops 0 id_gaps 18  audio  6157425 frames  usb to/err 0/0  recov 1 tx 0
+ 130 s  streaming  fps  60  frames    7105 rejected 4 drops 0 id_gaps 18  audio  6205425 frames  usb to/err 0/0  recov 1 tx 0
+ 131 s  streaming  fps  60  frames    7165 rejected 4 drops 0 id_gaps 18  audio  6253424 frames  usb to/err 0/0  recov 1 tx 0
+ 132 s  streaming  fps  61  frames    7226 rejected 4 drops 0 id_gaps 18  audio  6302224 frames  usb to/err 0/0  recov 1 tx 0
+ 133 s  streaming  fps  60  frames    7286 rejected 4 drops 0 id_gaps 18  audio  6350223 frames  usb to/err 0/0  recov 1 tx 0
+ 134 s  streaming  fps  60  frames    7346 rejected 4 drops 0 id_gaps 18  audio  6398223 frames  usb to/err 0/0  recov 1 tx 0
+ 135 s  streaming  fps  61  frames    7407 rejected 4 drops 0 id_gaps 18  audio  6447022 frames  usb to/err 0/0  recov 1 tx 0
+ 136 s  streaming  fps  60  frames    7467 rejected 4 drops 0 id_gaps 18  audio  6495022 frames  usb to/err 0/0  recov 1 tx 0
+ 137 s  streaming  fps  60  frames    7527 rejected 4 drops 0 id_gaps 18  audio  6543021 frames  usb to/err 0/0  recov 1 tx 0
+ 138 s  streaming  fps  60  frames    7587 rejected 4 drops 0 id_gaps 18  audio  6591021 frames  usb to/err 0/0  recov 1 tx 0
+ 139 s  streaming  fps  60  frames    7647 rejected 4 drops 0 id_gaps 18  audio  6639020 frames  usb to/err 0/0  recov 1 tx 0
+ 140 s  streaming  fps  60  frames    7707 rejected 4 drops 0 id_gaps 18  audio  6687019 frames  usb to/err 0/0  recov 1 tx 0
+ 141 s  streaming  fps  61  frames    7768 rejected 4 drops 0 id_gaps 18  audio  6735819 frames  usb to/err 0/0  recov 1 tx 0
+ 142 s  streaming  fps  60  frames    7828 rejected 4 drops 0 id_gaps 18  audio  6783818 frames  usb to/err 0/0  recov 1 tx 0
+ 143 s  streaming  fps  60  frames    7888 rejected 4 drops 0 id_gaps 18  audio  6831818 frames  usb to/err 0/0  recov 1 tx 0
+ 144 s  streaming  fps  60  frames    7948 rejected 4 drops 0 id_gaps 18  audio  6879817 frames  usb to/err 0/0  recov 1 tx 0
+ 145 s  streaming  fps  60  frames    8008 rejected 4 drops 0 id_gaps 18  audio  6927817 frames  usb to/err 0/0  recov 1 tx 0
+ 146 s  streaming  fps  60  frames    8068 rejected 4 drops 0 id_gaps 18  audio  6975816 frames  usb to/err 0/0  recov 1 tx 0
+ 147 s  streaming  fps  61  frames    8129 rejected 4 drops 0 id_gaps 18  audio  7024616 frames  usb to/err 0/0  recov 1 tx 0
+ 148 s  streaming  fps  60  frames    8189 rejected 4 drops 0 id_gaps 18  audio  7072615 frames  usb to/err 0/0  recov 1 tx 0
+ 149 s  streaming  fps  60  frames    8249 rejected 4 drops 0 id_gaps 18  audio  7120615 frames  usb to/err 0/0  recov 1 tx 0
+ 150 s  streaming  fps  60  frames    8309 rejected 4 drops 0 id_gaps 18  audio  7168614 frames  usb to/err 0/0  recov 1 tx 0
+ 151 s  streaming  fps  60  frames    8369 rejected 4 drops 0 id_gaps 18  audio  7216614 frames  usb to/err 0/0  recov 1 tx 0
+ 152 s  streaming  fps  60  frames    8429 rejected 4 drops 0 id_gaps 19  audio  7265413 frames  usb to/err 0/0  recov 1 tx 0
+ 153 s  streaming  fps  60  frames    8489 rejected 5 drops 0 id_gaps 19  audio  7313412 frames  usb to/err 0/0  recov 1 tx 0
+ 154 s  streaming  fps  60  frames    8549 rejected 5 drops 0 id_gaps 19  audio  7361412 frames  usb to/err 0/0  recov 1 tx 0
+ 155 s  streaming  fps  61  frames    8610 rejected 5 drops 0 id_gaps 19  audio  7410211 frames  usb to/err 0/0  recov 1 tx 0
+ 156 s  streaming  fps  60  frames    8670 rejected 5 drops 0 id_gaps 19  audio  7458211 frames  usb to/err 0/0  recov 1 tx 0
+ 157 s  streaming  fps  60  frames    8730 rejected 5 drops 0 id_gaps 19  audio  7506210 frames  usb to/err 0/0  recov 1 tx 0
+ 158 s  streaming  fps  60  frames    8790 rejected 5 drops 0 id_gaps 19  audio  7554210 frames  usb to/err 0/0  recov 1 tx 0
+ 159 s  streaming  fps  60  frames    8850 rejected 5 drops 0 id_gaps 19  audio  7602209 frames  usb to/err 0/0  recov 1 tx 0
+ 160 s  streaming  fps  61  frames    8911 rejected 5 drops 0 id_gaps 19  audio  7651009 frames  usb to/err 0/0  recov 1 tx 0
+ 161 s  streaming  fps  60  frames    8971 rejected 5 drops 0 id_gaps 19  audio  7699008 frames  usb to/err 0/0  recov 1 tx 0
+ 162 s  streaming  fps  18  frames    8989 rejected 5 drops 0 id_gaps 19  audio  7713408 frames  usb to/err 0/0  recov 1 tx 0
+  stop sequence: OK
+17:59:17.917 state: idle (OK) stopped
+session: 162.0 s, 8989 video frames delivered, 7713408 audio frames (47616/s), audio rms 783.0, starts 2, recoveries 1
+transcript: captures/transcripts/2026-11-20-175635-console-usb.txt
