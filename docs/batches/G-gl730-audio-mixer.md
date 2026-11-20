@@ -282,3 +282,13 @@ Remaining suspects for the break (none confirmed):
 1. The **VX8897** sits in the audio path (A/V delay for frame-rate conversion) and passes zeros until its `SetParam` tables are loaded. We only send `SetAllOutputMode`.
 2. An ADV7604 audio-output setting we do not match (which AP pin carries I2S data, MCLK ratio; AFE 0xB5 = 0x00 = 128 fs, which matches the ADV7511's 0x0A ratio set by the driver).
 3. The GL730 game-input interface format (regs 0x0E–0x12) does not match the ADV7604's 24-bit I2S.
+
+## Suspect 1 (VX8897 in the audio path): ruled out (static, 2026-11-20)
+- The VX8897 mode is chosen in `0x154f0` from dev `+0x540` (`SCALER_OP_MODE`, INF = 2, "user control"). In mode 2 with `+0x548` = 0 (user scaler off; INF `UserEnableScaler` = 0), the driver only calls `SetMode(1)` = `HWReset` + `SetAllOutputMode(1)` (0x8A bit 1, 0x0D bit 7) and **never `SetParam`**. The 12 `REG_..._To_...` tables are frame-rate-conversion presets for scaler modes. `HardwareInit` is empty. `OBSERVED`
+- That is exactly what batch V2 does. So on Windows the VX8897 is in the same state as on our card, and it cannot explain the silent audio. `INFERRED`, strong
+
+## Address 0x30 reconsidered: VX8897 or TI AIC3101?
+- `TI3101Init` (`0x40d58`) is called **only** from five handlers that first check a magic value 0x57414E47 and run an AT88 routine (`0x194d0`, `0x19630`, `0x197c8`, …). Before calling it they pulse **PCA9539A P0 pin 5** (1 → 0 → 1); this is why pin 5 was once labelled "AT88-related". It is not in the normal bring-up. `OBSERVED`
+- The codec's bus is 1 unless DevConfig byte 0x12 = 0. The flash fallback only replaces a blank byte **0x13** (with 3); a blank 0x12 stays 0xFF → bus 1. R8 found nothing on bus 1. `OBSERVED`
+- A TLV320AIC3101's 7-bit address is 0x18, the same 8-bit 0x30 where "VX8897" answers on bus 0. If DevConfig 0x12 = 0 on this board, the codec would be **on bus 0 at 0x30**. In that case the chip we have been calling VX8897 might be the codec, or the two share the address through some arrangement we do not know. Our only evidence about 0x30 is 0x8A and 0x0D read back after V2. `GUESSED`
+- A cheap read-only test separates the two. A TLV320AIC3101 resets to known page-0 values (public TI datasheet), and the VX8897's registers are unknown. Reading 0x30 page 0 (0x00–0x6D) and comparing would settle it.
