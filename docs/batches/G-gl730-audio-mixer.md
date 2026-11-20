@@ -168,3 +168,30 @@ Plain writes are sent exactly as the driver does (none skipped). The 6 bit-field
 Guard: GL730 answers (reg 0x00 readable) and PCA9539A output P1 = 0xCF (reset released). Stop at the first unacknowledged write.
 
 After G2: `ripsawctl run 3` with the side-block bytes saved; decode as 48 kHz stereo and check against what the Mac plays. Also look at the Lenovo on HDMI OUT (the TX volumes are part of G2).
+
+## G2 result (2026-11-20)
+- Sent: all 117 writes acknowledged (`captures/transcripts/2026-11-20-034708-glinit.txt`). Readback of 0x05–0x61 matches the G2 table (`captures/transcripts/2026-11-20-035045-gl730dump.txt`). `OBSERVED`
+- Audio bytes now flow: 572,772 side-block bytes in 3 s (190.9 kB/s, about 48 kHz × 2 ch × 16 bit). Before G2 there were none. `OBSERVED`
+- Format: 16-bit little-endian, stereo interleaved. Odd bytes are only 0x00/0xFF, so the samples are small signed values. `OBSERVED`
+- Content: noise of ±2 LSB only, with no 1 kHz component, while the Mac played a 1 kHz tone to "Razer Ripsaw" (HDMI, 48 kHz). The receiver showed TMDS lock and HDMI mode. `OBSERVED`. The noise looks like an idle ADC (the analog/"external" input), not digital HDMI silence, which would be exact zeros. `INFERRED`
+
+## Why the volumes are probably wrong: registry key mismatch
+- The INF writes `ANALOG_INPUT` and the four `*_VOLUME` values under `...\AVMU3\Parameters\Ripsaw`. `OBSERVED` (`Ripsawx64.inf` lines 132–136)
+- The driver's GL730 init reads them from a different, hard-coded key: `...\AVMU3\Parameters\GL730`. `OBSERVED` (UTF-16 string at file offset 0x4c420 in the .sys; GL730 init decompile)
+- When the read fails, the registry helper stores 0 in the output (`RtlQueryRegistryValues` < 0 → `*out = 0`). The volume setter then writes the value back to the GL730 key, so it stays 0 from then on. No other file in the package mentions these names. The property page only handles the external input selector. `OBSERVED` (decompile, string scan)
+- So on Windows the four volume register pairs are written with **0x00**, not 1/2/3/4. `INFERRED`, strong. The register map also fits 0x3F = "mute/min" (the init first sets every gain register to 0x3F, then sets the chosen paths), so 0x00 is probably full level. `INFERRED`
+
+## G3 (proposed, NOT approved): volumes to the Windows effective value 0x00
+Eight exact writes:
+```
+01 4a 01 47 00   PC game volume, L
+01 4a 01 48 00   PC game volume, R
+01 4a 01 45 00   PC external volume, L
+01 4a 01 46 00   PC external volume, R
+01 4a 01 4f 00   TX game volume, L
+01 4a 01 50 00   TX game volume, R
+01 4a 01 4d 00   TX external volume, L
+01 4a 01 4e 00   TX external volume, R
+```
+Guard: as G2 (GL730 answers, PCA9539A P1 = 0xCF). Undo: the G2 entries for these registers (values 01/02/03/04) are already on the allowlist.
+Test after: play the 1 kHz tone, `ripsawctl run 3` with `RS_SIDE_FILE`, then a Goertzel check at 1 kHz. Also look at the Lenovo (TX volumes).
