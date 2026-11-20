@@ -12,11 +12,19 @@ typedef struct {
     unsigned tmds_mhz;         /* TMDS clock, MHz (integer) */
     int interlaced;
     unsigned fps;              /* rounded to 24/25/30/50/60, 0 if unknown */
+    int ntsc;                  /* 1: the 1000/1001 rate (59.94), 0: exact (60) or not determined */
 } rs_mode;
 
 /* Rounds TMDS / (htotal * vtotal) to the nearest standard rate (24, 25, 30, 50, 60) if within
  * 3 %, else 0. Pure. */
 unsigned rs_mode_fps(unsigned tmds_mhz, unsigned htotal, unsigned vtotal);
+
+/* 60 vs 59.94 Hz from the receiver's CP measurement (CP 0xB1[5:0]:0xB2, 14 bits), with the reference
+ * values the AVerMedia GC551 driver uses (CheckTheFrameRate): 1080p 3385/3387, 720p 5082/5087,
+ * 480p 7264/7263. Returns 1 for 59.94, 0 for 60, -1 if the mode is not one of these. Pure. */
+int rs_mode_is_ntsc(unsigned width, unsigned height, unsigned fps, unsigned cp_lines);
+/* Reads CP 0xB1 and 0xB2 (R5 reads) into the 14-bit measurement. */
+int rs_rx_read_cp_lines(rs_transport *t, unsigned *value);
 
 /* FPGA codes for a progressive mode the Ripsaw EDID offers. Returns 0 and sets res and fr, or
  * -1 for an unsupported mode (interlaced, unknown size or rate). Pure. */

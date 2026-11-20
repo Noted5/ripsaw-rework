@@ -80,6 +80,9 @@ void rs_session_stop(rs_session *s);
 void rs_session_destroy(rs_session *s);
 rs_state rs_session_state(rs_session *s);
 void rs_session_get_counters(rs_session *s, rs_session_counters *c);
+/* One line for a host UI, e.g. "1920x1080 59.94p, 48 kHz stereo, USB 5 Gb/s, 0.5 missing frames/min,
+ * 2 restarts". Any thread. */
+void rs_session_describe(rs_session *s, char *out, size_t cap);
 /* Last known input condition; detail (may be NULL) receives e.g. "Input: 1920x1080i 60 Hz". Any thread. */
 rs_input rs_session_input(rs_session *s, char *detail, size_t cap);
 /* Runtime options (any thread): LED status display on/off (off = LED dark), pass-through supervision on/off. */

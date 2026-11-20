@@ -58,6 +58,8 @@ struct rs_session {
     volatile unsigned vol_gen;
     unsigned vol_applied;
     rs_input input;        /* guarded by mu */
+    int usb_speed;         /* libusb speed of the last open, 0 unknown */
+    uint64_t stream_start_ns; /* start of the current session's first stream, for per-minute rates */
     int16_t pcm[16384];    /* audio conversion buffer (worker thread) */
     char input_detail[64]; /* guarded by mu */
     int led_cur;           /* preset applied in this attempt, -1 = none yet (card may have been replugged) */
@@ -256,6 +258,7 @@ static int run_attempt(rs_session *s)
     const char *detail = NULL;
     rs_usb_info info;
     s->t = rs_usb_open(s->log, &info, &st, &detail);
+    if (s->t) s->usb_speed = info.speed;
     s->led_cur = -1;
     if (!s->t) {
         slog(s, "open failed: %s %s", rs_status_name(st), detail ? detail : "");
@@ -286,6 +289,10 @@ static int run_attempt(rs_session *s)
     int locked = (rx.io_6a & 0xE0) == 0xE0;
     if (r == RS_OK && locked) r = rs_rx_read_mode(s->t, &s->mode);
     if (r != RS_OK) return r;
+    if (locked && s->mode.fps == 60) { /* 60 vs 59.94 (CP measurement, R5 reads) */
+        unsigned lines = 0;
+        if (rs_rx_read_cp_lines(s->t, &lines) == RS_OK) s->mode.ntsc = rs_mode_is_ntsc(s->mode.width, s->mode.height, 60, lines) == 1;
+    }
     uint8_t res = 0, fr = 0;
     int supported = locked && rs_mode_fpga_codes(&s->mode, &res, &fr) == 0;
     if (ver != 0x64 || r06 != 0x00 || !supported || !s->t->stream_run) {
@@ -349,7 +356,9 @@ static int run_attempt(rs_session *s)
     else {
         s->cnt.starts++;
         char det[96];
-        snprintf(det, sizeof det, "%ux%u UYVY %up, 48 kHz stereo", s->mode.width, s->mode.height, s->mode.fps);
+        if (s->mode.ntsc) snprintf(det, sizeof det, "%ux%u UYVY 59.94p, 48 kHz stereo", s->mode.width, s->mode.height);
+        else snprintf(det, sizeof det, "%ux%u UYVY %up, 48 kHz stereo", s->mode.width, s->mode.height, s->mode.fps);
+        if (!s->stream_start_ns) s->stream_start_ns = rs_monotonic_ns();
         set_input(s, RS_INPUT_OK, NULL);
         set_state(s, RS_STATE_STREAMING, RS_OK, det);
         led_update(s, RS_LEDSTATE_CAPTURING);
@@ -526,6 +535,33 @@ rs_state rs_session_state(rs_session *s)
     rs_state st = s->state;
     pthread_mutex_unlock(&s->mu);
     return st;
+}
+
+void rs_session_describe(rs_session *s, char *out, size_t cap)
+{
+    if (!out || !cap) return;
+    if (!s) { snprintf(out, cap, "no session"); return; }
+    char in_detail[64];
+    rs_input in = rs_session_input(s, in_detail, sizeof in_detail);
+    const char *speed = s->usb_speed == 5 ? "USB 10 Gb/s" : s->usb_speed == 4 ? "USB 5 Gb/s" : s->usb_speed == 3 ? "USB 2.0 (too slow)"
+                      : s->usb_speed ? "USB (slow)" : "USB ?";
+    if (in != RS_INPUT_OK) {
+        const char *what = in == RS_INPUT_NO_SIGNAL ? "No HDMI signal" : in == RS_INPUT_OUT_OF_RANGE ? "Unsupported input"
+                         : in == RS_INPUT_PROTECTED ? "HDCP-protected input (not captured)" : in == RS_INPUT_NO_DEVICE ? "Card not found"
+                                                                                                : "Starting";
+        snprintf(out, cap, "%s%s%s, %s", what, in_detail[0] ? ": " : "", in_detail, speed);
+        return;
+    }
+    char rate[16];
+    if (s->mode.ntsc) snprintf(rate, sizeof rate, "59.94p");
+    else snprintf(rate, sizeof rate, "%up", s->mode.fps);
+    double mins = s->stream_start_ns ? (double)(rs_monotonic_ns() - s->stream_start_ns) / 60e9 : 0;
+    double gaps = (double)s->cnt.id_gaps;
+    if (mins >= 1.0)
+        snprintf(out, cap, "%ux%u %s, 48 kHz stereo, %s, %.1f missing frames/min, %llu restarts", s->mode.width, s->mode.height, rate,
+                 speed, gaps / mins, (unsigned long long)(s->cnt.recoveries));
+    else
+        snprintf(out, cap, "%ux%u %s, 48 kHz stereo, %s", s->mode.width, s->mode.height, rate, speed);
 }
 
 rs_input rs_session_input(rs_session *s, char *detail, size_t cap)

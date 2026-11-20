@@ -390,8 +390,16 @@ static void ripsaw_defaults(obs_data_t *settings)
 
 static obs_properties_t *ripsaw_properties(void *data)
 {
-    (void)data;
+    struct ripsaw_src *src = data;
     obs_properties_t *props = obs_properties_create();
+    char info[256];
+    rs_session_describe(src ? src->session : NULL, info, sizeof info);
+    obs_property_t *ip = obs_properties_add_text(props, "input_info", obs_module_text("InputInfo"), OBS_TEXT_INFO);
+    obs_property_set_long_description(ip, info);
+    obs_property_text_set_info_word_wrap(ip, true);
+    char label[300];
+    snprintf(label, sizeof label, "%s: %s", obs_module_text("InputInfo"), info);
+    obs_property_set_description(ip, label);
     obs_property_t *r = obs_properties_add_list(props, "color_range", obs_module_text("ColorRange"), OBS_COMBO_TYPE_LIST,
                                                 OBS_COMBO_FORMAT_INT);
     obs_property_list_add_int(r, obs_module_text("ColorRange.Partial"), 0);

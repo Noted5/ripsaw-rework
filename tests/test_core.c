@@ -1375,17 +1375,17 @@ static void test_mode_fps_and_fpga_codes(void)
         {720, 576, 50, 2, 3}, {640, 480, 60, 0, 0}};
     int all = 1;
     for (size_t i = 0; i < sizeof ok / sizeof ok[0]; i++) {
-        rs_mode m = {ok[i].w, ok[i].h, 0, 0, 0, 0, ok[i].fps};
+        rs_mode m = {ok[i].w, ok[i].h, 0, 0, 0, 0, ok[i].fps, 0};
         uint8_t res = 99, fr = 99;
         all &= rs_mode_fpga_codes(&m, &res, &fr) == 0 && res == ok[i].res && fr == ok[i].fr;
     }
     CHECK(all);
     uint8_t r, f;
-    rs_mode il = {1920, 540, 0, 0, 0, 1, 60};
+    rs_mode il = {1920, 540, 0, 0, 0, 1, 60, 0};
     CHECK(rs_mode_fpga_codes(&il, &r, &f) == -1);
-    rs_mode odd = {1366, 768, 0, 0, 0, 0, 60};
+    rs_mode odd = {1366, 768, 0, 0, 0, 0, 60, 0};
     CHECK(rs_mode_fpga_codes(&odd, &r, &f) == -1);
-    rs_mode nofps = {1920, 1080, 0, 0, 0, 0, 0};
+    rs_mode nofps = {1920, 1080, 0, 0, 0, 0, 0, 0};
     CHECK(rs_mode_fpga_codes(&nofps, &r, &f) == -1);
 }
 
@@ -1590,8 +1590,23 @@ static void test_v1_volume(void)
     CHECK(rs_mixer_set_volume(NULL, 100, 100) != RS_OK);
 }
 
+static void test_ntsc_detection(void)
+{
+    CHECK(rs_mode_is_ntsc(1920, 1080, 60, 3385) == 0);
+    CHECK(rs_mode_is_ntsc(1920, 1080, 60, 3387) == 1);
+    CHECK(rs_mode_is_ntsc(1920, 1080, 60, 3386) == 1); /* tie: 59.94, as the driver */
+    CHECK(rs_mode_is_ntsc(1280, 720, 60, 5081) == 0);
+    CHECK(rs_mode_is_ntsc(1280, 720, 60, 5088) == 1);
+    CHECK(rs_mode_is_ntsc(1920, 1080, 50, 3385) == -1);  /* only 60 vs 59.94 */
+    CHECK(rs_mode_is_ntsc(1920, 1080, 60, 0) == -1);
+    CHECK(rs_mode_is_ntsc(1920, 1080, 60, 9000) == -1);  /* far from both */
+    CHECK(rs_mode_is_ntsc(1024, 768, 60, 3385) == -1);
+    CHECK(rs_rx_read_cp_lines(NULL, NULL) != RS_OK);
+}
+
 int main(void)
 {
+    test_ntsc_detection();
     test_v1_volume();
     test_allowlist_s1_picture_adjust();
     test_status_screens();

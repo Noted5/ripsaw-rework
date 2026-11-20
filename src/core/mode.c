@@ -61,3 +61,31 @@ int rs_rx_read_mode(rs_transport *t, rs_mode *m)
     m->fps = rs_mode_fps(m->tmds_mhz, m->htotal, m->vtotal);
     return RS_OK;
 }
+
+int rs_mode_is_ntsc(unsigned width, unsigned height, unsigned fps, unsigned cp_lines)
+{
+    static const struct { unsigned w, h, exact, ntsc; } REF[] = {
+        {1920, 1080, 3385, 3387}, {1280, 720, 5082, 5087}, {720, 480, 7264, 7263}, {640, 480, 7264, 7262},
+    };
+    if (fps != 60 || cp_lines == 0) return -1;
+    for (size_t i = 0; i < sizeof REF / sizeof REF[0]; i++) {
+        if (REF[i].w != width || REF[i].h != height) continue;
+        int de = (int)cp_lines - (int)REF[i].exact, dn = (int)cp_lines - (int)REF[i].ntsc;
+        if (de < 0) de = -de;
+        if (dn < 0) dn = -dn;
+        if (de > 40 && dn > 40) return -1; /* far from both: not this measurement */
+        return de < dn ? 0 : 1; /* tie: 59.94, as the driver */
+    }
+    return -1;
+}
+
+int rs_rx_read_cp_lines(rs_transport *t, unsigned *value)
+{
+    if (!t || !value) return RS_ERR_ARG;
+    uint8_t hi = 0, lo = 0;
+    int r = rs_i2c_read8(t, 0x44, 0xB1, &hi);
+    if (r == RS_OK) r = rs_i2c_read8(t, 0x44, 0xB2, &lo);
+    if (r != RS_OK) return r;
+    *value = ((unsigned)(hi & 0x3F) << 8) | lo;
+    return RS_OK;
+}
