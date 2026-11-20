@@ -51,3 +51,6 @@ Direct-port operation, other modes (720p60, 1080p30, mode changes), HDMI unplug/
 ## Latency (2026-11-20)
 **Capture latency, automated** (`ripsawctl latency 20`, `tools/latency/clock.html` full screen on the Ripsaw display; transcript `captures/transcripts/2026-11-20-142257-latency.txt`): 1,184 frames in 20 s, **1,184 decoded** (0 torn or missing). Time from the page drawing a timestamp (`requestAnimationFrame`, wall clock) to the frame being complete in libripsaw: **min 31.0 ms, median 48.0 ms, mean 49.5 ms, p95 65.0 ms, max 66.1 ms**. `OBSERVED`
 This includes the Mac's own compositor and scan-out (the page draws before the frame is shown, typically 1–2 refreshes), the HDMI link, the card's whole-frame buffering and USB. Timestamps are whole milliseconds.
+
+**End-to-end into OBS, screenshot** (user's Cmd-Shift-3 screenshot at 14:26:07, one sample): the clock on the Mac's main screen reads **14:26:07.297**, and OBS's preview of the Ripsaw source shows **14:26:07.210**. **End-to-end ≈ 87 ms**, under the 100 ms target. `OBSERVED` (one sample)
+Conditions: OBS 33.0.1 canvas running at **30 fps** (status bar "30.00 / 30.00 FPS"), which alone can add up to 33 ms. The main-screen clock and the OBS preview each have up to one refresh of display uncertainty (±16.7 ms at 60 Hz). Still to do: more samples, and OBS at 60 fps.
