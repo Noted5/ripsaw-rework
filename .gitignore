@@ -25,3 +25,6 @@ captures/raw/
 
 # Third-party datasheets (reference only, not ours to redistribute)
 *.pdf
+*.PDF
+*.avif
+08big.jpg

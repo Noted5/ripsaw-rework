@@ -1,0 +1,40 @@
+# ripsawctl ledread
+# 2026-11-20T20:39:34.413 open 1532:0D00: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T20:39:34.414 GET_DESCRIPTOR(string, serial): OK
+# 2026-11-20T20:39:34.414 kernel driver active on interface 0: no
+# 2026-11-20T20:39:34.416 claim interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T20:39:34.416 allowlist P1
+OUT ep=0x01 len=5 data=0210010100 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=64
+# 2026-11-20T20:39:34.416 allowlist R12
+OUT ep=0x01 len=5 data=0210010180 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T20:39:34.417 allowlist R12
+OUT ep=0x01 len=5 data=0210010181 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T20:39:34.418 allowlist R12
+OUT ep=0x01 len=5 data=0210010182 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T20:39:34.418 allowlist R12
+OUT ep=0x01 len=5 data=0210010183 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T20:39:34.419 allowlist R12
+OUT ep=0x01 len=5 data=0210010184 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T20:39:34.419 allowlist R12
+OUT ep=0x01 len=5 data=0210010185 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T20:39:34.420 allowlist R12
+OUT ep=0x01 len=5 data=0210010186 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T20:39:34.420 allowlist R12
+OUT ep=0x01 len=5 data=0210010187 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T20:39:34.421 allowlist R12
+OUT ep=0x01 len=5 data=0210010188 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T20:39:34.422 allowlist R12
+OUT ep=0x01 len=5 data=0210010189 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T20:39:34.423 release interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T20:39:34.423 closed

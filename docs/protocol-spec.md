@@ -299,3 +299,19 @@ _Not started. Strings: `HDCP authenticated`, `HDCP timer reach, reset !!`, `VSTA
 - **Audio in the stream**: `00 FF FF 58` side blocks carry 16-bit little-endian, stereo interleaved, 48 kHz PCM (about 3,200 bytes per frame at 60 fps). `OBSERVED`
 - **ADV7511 HDMI transmitter** at 0x7A (packet memory 0x70, EDID 0x7E, CEC 0x78) drives HDMI OUT: batches T1–T5, supervision `rs_tx_poll` (`docs/batches/T-hdmi-transmitter.md`). Its CSC coefficient pairs latch on the low-byte write.
 - **Video colour encoding** (measured with a test pattern, 2026-11-20): UYVY 4:2:2, **BT.709, full range**, with values limited to 1…254 (0x00/0xFF are marker bytes). `OBSERVED`
+
+## 13. Board photo cross-check (2026-11-20)
+Source: a photo of a GC550 "Ver. A" board (`08big.jpg`, from ixbt.com's GC550 review, supplied by the user; git-ignored). Chip markings read from the photo, `OBSERVED` (photo), compared with what we found on the card:
+| Photo marking | Our finding | Agreement |
+|---|---|---|
+| Lattice **LFE3-17EA-6MG328C** (ECP3 FPGA) | FPGA at I²C 0x20; the driver's class name is `CLFE3` | yes |
+| Cypress **CYUSB3014-BZX** (EZ-USB FX3) | USB 3 bridge, bulk EP 0x01/0x81/0x83 | yes |
+| ADI **ADV7604 BBCZ-5** | HDMI receiver | yes |
+| ADI **ADV7513 BSWZ** | HDMI transmitter; we called it "ADV7511-family" (chip ID reads 75 11). The ADV7513 is a lower-cost member of the same family | yes. Correction: it is an ADV7513 |
+| NXP **PCA9539A** | GPIO expander at 0xE8 | yes |
+| TI **AC3101** (TLV320AIC3101) | codec at 0x30 (R11) | yes, confirms R11 |
+| **42L73C** (Cirrus Logic CS42L73-family audio codec/mixer, `INFERRED` from the marking) | the chip at 0x94 that we called "GL730" after the driver's name. CS42L73 parts use I²C address 0x94 | plausible; the driver name may be an internal codename |
+| Winbond 25Q-series SPI flash (U33, next to the FPGA) | not accessed, and never will be (flash rule) | n/a |
+| 2 × TI **CDCE913** clock synthesisers, several **LVC244A** buffers | not addressed by us | n/a |
+| Several small LEDs (D3–D6 area), two-colour | LED channel 1 = red, channel 2 = green (L2 test) | consistent |
+| JTAG header (TDI/TDO/TMS/TCK), UART header (GND/RX/TX/5V) | not used, and must not be | n/a |
