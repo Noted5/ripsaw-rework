@@ -310,7 +310,7 @@ Source: a photo of a GC550 "Ver. A" board (`08big.jpg`, from ixbt.com's GC550 re
 | ADI **ADV7513 BSWZ** | HDMI transmitter; we called it "ADV7511-family" (chip ID reads 75 11). The ADV7513 is a lower-cost member of the same family | yes. Correction: it is an ADV7513 |
 | NXP **PCA9539A** | GPIO expander at 0xE8 | yes |
 | TI **AC3101** (TLV320AIC3101) | codec at 0x30 (R11) | yes, confirms R11 |
-| **42L73C** (Cirrus Logic CS42L73-family audio codec/mixer, `INFERRED` from the marking) | the chip at 0x94 that we called "GL730" after the driver's name. CS42L73 parts use I²C address 0x94 | plausible; the driver name may be an internal codename |
+| **42L73C** (Cirrus Logic CS42L73 audio codec/mixer) | the chip at 0x94 that we called "GL730" after the driver's name | **yes**: the CS42L73 manual's mixer map (0x35–0x54, 6-bit attenuation, 0x3F = mute) matches our G1–G4 observations exactly (`docs/batches/V1-volume.md`) |
 | Winbond 25Q-series SPI flash (U33, next to the FPGA) | not accessed, and never will be (flash rule) | n/a |
 | 2 × TI **CDCE913** clock synthesisers, several **LVC244A** buffers | not addressed by us | n/a |
 | Several small LEDs (D3–D6 area), two-colour | LED channel 1 = red, channel 2 = green (L2 test) | consistent |
