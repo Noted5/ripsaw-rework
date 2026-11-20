@@ -18,10 +18,10 @@ All writes go to the ADV7604 **CP map** (I²C 0x44, wire address 0x22) through t
 The driver adds a small per-mode offset to brightness and contrast (`GetBrightnessOffset` / `GetContrastOffset`, tables by input format). Those offsets are **not** part of this proposal: the plugin's neutral position sends the neutral values. Hue is listed in the registry, but the Ripsaw build has no hue write, so it is left out.
 
 ## Proposed steps (each needs approval before it goes on the allowlist)
-1. **Read first (already allowed, R5 = CP map reads):** CP 0x3A–0x3E, to record the current values. With OBS closed: `ripsawctl i2cdump 44 3a 5`.
+1. **Read first (already allowed, R5 = CP map reads): done 2026-11-20** (`captures/transcripts/2026-11-20-234453-cp-adjust-read.txt`). CP 0x3A–0x3E = `80 80 00 00 00`: contrast and saturation neutral, brightness 0, hue 0, adjust off. `OBSERVED`
 2. **S1-W, writes:**
    - `01 22 01 3A VV`, `01 22 01 3B VV`, `01 22 01 3C VV` for any VV (the slider value).
-   - `01 22 01 3E VV`, where VV is exactly the value read in step 1 with bit 7 set, or that value as read (to switch it off). Both values are pinned in the allowlist after the read; no other 0x3E value is accepted.
+   - `01 22 01 3E 80` (adjust on) and `01 22 01 3E 00` (adjust off, the value read). No other 0x3E value is accepted.
 3. **Test:**
    - Set brightness, contrast and saturation to visible values while the console shows a menu. The user compares the OBS preview and the Lenovo.
    - Return to neutral, check the picture against the earlier colour test, then switch the enable bit off.
