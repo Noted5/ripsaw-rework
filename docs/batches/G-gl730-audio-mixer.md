@@ -1,6 +1,6 @@
 # Batch G: GL730 audio mixer (proposal)
 
-Status: **proposal, waiting for the user's approval** (G1 now; G2 after G1's reads).
+Status: **G1 approved and sent (2026-11-20 03:43): the GL730 answers. G2 waiting for the user's approval.**
 
 ## Finding (2026-11-20)
 - Batch A (FPGA reg 0x07 := 0x0F) took effect (read back 0x0F), but the audio side blocks stay empty.
@@ -36,3 +36,135 @@ Guard: output P1 = 0x4F and config P1 = 0x09.
 
 ## Risk
 G1 is the driver's own reset pulse on a volatile GPIO. R7 reads only registers the driver reads.
+
+## G1 result (2026-11-20 03:43, `captures/transcripts/2026-11-20-034318-glreset.txt`)
+- Guard passed (output P1 0x4F, config P1 0x09); pulse 1 → 0 → 1 sent; output P1 now 0xCF.
+- **The GL730 answers** at 0x94 (reg 0x00 = 0x00). All 99 R7 registers read (`docs/raw/gl730-after-reset-2026-11-20.txt`), 0 refused, 0 writes. Power-on defaults include volumes 0x45–0x50 = 0x3F.
+- A 3 s capture right after: video perfect, **audio side blocks still empty**. So the mixer needs its configuration.
+
+## G2: exact packets for approval (117)
+Plain writes are sent exactly as the driver does (none skipped). The 6 bit-field writes act on registers already written earlier in this same sequence, so their values are fixed and do not depend on what the chip held before. No packet touches 0x04 or 0x62–0x7D.
+```
+  0 01 4a 01 06 f1  write
+  1 01 4a 01 07 df  write
+  2 01 4a 01 08 3f  write
+  3 01 4a 01 09 50  write
+  4 01 4a 01 0a 53  write
+  5 01 4a 01 0b 00  write
+  6 01 4a 01 0c 00  write
+  7 01 4a 01 0d 15  write
+  8 01 4a 01 0e 00  write
+  9 01 4a 01 0f 15  write
+ 10 01 4a 01 10 00  write
+ 11 01 4a 01 11 15  write
+ 12 01 4a 01 12 00  write
+ 13 01 4a 01 13 06  write
+ 14 01 4a 01 14 00  write
+ 15 01 4a 01 15 00  write
+ 16 01 4a 01 16 00  write
+ 17 01 4a 01 17 00  write
+ 18 01 4a 01 18 00  write
+ 19 01 4a 01 19 00  write
+ 20 01 4a 01 1a 00  write
+ 21 01 4a 01 1b 00  write
+ 22 01 4a 01 1c 00  write
+ 23 01 4a 01 1d 00  write
+ 24 01 4a 01 1e 00  write
+ 25 01 4a 01 1f 00  write
+ 26 01 4a 01 20 00  write
+ 27 01 4a 01 21 00  write
+ 28 01 4a 01 22 00  write
+ 29 01 4a 01 23 00  write
+ 30 01 4a 01 24 00  write
+ 31 01 4a 01 25 00  write
+ 32 01 4a 01 26 00  write
+ 33 01 4a 01 27 7f  write
+ 34 01 4a 01 28 00  write
+ 35 01 4a 01 29 00  write
+ 36 01 4a 01 2a 3f  write
+ 37 01 4a 01 2b 00  write
+ 38 01 4a 01 2c 00  write
+ 39 01 4a 01 2d 3f  write
+ 40 01 4a 01 2e 00  write
+ 41 01 4a 01 2f 00  write
+ 42 01 4a 01 30 3f  write
+ 43 01 4a 01 31 00  write
+ 44 01 4a 01 32 00  write
+ 45 01 4a 01 33 00  write
+ 46 01 4a 01 34 18  write
+ 47 01 4a 01 35 3f  write
+ 48 01 4a 01 36 3f  write
+ 49 01 4a 01 37 3f  write
+ 50 01 4a 01 38 3f  write
+ 51 01 4a 01 39 3f  write
+ 52 01 4a 01 3a 3f  write
+ 53 01 4a 01 3b 3f  write
+ 54 01 4a 01 3c 3f  write
+ 55 01 4a 01 3d 3f  write
+ 56 01 4a 01 3e 3f  write
+ 57 01 4a 01 3f 3f  write
+ 58 01 4a 01 40 3f  write
+ 59 01 4a 01 41 3f  write
+ 60 01 4a 01 42 3f  write
+ 61 01 4a 01 43 3f  write
+ 62 01 4a 01 44 3f  write
+ 63 01 4a 01 45 3f  write
+ 64 01 4a 01 46 3f  write
+ 65 01 4a 01 47 3f  write
+ 66 01 4a 01 48 3f  write
+ 67 01 4a 01 49 3f  write
+ 68 01 4a 01 4a 3f  write
+ 69 01 4a 01 4b 3f  write
+ 70 01 4a 01 4c 3f  write
+ 71 01 4a 01 4d 3f  write
+ 72 01 4a 01 4e 3f  write
+ 73 01 4a 01 4f 3f  write
+ 74 01 4a 01 50 3f  write
+ 75 01 4a 01 51 3f  write
+ 76 01 4a 01 52 3f  write
+ 77 01 4a 01 53 3f  write
+ 78 01 4a 01 54 3f  write
+ 79 01 4a 01 55 aa  write
+ 80 01 4a 01 56 3f  write
+ 81 01 4a 01 57 3f  write
+ 82 01 4a 01 58 3f  write
+ 83 01 4a 01 59 3f  write
+ 84 01 4a 01 5a 3f  write
+ 85 01 4a 01 5b 3f  write
+ 86 01 4a 01 5c 3f  write
+ 87 01 4a 01 5d 3f  write
+ 88 01 4a 01 5e 00  write
+ 89 01 4a 01 5f 00  write
+ 90 01 4a 01 0b 08  bits 1..3 := 4 (0x00 -> 0x08)
+ 91 01 4a 01 06 00  write
+ 92 01 4a 01 07 06  write
+ 93 01 4a 01 08 3e  write
+ 94 01 4a 01 0c 00  write
+ 95 01 4a 01 0d 10  write
+ 96 01 4a 01 0e 24  write
+ 97 01 4a 01 0f 90  write
+ 98 01 4a 01 11 90  write
+ 99 01 4a 01 12 99  write
+100 01 4a 01 34 38  bits 5..5 := 1 (0x18 -> 0x38)
+101 01 4a 01 14 00  bits 7..7 := 0 (0x00 -> 0x00)
+102 01 4a 01 14 00  bits 3..3 := 0 (0x00 -> 0x00)
+103 01 4a 01 47 01  write
+104 01 4a 01 48 01  write
+105 01 4a 01 45 02  write
+106 01 4a 01 46 02  write
+107 01 4a 01 4f 03  write
+108 01 4a 01 50 03  write
+109 01 4a 01 4d 04  write
+110 01 4a 01 4e 04  write
+111 01 4a 01 14 00  bits 4..4 := 0 (0x00 -> 0x00)
+112 01 4a 01 14 00  bits 0..0 := 0 (0x00 -> 0x00)
+113 01 4a 01 37 20  write
+114 01 4a 01 38 20  write
+115 01 4a 01 15 08  write
+116 01 4a 01 16 08  write
+```
+(`01 4A 01 RR VV` = I²C write to GL730 0x94, register RR, value VV.)
+
+Guard: GL730 answers (reg 0x00 readable) and PCA9539A output P1 = 0xCF (reset released). Stop at the first unacknowledged write.
+
+After G2: `ripsawctl run 3` with the side-block bytes saved; decode as 48 kHz stereo and check against what the Mac plays. Also look at the Lenovo on HDMI OUT (the TX volumes are part of G2).
