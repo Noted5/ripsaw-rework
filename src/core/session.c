@@ -49,6 +49,11 @@ struct rs_session {
     uint8_t audio_tail[4];
     size_t audio_tail_n;
     volatile int activity; /* RS_ACT_* from the host */
+    volatile int led_off;  /* host option: LED dark instead of the status scheme */
+    volatile int tx_off;   /* host option: no pass-through supervision */
+    rs_input input;        /* guarded by mu */
+    int16_t pcm[16384];    /* audio conversion buffer (worker thread) */
+    char input_detail[64]; /* guarded by mu */
     int led_cur;           /* preset applied in this attempt, -1 = none yet (card may have been replugged) */
 };
 
@@ -78,6 +83,14 @@ static void slog(rs_session *s, const char *fmt, ...)
 
 static void bu_log(void *ctx, const char *line) { slog((rs_session *)ctx, "bring-up: %s", line); }
 
+static void set_input(rs_session *s, rs_input in, const char *detail)
+{
+    pthread_mutex_lock(&s->mu);
+    s->input = in;
+    snprintf(s->input_detail, sizeof s->input_detail, "%s", detail ? detail : "");
+    pthread_mutex_unlock(&s->mu);
+}
+
 static void set_state(rs_session *s, rs_state st, int status, const char *detail)
 {
     pthread_mutex_lock(&s->mu);
@@ -98,7 +111,7 @@ static void msleep_interruptible(rs_session *s, unsigned ms)
 static void led_update(rs_session *s, rs_led_state st)
 {
     if (s->cfg.no_led || !s->t) return;
-    rs_led_preset want = rs_led_choose(st, s->mode.height, s->activity);
+    rs_led_preset want = s->led_off ? RS_LED_OFF : rs_led_choose(st, s->mode.height, s->activity);
     if ((int)want == s->led_cur) return;
     int r = RS_OK;
     if (s->led_cur < 0) r = rs_led_init(s->t);
@@ -112,7 +125,7 @@ static void side_cb(void *ctx, const uint8_t *p, size_t n)
 {
     rs_session *s = ctx;
     if (!s->cb.on_audio || n == 0 || s->protected_flag) return;
-    static int16_t pcm[16384];
+    int16_t *pcm = s->pcm;
     size_t frames = 0;
     while (n > 0) {
         size_t take = 4 - s->audio_tail_n;
@@ -125,7 +138,7 @@ static void side_cb(void *ctx, const uint8_t *p, size_t n)
             pcm[2 * frames] = (int16_t)(s->audio_tail[0] | (s->audio_tail[1] << 8));
             pcm[2 * frames + 1] = (int16_t)(s->audio_tail[2] | (s->audio_tail[3] << 8));
             s->audio_tail_n = 0;
-            if (++frames == sizeof pcm / sizeof pcm[0] / 2) {
+            if (++frames == sizeof s->pcm / sizeof s->pcm[0] / 2) {
                 rs_audio_buffer ab = {pcm, frames, 48000, 2, rs_monotonic_ns()};
                 s->cb.on_audio(s->cb.ctx, &ab);
                 s->cnt.audio_frames += frames;
@@ -174,6 +187,7 @@ static int protected_wait(rs_session *s, unsigned w, unsigned h)
 {
     s->protected_flag = 1;
     s->cnt.protected_events++;
+    set_input(s, RS_INPUT_PROTECTED, NULL);
     set_state(s, RS_STATE_PROTECTED, RS_OK, "HDCP-encrypted input: not captured");
     slog(s, "input is HDCP-encrypted: showing the protected-content frame");
     if (w == 0 || h == 0) { w = 1920; h = 1080; }
@@ -206,7 +220,11 @@ static int run_attempt(rs_session *s)
     rs_usb_info info;
     s->t = rs_usb_open(s->log, &info, &st, &detail);
     s->led_cur = -1;
-    if (!s->t) { slog(s, "open failed: %s %s", rs_status_name(st), detail ? detail : ""); return st ? st : RS_ERR_NO_DEVICE; }
+    if (!s->t) {
+        slog(s, "open failed: %s %s", rs_status_name(st), detail ? detail : "");
+        if (st == RS_ERR_NO_DEVICE || st == RS_OK) set_input(s, RS_INPUT_NO_DEVICE, NULL);
+        return st ? st : RS_ERR_NO_DEVICE;
+    }
     rs_bringup_report rep;
     int r = rs_bringup(s->t, s->edid, bu_log, s, &rep);
     if (r != RS_OK) { slog(s, "bring-up failed: %s", rs_status_name(r)); return r; }
@@ -231,7 +249,16 @@ static int run_attempt(rs_session *s)
             slog(s, "not ready to stream: FPGA 0x%02X/0x%02X/0x%02X, input %ux%u%s total %ux%u, TMDS %u MHz, %u fps%s", ver, r05,
                  r06, s->mode.width, s->mode.height, s->mode.interlaced ? "i" : "p", s->mode.htotal, s->mode.vtotal,
                  s->mode.tmds_mhz, s->mode.fps, supported ? "" : " (unsupported mode)");
-        else {
+        if (locked && !supported) {
+            char d[64];
+            snprintf(d, sizeof d, "Input: %ux%u%s %u Hz", s->mode.width, s->mode.height, s->mode.interlaced ? "i" : "p",
+                     s->mode.fps);
+            set_input(s, RS_INPUT_OUT_OF_RANGE, d);
+        } else if (locked) {
+            set_input(s, RS_INPUT_UNKNOWN, NULL);
+        }
+        if (!locked) {
+            set_input(s, RS_INPUT_NO_SIGNAL, NULL);
             slog(s, "not ready to stream: FPGA 0x%02X/0x%02X/0x%02X, receiver not locked", ver, r05, r06);
             rs_rx_pll_gear(s->t, 0); /* P2: back to the input-select gear while there is no lock */
         }
@@ -279,6 +306,7 @@ static int run_attempt(rs_session *s)
         s->cnt.starts++;
         char det[96];
         snprintf(det, sizeof det, "%ux%u UYVY %up, 48 kHz stereo", s->mode.width, s->mode.height, s->mode.fps);
+        set_input(s, RS_INPUT_OK, NULL);
         set_state(s, RS_STATE_STREAMING, RS_OK, det);
         led_update(s, RS_LEDSTATE_CAPTURING);
     }
@@ -301,7 +329,7 @@ static int run_attempt(rs_session *s)
     int have_id = 0;
     uint8_t last_id = 0;
     while (!s->io_stop && !s->stop_req && frame) {
-        if (rs_ring_pop(s->ring, frame, s->frame_bytes, &fi, 100)) {
+        if (rs_ring_pop_swap(s->ring, &frame, &fi, 100)) { /* no copy: buffers are exchanged */
             s->cnt.frames++;
             last_frame = fi.t_ns;
             if (have_id) s->cnt.id_gaps += rs_frame_id_gap(last_id, fi.id);
@@ -339,7 +367,7 @@ static int run_attempt(rs_session *s)
                 mode_changed = 1;
                 break;
             }
-            if (!s->cfg.no_tx_watch) {
+            if (!s->cfg.no_tx_watch && !s->tx_off) {
                 int did = 0, tr = rs_tx_poll(s->t, &txw, &did);
                 if (did) { s->cnt.tx_reinits++; slog(s, "pass-through re-init after monitor hot-plug: %s", rs_status_name(tr)); }
             }
@@ -448,6 +476,26 @@ rs_state rs_session_state(rs_session *s)
     rs_state st = s->state;
     pthread_mutex_unlock(&s->mu);
     return st;
+}
+
+rs_input rs_session_input(rs_session *s, char *detail, size_t cap)
+{
+    if (!s) return RS_INPUT_UNKNOWN;
+    pthread_mutex_lock(&s->mu);
+    rs_input in = s->input;
+    if (detail && cap) snprintf(detail, cap, "%s", s->input_detail);
+    pthread_mutex_unlock(&s->mu);
+    return in;
+}
+
+void rs_session_set_led_enabled(rs_session *s, int on)
+{
+    if (s) s->led_off = !on;
+}
+
+void rs_session_set_tx_watch(rs_session *s, int on)
+{
+    if (s) s->tx_off = !on;
 }
 
 void rs_session_set_activity(rs_session *s, int activity)

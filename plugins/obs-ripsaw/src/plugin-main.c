@@ -13,6 +13,7 @@
 #include <time.h>
 
 #include "led.h"
+#include "screens.h"
 #include "session.h"
 
 OBS_DECLARE_MODULE()
@@ -38,6 +39,12 @@ struct ripsaw_src {
     uint64_t audio_end_ns;   /* timestamp just after the last audio sample handed to OBS, 0 = none */
     uint64_t last_video_ns;  /* when the last real frame was handed to OBS, 0 = none or blanked */
     int last_was_fill;       /* the last audio handed to OBS was generated silence */
+    /* status screens (screens.h) shown while there is no picture */
+    int opt_screens, opt_hold;    /* settings: show status screens, hold the last frame on short stalls */
+    uint8_t *screen_buf;          /* 1920x1080 UYVY, allocated on first use */
+    int screen_shown;             /* rs_screen on screen now, -1 = none */
+    char screen_detail[64];
+    float scr_matrix[16], scr_min[3], scr_max[3]; /* screens are drawn in BT.709 full range */
     uint64_t silence_frames, audio_shifts, audio_trimmed, blanks; /* counters for the log */
 };
 
@@ -135,6 +142,7 @@ static void on_video(void *ctx, const rs_video_frame *f)
     obs_source_output_video2(s->source, &frame);
     pthread_mutex_lock(&s->amu);
     s->last_video_ns = frame.timestamp;
+    s->screen_shown = -1;
     pthread_mutex_unlock(&s->amu);
 }
 
@@ -210,13 +218,47 @@ static void ripsaw_video_tick(void *data, float seconds)
             }
         }
     }
-    if (s->last_video_ns && now - s->last_video_ns > RS_HOLD_NS) {
+    long st = os_atomic_load_long(&s->state);
+    uint64_t hold = s->opt_hold ? RS_HOLD_NS : 0;
+    int no_picture = st != RS_STATE_STREAMING && st != RS_STATE_PROTECTED && st != RS_STATE_IDLE &&
+                     (s->last_video_ns == 0 || now - s->last_video_ns > hold);
+    if (no_picture && s->last_video_ns) {
         s->last_video_ns = 0;
-        blank = 1;
         s->blanks++;
+        blank = 1;
     }
     pthread_mutex_unlock(&s->amu);
-    if (blank) obs_source_output_video2(s->source, NULL);
+    if (!no_picture) return;
+    if (!s->opt_screens) {
+        if (blank) obs_source_output_video2(s->source, NULL);
+        return;
+    }
+    /* status screen for the reason there is no picture; redrawn only when it changes */
+    char detail[64] = "";
+    rs_input in = s->session ? rs_session_input(s->session, detail, sizeof detail) : RS_INPUT_NO_DEVICE;
+    rs_screen kind = in == RS_INPUT_NO_DEVICE ? RS_SCREEN_NO_DEVICE
+                     : in == RS_INPUT_NO_SIGNAL ? RS_SCREEN_NO_SIGNAL
+                     : in == RS_INPUT_OUT_OF_RANGE ? RS_SCREEN_OUT_OF_RANGE
+                     : in == RS_INPUT_PROTECTED ? RS_SCREEN_PROTECTED
+                                                : RS_SCREEN_CONNECTING;
+    if ((int)kind == s->screen_shown && strcmp(detail, s->screen_detail) == 0) return;
+    if (!s->screen_buf) s->screen_buf = bmalloc(1920u * 1080u * 2u);
+    rs_make_screen(s->screen_buf, 1920, 1080, kind, detail[0] ? detail : NULL);
+    struct obs_source_frame2 frame;
+    memset(&frame, 0, sizeof frame);
+    frame.data[0] = s->screen_buf;
+    frame.linesize[0] = 1920 * 2;
+    frame.width = 1920;
+    frame.height = 1080;
+    frame.timestamp = now;
+    frame.format = VIDEO_FORMAT_UYVY;
+    frame.range = VIDEO_RANGE_FULL;
+    memcpy(frame.color_matrix, s->scr_matrix, sizeof s->scr_matrix);
+    memcpy(frame.color_range_min, s->scr_min, sizeof s->scr_min);
+    memcpy(frame.color_range_max, s->scr_max, sizeof s->scr_max);
+    obs_source_output_video2(s->source, &frame);
+    s->screen_shown = (int)kind;
+    snprintf(s->screen_detail, sizeof s->screen_detail, "%s", detail);
 }
 
 static void on_state(void *ctx, rs_state st, int status, const char *detail)
@@ -231,6 +273,7 @@ static void on_state(void *ctx, rs_state st, int status, const char *detail)
         pthread_mutex_lock(&s->amu);
         s->last_video_ns = 0;
         s->audio_end_ns = 0;
+        s->screen_shown = -1;
         pthread_mutex_unlock(&s->amu);
     }
 }
@@ -246,6 +289,17 @@ static void apply_color(struct ripsaw_src *s, obs_data_t *settings)
     s->range = obs_data_get_int(settings, "color_range") == 0 ? VIDEO_RANGE_PARTIAL : VIDEO_RANGE_FULL;
     s->space = obs_data_get_int(settings, "color_space") == 601 ? VIDEO_CS_601 : VIDEO_CS_709;
     video_format_get_parameters_for_format(s->space, s->range, VIDEO_FORMAT_UYVY, s->matrix, s->range_min, s->range_max);
+}
+
+static void apply_options(struct ripsaw_src *s, obs_data_t *settings)
+{
+    s->opt_screens = obs_data_get_bool(settings, "status_screens");
+    s->opt_hold = obs_data_get_bool(settings, "hold_frame");
+    s->screen_shown = -1; /* redraw */
+    if (s->session) {
+        rs_session_set_led_enabled(s->session, obs_data_get_bool(settings, "led_status"));
+        rs_session_set_tx_watch(s->session, obs_data_get_bool(settings, "tx_watch"));
+    }
 }
 
 static void make_transcript_path(char *out, size_t cap)
@@ -267,7 +321,11 @@ static void *ripsaw_create(obs_data_t *settings, obs_source_t *source)
     struct ripsaw_src *s = bzalloc(sizeof *s);
     s->source = source;
     pthread_mutex_init(&s->amu, NULL);
+    s->screen_shown = -1;
+    video_format_get_parameters_for_format(VIDEO_CS_709, VIDEO_RANGE_FULL, VIDEO_FORMAT_UYVY, s->scr_matrix, s->scr_min,
+                                           s->scr_max);
     apply_color(s, settings);
+    apply_options(s, settings);
     /* capture card: show each frame as soon as it arrives instead of buffering for smooth timing (lower latency) */
     obs_source_set_async_unbuffered(source, true);
     char *edid = obs_module_file("ripsaw-edid.bin");
@@ -287,6 +345,7 @@ static void *ripsaw_create(obs_data_t *settings, obs_source_t *source)
     }
     blog(LOG_INFO, "[obs-ripsaw] USB transcript: %s", tpath);
     register_session(s->session, 1);
+    apply_options(s, settings); /* LED / pass-through options need the session */
     rs_session_start(s->session);
     return s;
 }
@@ -299,18 +358,24 @@ static void ripsaw_destroy(void *data)
         rs_session_destroy(s->session); /* stops streaming (LED back to red) and joins threads */
     }
     pthread_mutex_destroy(&s->amu);
+    if (s->screen_buf) bfree(s->screen_buf);
     bfree(s);
 }
 
 static void ripsaw_update(void *data, obs_data_t *settings)
 {
     apply_color((struct ripsaw_src *)data, settings);
+    apply_options((struct ripsaw_src *)data, settings);
 }
 
 static void ripsaw_defaults(obs_data_t *settings)
 {
     obs_data_set_default_int(settings, "color_range", 1); /* measured: the card outputs BT.709 full range (docs/test-report.md) */
     obs_data_set_default_int(settings, "color_space", 709);
+    obs_data_set_default_bool(settings, "led_status", true);
+    obs_data_set_default_bool(settings, "status_screens", true);
+    obs_data_set_default_bool(settings, "hold_frame", true);
+    obs_data_set_default_bool(settings, "tx_watch", true);
 }
 
 static obs_properties_t *ripsaw_properties(void *data)
@@ -325,6 +390,10 @@ static obs_properties_t *ripsaw_properties(void *data)
                                                 OBS_COMBO_FORMAT_INT);
     obs_property_list_add_int(c, "BT.709", 709);
     obs_property_list_add_int(c, "BT.601", 601);
+    obs_properties_add_bool(props, "led_status", obs_module_text("LedStatus"));
+    obs_properties_add_bool(props, "status_screens", obs_module_text("StatusScreens"));
+    obs_properties_add_bool(props, "hold_frame", obs_module_text("HoldFrame"));
+    obs_properties_add_bool(props, "tx_watch", obs_module_text("TxWatch"));
     return props;
 }
 

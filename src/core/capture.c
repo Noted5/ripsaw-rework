@@ -97,6 +97,38 @@ void rs_ring_abort(rs_ring *r)
     pthread_mutex_unlock(&r->mu);
 }
 
+static void wait_frame(rs_ring *r, unsigned timeout_ms)
+{
+    if (r->count == 0 && timeout_ms > 0) {
+        struct timespec dl;
+        clock_gettime(CLOCK_REALTIME, &dl);
+        dl.tv_sec += timeout_ms / 1000;
+        dl.tv_nsec += (long)(timeout_ms % 1000) * 1000000L;
+        if (dl.tv_nsec >= 1000000000L) { dl.tv_sec++; dl.tv_nsec -= 1000000000L; }
+        while (r->count == 0)
+            if (pthread_cond_timedwait(&r->cv, &r->mu, &dl) == ETIMEDOUT) break;
+    }
+}
+
+bool rs_ring_pop_swap(rs_ring *r, uint8_t **buf, rs_frame_info *info, unsigned timeout_ms)
+{
+    if (!buf || !*buf) return false;
+    pthread_mutex_lock(&r->mu);
+    wait_frame(r, timeout_ms);
+    bool ok = false;
+    if (r->count > 0) {
+        uint8_t *mine = *buf;
+        *buf = r->buf[r->head];
+        r->buf[r->head] = mine; /* the writer never touches the slot being handed out */
+        if (info) *info = r->info[r->head];
+        r->head = (r->head + 1) % r->slots;
+        r->count--;
+        ok = true;
+    }
+    pthread_mutex_unlock(&r->mu);
+    return ok;
+}
+
 bool rs_ring_pop(rs_ring *r, uint8_t *buf, size_t cap, rs_frame_info *info, unsigned timeout_ms)
 {
     pthread_mutex_lock(&r->mu);

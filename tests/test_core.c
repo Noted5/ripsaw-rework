@@ -16,6 +16,7 @@
 #include "protect.h"
 #include "cmd.h"
 #include "led.h"
+#include "screens.h"
 #include "ripsaw.h"
 #include "transcript.h"
 #include "transport.h"
@@ -1444,11 +1445,34 @@ static void test_hdcp_detection_and_frame(void)
     CHECK(all);
     static uint8_t f[1280 * 720 * 2];
     rs_make_protected_frame(f, 1280, 720);
-    size_t bright = 0, chroma_ok = 1;
-    for (size_t i = 0; i < 1280u * 720u; i++) { if (f[2 * i + 1] > 200) bright++; if (f[2 * i] != 128) chroma_ok = 0; }
+    size_t bright = 0;
+    for (size_t i = 0; i < 1280u * 720u; i++) if (f[2 * i + 1] > 200) bright++;
     CHECK(bright > 5000 && bright < 1280u * 720u / 4); /* text present, background dark */
-    CHECK(chroma_ok);
-    CHECK(f[1] == 24); /* corner is background */
+    CHECK(f[1] < 24); /* corner is the dark background */
+}
+
+static void test_status_screens(void)
+{
+    static uint8_t f[1920 * 1080 * 2 + 16];
+    static const unsigned sizes[][2] = {{1920, 1080}, {1280, 720}, {720, 480}, {640, 480}, {64, 48}};
+    for (int k = 0; k < RS_SCREEN_COUNT; k++)
+        for (size_t z = 0; z < sizeof sizes / sizeof sizes[0]; z++) {
+            unsigned w = sizes[z][0], h = sizes[z][1];
+            memset(f, 0xAA, sizeof f);
+            rs_make_screen(f, w, h, (rs_screen)k, k == RS_SCREEN_OUT_OF_RANGE ? "Input: 1920x1080i 60 Hz" : NULL);
+            size_t bright = 0, untouched = 0;
+            for (size_t i = 0; i < (size_t)w * h; i++) {
+                if (f[2 * i + 1] > 200) bright++;
+                if (f[2 * i] == 0xAA && f[2 * i + 1] == 0xAA) untouched++;
+            }
+            CHECK(untouched == 0);                 /* every pixel drawn */
+            CHECK(f[(size_t)w * h * 2] == 0xAA);    /* nothing written past the frame */
+            CHECK(bright > 50 && bright < (size_t)w * h / 4);
+            CHECK(f[1] < 40);                       /* top-left corner is background */
+        }
+    CHECK(strcmp(rs_screen_title(RS_SCREEN_NO_SIGNAL), "NO SIGNAL") == 0);
+    rs_make_screen(NULL, 1920, 1080, RS_SCREEN_NO_SIGNAL, NULL); /* no crash */
+    rs_make_screen(f, 1921, 100, RS_SCREEN_NO_SIGNAL, NULL);     /* odd width: plain fill, no crash */
 }
 
 static void test_p2_pll_gear(void)
@@ -1531,6 +1555,7 @@ static void test_led_scheme_choice(void)
 
 int main(void)
 {
+    test_status_screens();
     test_led_scheme_choice();
     test_led_presets_and_allowlist_l2_r12();
     test_batch_g2_table_shape_and_allowlist();

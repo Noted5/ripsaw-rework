@@ -14,8 +14,8 @@
 /* *encrypted = 1 if either indicator is set. Reads only (R1, R2). */
 int rs_rx_read_hdcp(rs_transport *t, int *encrypted);
 
-/* Fills a packed UYVY frame (width*2 bytes per line) with a dark background and the text
- * "PROTECTED CONTENT - HDCP" in large letters (own 5x7 font). Pure. */
+/* Fills a packed UYVY frame (width*2 bytes per line) with the "PROTECTED CONTENT" status screen
+ * (screens.h). Pure. */
 void rs_make_protected_frame(uint8_t *uyvy, unsigned width, unsigned height);
 
 #endif

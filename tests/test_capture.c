@@ -178,8 +178,38 @@ static void test_assembler_passes_side_data_to_sink(void)
     rs_ring_destroy(r);
 }
 
+static void test_ring_pop_swap_exchanges_buffers(void)
+{
+    rs_ring *r = rs_ring_create(3, 8);
+    CHECK(r != NULL);
+    for (uint8_t k = 1; k <= 4; k++) { /* 4 frames into 3 slots: frame 1 dropped */
+        uint8_t *w = rs_ring_begin(r);
+        memset(w, k, 8);
+        rs_ring_commit(r, 8, k, k);
+    }
+    uint8_t *mine = malloc(8), *orig = mine;
+    memset(mine, 0xEE, 8);
+    rs_frame_info fi;
+    CHECK(rs_ring_pop_swap(r, &mine, &fi, 0) && fi.id == 2 && mine[0] == 2 && mine[7] == 2);
+    CHECK(mine != orig); /* got the ring's buffer; the ring now owns ours */
+    /* writer reuses our old buffer, never the one we hold */
+    uint8_t *w = rs_ring_begin(r);
+    memset(w, 9, 8);
+    rs_ring_commit(r, 8, 9, 9);
+    CHECK(mine[0] == 2);
+    CHECK(rs_ring_pop_swap(r, &mine, &fi, 0) && fi.id == 3 && mine[0] == 3);
+    CHECK(rs_ring_pop_swap(r, &mine, &fi, 0) && fi.id == 4);
+    CHECK(rs_ring_pop_swap(r, &mine, &fi, 0) && fi.id == 9 && mine[0] == 9);
+    CHECK(!rs_ring_pop_swap(r, &mine, &fi, 0)); /* empty */
+    uint8_t *null_buf = NULL;
+    CHECK(!rs_ring_pop_swap(r, &null_buf, &fi, 0));
+    free(mine);
+    rs_ring_destroy(r); /* frees the buffers it owns, including our original */
+}
+
 int main(void)
 {
+    test_ring_pop_swap_exchanges_buffers();
     test_assembler_passes_side_data_to_sink();
     test_frame_id_gap_skips_zero_on_wrap();
     test_ring_commit_and_pop_in_order();

@@ -21,6 +21,16 @@ typedef enum {
 
 const char *rs_state_name(rs_state s);
 
+/* Why there is (or is not) a picture: lets a host show the matching status screen (screens.h). */
+typedef enum {
+    RS_INPUT_UNKNOWN = 0,  /* starting, or not determined yet */
+    RS_INPUT_OK,           /* streaming */
+    RS_INPUT_NO_SIGNAL,    /* receiver not locked: no cable, source off */
+    RS_INPUT_OUT_OF_RANGE, /* locked, but a mode the card cannot capture (detail: the mode) */
+    RS_INPUT_PROTECTED,    /* HDCP-encrypted input */
+    RS_INPUT_NO_DEVICE,    /* card not found on USB */
+} rs_input;
+
 typedef struct {
     const uint8_t *data; /* packed UYVY 4:2:2, width * 2 bytes per line, valid during the callback */
     size_t len;
@@ -70,6 +80,11 @@ void rs_session_stop(rs_session *s);
 void rs_session_destroy(rs_session *s);
 rs_state rs_session_state(rs_session *s);
 void rs_session_get_counters(rs_session *s, rs_session_counters *c);
+/* Last known input condition; detail (may be NULL) receives e.g. "Input: 1920x1080i 60 Hz". Any thread. */
+rs_input rs_session_input(rs_session *s, char *detail, size_t cap);
+/* Runtime options (any thread): LED status display on/off (off = LED dark), pass-through supervision on/off. */
+void rs_session_set_led_enabled(rs_session *s, int on);
+void rs_session_set_tx_watch(rs_session *s, int on);
 /* Host activity shown on the card's LED: RS_ACT_RECORDING | RS_ACT_STREAMING (led.h). Any thread. */
 void rs_session_set_activity(rs_session *s, int activity);
 

@@ -31,6 +31,9 @@ void rs_ring_abort(rs_ring *r);
 /* Consumer: copy the oldest frame into buf (capacity cap). Waits up to
  * timeout_ms for one. Returns true and fills *info on success. */
 bool rs_ring_pop(rs_ring *r, uint8_t *buf, size_t cap, rs_frame_info *info, unsigned timeout_ms);
+/* As rs_ring_pop without copying: *buf must be a caller-owned buffer of the ring's frame size; it is
+ * exchanged with the oldest frame's buffer (the caller then owns that one). */
+bool rs_ring_pop_swap(rs_ring *r, uint8_t **buf, rs_frame_info *info, unsigned timeout_ms);
 
 uint64_t rs_ring_dropped(rs_ring *r);
 unsigned rs_ring_count(rs_ring *r);
