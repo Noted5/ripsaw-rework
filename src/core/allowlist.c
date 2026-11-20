@@ -77,6 +77,9 @@ static const rs_allow_entry ALLOW[] = {
      * (0x30 -> wire 0x18, bus 0) start-up exactly as the driver's TI3101Init for USB PID 0x0D00.
      * Pin 5 high again is the existing W3/W5 packet (0x72). */
     {"C1-RST", 0x01, 5, {0x01, 0x74, 0x01, 0x02, 0x52}}, /* PCA9539A P0 pin 5 := 0 (codec reset) */
+    /* Batch M1, approved by the user 2026-11-20: PCA9539A P0 pins 0/1 = (1, 0): HDMI audio source
+     * (driver constructor 0x40390 with audio pin 3). Pins 4, 5, 6 unchanged. */
+    {"M1", 0x01, 5, {0x01, 0x74, 0x01, 0x02, 0x71}},
     {"C1-03", 0x01, 5, {0x01, 0x18, 0x01, 0x03, 0x91}},
     {"C1-04", 0x01, 5, {0x01, 0x18, 0x01, 0x04, 0x10}},
     {"C1-05", 0x01, 5, {0x01, 0x18, 0x01, 0x05, 0x00}},

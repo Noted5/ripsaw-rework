@@ -1196,6 +1196,15 @@ static void test_allowlist_c1_codec_init(void)
     CHECK(!rs_allowlist_check(0x01, dac, 5, &id));
 }
 
+static void test_allowlist_m1_hdmi_audio_mux(void)
+{
+    const char *id = NULL;
+    const uint8_t m1[] = {0x01, 0x74, 0x01, 0x02, 0x71};
+    CHECK(rs_allowlist_check(0x01, m1, 5, &id) && strcmp(id, "M1") == 0);
+    const uint8_t other[] = {0x01, 0x74, 0x01, 0x02, 0x70};
+    CHECK(!rs_allowlist_check(0x01, other, 5, &id));
+}
+
 int main(void)
 {
     test_batch_g2_table_shape_and_allowlist();
@@ -1214,6 +1223,7 @@ int main(void)
     test_allowlist_g4_diagnostic();
     test_allowlist_r11_chip30_reads();
     test_allowlist_c1_codec_init();
+    test_allowlist_m1_hdmi_audio_mux();
     test_allowlist_g1_and_gl730_read_pattern();
     test_allowlist_accepts_audio_format_and_p9();
     test_allowlist_accepts_flush_opcode_14_only_as_single_byte();

@@ -1,6 +1,6 @@
 # STATUS
 
-_Last updated: 2026-11-20, pass-through working and self-recovering; one-command bring-up; audio still missing._
+_Last updated: 2026-11-20, HDMI audio captured (M1); pass-through working and self-recovering._
 
 ## Current phase
 **Phase 3 complete: Gate G2 PASSED** (2026-11-20, through the hub): 10 minutes of continuous 1080p60 capture, 35,999 complete frames at 60.00 fps, 0 lost, 0 USB errors, max frame interval 18.8 ms; 50/50 clean stop/start cycles; correct picture at start and end. Details: `docs/test-report.md`.
@@ -69,7 +69,7 @@ Next agreed order (user, 2026-11-20): **audio** (in progress: receiver audio wor
 4. Remaining quality-bar tests: direct port, 720p60/1080p30 and mode changes, HDMI replug, USB hot-unplug, sleep/wake, 100 cycles with leak checks, latency, fuzzing.
 
 ## What the user must do
-- Pass-through audio (in progress): R10 done (Lenovo = HDMI sink, 2-ch LPCM 48 kHz). T5 sent (HDMI mode + audio packets; the TX measures a 48 kHz audio clock), but the headphones stay silent: both GL730 outputs carry no music. G4 diagnostic done: 0x3F = mute; the capture noise is the analog external input; **every digital GL730 input carries exact zeros**, so HDMI audio is lost between the ADV7604 output and the GL730. VX8897 ruled out (the driver only resets it and enables its outputs, as we do). R11: **the chip at 0x30 is a TI TLV320AIC3101 codec at power-on defaults** (not a VX8897). C1 sent: the codec now runs as the line-in ADC. **Likely root cause found:** PCA9539A P0 pins 0/1 are the HDMI/component audio mux, and our bring-up (W2) set the component position (0x72) instead of HDMI (0x71). Approve (or refuse) M1: one write, P0 := 0x71.
+- Pass-through audio (in progress): R10 done (Lenovo = HDMI sink, 2-ch LPCM 48 kHz). T5 sent (HDMI mode + audio packets; the TX measures a 48 kHz audio clock), but the headphones stay silent: both GL730 outputs carry no music. G4 diagnostic done: 0x3F = mute; the capture noise is the analog external input; **every digital GL730 input carries exact zeros**, so HDMI audio is lost between the ADV7604 output and the GL730. VX8897 ruled out (the driver only resets it and enables its outputs, as we do). R11: **the chip at 0x30 is a TI TLV320AIC3101 codec at power-on defaults** (not a VX8897). C1 sent: the codec now runs as the line-in ADC. **AUDIO WORKS (2026-11-20):** PCA9539A P0 pins 0/1 are the HDMI/component audio mux. Our bring-up had set component (0x72). M1 (P0 := 0x71) → the Mac's music is in the USB capture (16-bit stereo 48 kHz, L/R correlation 0.96). Pass-through audio on the Lenovo: to be confirmed by the user. Next: fold M1 (and C1, T5) into the bring-up and `rs_tx_bringup`, and fix the guards that expect P0 = 0x72.
 - To bring the card up after a replug: `scripts/ripsaw-up.sh` (video, audio mixer, pass-through, only what is missing).
 - Optional, any time: play audio from a phone into the card's 3.5 mm input while I capture (no cable handy right now).
 - Tell me whether the Lenovo on HDMI OUT shows anything now (G2 set the TX audio path).

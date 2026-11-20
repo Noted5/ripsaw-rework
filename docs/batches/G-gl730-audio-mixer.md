@@ -364,3 +364,10 @@ Test: capture with music. The external (line-in) path may now show the codec's A
 ```
 Guard: P0 = 0x72, config P0 = 0x00 (all outputs). Undo: `01 74 01 02 72` (W3/W5, already approved).
 Test: capture with music, plus headphones on the Lenovo. If the music appears, the bring-up (W2 / `ripsaw-up.sh`) moves to 0x71 and the guards that expect 0x72 are updated.
+
+## M1 result: HDMI AUDIO CAPTURED (approved by the user 2026-11-20, sent; `captures/transcripts/2026-11-20-135608-*.txt`)
+- Guard passed. Write acknowledged, 0 refused. P0 now 0x71. `OBSERVED`
+- Capture 4 s with Spotify playing to "Razer Ripsaw", video 239/239: **L rms 624.5 (peak +2209/−2274), R rms 634.1**, level changing every 0.5 s (377 → 929 → 439), **L/R correlation 0.96**, about 771 zero crossings/s. That is music, not noise. Before M1: zeros plus the codec's DC offset. `OBSERVED`
+- WAV for listening: `captures/raw/2026-11-20-135608-afterM1.wav` (git-ignored, user's own audio).
+- **Root cause confirmed: PCA9539A P0 pins 0/1 are the audio-source mux, and HDMI is (pin 0, pin 1) = (1, 0).** `OBSERVED`
+- Format, as captured: 16-bit little-endian, stereo interleaved, 48 kHz, in the `58` side blocks. Peak level about −23 dBFS for this track (the Mac's HDMI output is fixed-level). Mixer volumes are those of G3 (0x00 = full).

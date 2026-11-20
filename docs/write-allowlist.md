@@ -61,6 +61,7 @@ Opcodes 0x05, 0x06, 0x07, 0x08, 0x09 (AT88 security chip), 0x0D, 0x15 (flash wri
 | G4: GL730 gain-matrix diagnostic | **G4-1..6**: `01 4A 01 45 3F`, `46 3F`, `49 00`, `4A 00`, `4B 00`, `4C 00` (restores are G2/G3 pairs) | `ripsawctl glset REG VAL --send` | Approved by the user 2026-11-20 (diagnostic, done and restored). |
 | R11: chip at 0x30 (TI AIC3101) reads | **R11**: `02 18 01 01 RR`, RR = 0x00–0x6D (read-only) | `ripsawctl i2cdump 30 RR N` | Approved by the user 2026-11-20. |
 | C1: TI AIC3101 codec start-up | **C1-RST** `01 74 01 02 52` (+ W3/W5 `…72`), **C1-xx**: `01 18 01 RR VV` for the 14 driver pairs | `ripsawctl codecinit --send` (guard: P0 0x72, codec reg 3 0x10) | Approved by the user 2026-11-20. |
+| M1: HDMI audio source | **M1**: `01 74 01 02 71` (PCA9539A P0 := 0x71) | `ripsawctl audiomux --send` (guard: P0 0x72, config 0x00) | Approved by the user 2026-11-20. **Fixed the silent audio.** |
 | R8: suspected TI AIC3101 codec reads (bus 1) | **R8**: `04 18 01 01 RR`, RR = 0x00–0x6D (read-only) | `ripsawctl i2cdump1 30 RR N` | Approved by the user 2026-11-20. |
 | R9: ADV7511 HDMI transmitter main-map reads | **R9**: `02 3D 01 01 RR`, RR = 0x00–0xFF (read-only) | `ripsawctl i2cdump 7a RR N` | Approved by the user 2026-11-20. |
 | T1: ADV7511 power-up (`docs/batches/T-hdmi-transmitter.md`) | **T1**: `01 3D 01 RR VV` where (RR, VV) is in `RS_BATCH_T1` (`src/core/batch_t.c`, 107 entries since T4) | `ripsawctl txinit --send` (guard: ID 75 11, 0x41 bit 6 set) | Approved by the user 2026-11-20. |
