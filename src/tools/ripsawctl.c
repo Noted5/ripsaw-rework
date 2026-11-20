@@ -210,7 +210,8 @@ static int cmd_session(int nargs, const char **args, const char *tpath)
         strftime(tdef, sizeof tdef, "captures/transcripts/%Y-%m-%d-%H%M%S-session.txt", &tmv);
         tpath = tdef;
     }
-    rs_session_config cfg = {nargs == 2 ? args[1] : "re/extracted/edid_0x56e00.bin", tpath, 0, 0};
+    const char *twe = getenv("RS_TX_WATCH");
+    rs_session_config cfg = {nargs == 2 ? args[1] : "re/extracted/edid_0x56e00.bin", tpath, 0, twe && strcmp(twe, "0") == 0};
     rs_session_callbacks cb = {sess_video, sess_audio, sess_state, sess_log, &ss};
     rs_session *s = rs_session_create(&cfg, &cb);
     if (!s) { fprintf(stderr, "session create failed (EDID file missing or not verified)\n"); return 1; }

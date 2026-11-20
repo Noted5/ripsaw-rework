@@ -260,6 +260,11 @@ static int run_attempt(rs_session *s)
     uint64_t next_poll = rs_monotonic_ns() + 1000000000ull;
     uint64_t last_frame = rs_monotonic_ns();
     int stalled = 0, mode_changed = 0, went_protected = 0;
+    /* experiment knobs (defaults = normal behaviour): RS_HDCP_POLL_MS (0 = off), RS_MODE_POLL=0 */
+    const char *ev = getenv("RS_HDCP_POLL_MS");
+    uint64_t hdcp_poll_ns = (ev ? (uint64_t)strtoul(ev, NULL, 10) : 100u) * 1000000ull;
+    ev = getenv("RS_MODE_POLL");
+    int mode_poll = !(ev && strcmp(ev, "0") == 0);
     uint64_t next_hdcp = 0;
     int have_id = 0;
     uint8_t last_id = 0;
@@ -276,8 +281,8 @@ static int run_attempt(rs_session *s)
             }
         }
         uint64_t now = rs_monotonic_ns();
-        if (now >= next_hdcp) { /* every 100 ms: encrypted input ends the stream at once */
-            next_hdcp = now + 100000000ull;
+        if (hdcp_poll_ns && now >= next_hdcp) { /* every 100 ms: encrypted input ends the stream at once */
+            next_hdcp = now + hdcp_poll_ns;
             int enc = 0;
             if (rs_rx_read_hdcp(s->t, &enc) == RS_OK && enc) { s->protected_flag = 1; went_protected = 1; break; }
         }
@@ -292,7 +297,7 @@ static int run_attempt(rs_session *s)
                                      s->a.st.frames_oversize;
             s->cnt.ring_drops = rs_ring_dropped(s->ring);
             rs_mode now_mode; /* mode change without a stall (same size, other rate): restart in the new mode */
-            if (rs_rx_read_mode(s->t, &now_mode) == RS_OK && now_mode.tmds_mhz &&
+            if (mode_poll && rs_rx_read_mode(s->t, &now_mode) == RS_OK && now_mode.tmds_mhz &&
                 (now_mode.width != s->mode.width || now_mode.height != s->mode.height || now_mode.fps != s->mode.fps ||
                  now_mode.interlaced != s->mode.interlaced)) {
                 slog(s, "input mode changed: %ux%u%s %u fps -> %ux%u%s %u fps: restarting", s->mode.width, s->mode.height,
