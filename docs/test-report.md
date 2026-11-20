@@ -105,3 +105,9 @@ Captured one 1080p frame of 8 colour bars and 8 grey patches (sRGB 0…255) and 
 - Mid-greys read slightly low (grey128 → 116.5, grey64 → 56.0): a tone curve, most likely macOS colour management for the Ripsaw display's profile, not the card. The primaries' chroma rules out a matrix or range error.
 - **Fix:** the OBS plugin assumed limited range by default. That would crush shadows below 16 and highlights above 235. The default is now **BT.709 full range** (`plugins/obs-ripsaw/src/plugin-main.c`). Reinstalled with `scripts/install-obs-plugin.sh`. Existing sources that never changed the setting pick up the new default.
 - Side observation (user video, 2026-11-20): after the latency test the Lenovo shows a faint ghost of overlapping digits ("0/5/8" superimposed) in one digit-sized cell, over the colour pattern. The captured frame of the same signal has no such patch (every patch uniform within ±12 codes except at the edges), and over the 8.6 s video the ghost is static, not changing. It sits where the clock's fast-changing millisecond digit was drawn for many minutes. **Reading: temporary image retention in the Lenovo's LCD panel, not a capture or pass-through fault.** `INFERRED`, strong. It should fade with other content or with the monitor switched off for a while.
+
+## Replug soak, part 2 (2026-11-20, `captures/transcripts/2026-11-20-154247-replug2-log.txt`)
+- **Card USB: 6 recoveries, all automatic**, each with a cold bring-up. Outages 12.2–28.4 s, measured from the first error to streaming and including the time unplugged. One of the two long ones had a bring-up I/O error while the card was still enumerating (connector bounce), and the next retry succeeded.
+- **HDMI: 4 recoveries, all automatic**, 4.7–7.0 s.
+- 0 refused packets. Clean stop.
+- **Totals over both runs: card USB 21/21, HDMI 20/20 recovered with no crash, hang or manual restart. The quality-bar target (20 each) is met.** `OBSERVED`
