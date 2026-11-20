@@ -292,3 +292,9 @@ Remaining suspects for the break (none confirmed):
 - The codec's bus is 1 unless DevConfig byte 0x12 = 0. The flash fallback only replaces a blank byte **0x13** (with 3); a blank 0x12 stays 0xFF → bus 1. R8 found nothing on bus 1. `OBSERVED`
 - A TLV320AIC3101's 7-bit address is 0x18, the same 8-bit 0x30 where "VX8897" answers on bus 0. If DevConfig 0x12 = 0 on this board, the codec would be **on bus 0 at 0x30**. In that case the chip we have been calling VX8897 might be the codec, or the two share the address through some arrangement we do not know. Our only evidence about 0x30 is 0x8A and 0x0D read back after V2. `GUESSED`
 - A cheap read-only test separates the two. A TLV320AIC3101 resets to known page-0 values (public TI datasheet), and the VX8897's registers are unknown. Reading 0x30 page 0 (0x00–0x6D) and comparing would settle it.
+
+## R11 (proposed): read-only identity check of the chip at 0x30 (bus 0)
+- Packets: `02 18 01 01 RR`, RR = 0x00–0x6D (TLV320AIC3101 page-0 range). P6/P7 already allow 0x8A and 0x0D.
+- No writes. Reads have no side effects on an AIC3101. For an unknown VX8897 that is assumed, as for every other chip so far.
+- Fingerprint to compare (TLV320AIC3101 page-0 reset values, recalled from TI's public datasheet, **to be checked against the datasheet before any conclusion**): reg 3 (PLL A) = 0x10, reg 4 (PLL B) = 0x04, reg 0x0B = 0x01, regs 0x0F/0x10 (ADC PGA) = 0x80 (muted), regs 0x11/0x12 = 0xFF (MIC3 not routed), 0x13–0x18 line-input routing ≈ 0x78, DAC volumes 0x2B/0x2C = 0x80 (muted). The driver's own `TI3101Init` writes 0x15 = 0x78 and 0x18 = 0x78, which fits this map.
+- Outcome A: the values match → the chip at 0x30 is (also) the codec, never initialised by us; its start-up becomes the next proposal. Outcome B: they do not → the VX8897 owns 0x30, and the codec lead closes.
