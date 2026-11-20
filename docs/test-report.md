@@ -77,3 +77,7 @@ Release build (no sanitizers), `MallocStackLogging=1 leaks --atExit -- ripsawctl
 - Threads: 1 before, then **2–3 at every checkpoint, not growing** (the extra thread or two belong to the system frameworks, not to the session; the session joins both of its threads on stop).
 - Resident memory: 7.5 MB before, **12.2 MB from cycle 10 to cycle 100, flat** (allocator caching after the first cycle, no growth).
 - **leaks: "0 leaks for 0 total leaked bytes."**
+
+## Parser fuzz run (2026-11-20, `captures/transcripts/2026-11-20-145252-fuzz-30min.txt`)
+`fuzz_stream 1800` (`tests/fuzz_stream.c`, ASan + UBSan). Targets: stream parser (random chunking), frame assembler, CEA/EDID HDMI-block check, latency-clock decoder. Seeds: synthetic complete frames, two real EP 0x83 stream captures, real captured audio. Mutations: bit flips, random and boundary bytes, inserted `00 FF FF C0/C1/58` markers, wild side-block lengths, truncation, deletion, splicing. **3,579,638 inputs in 30 min, no crash, no sanitizer report, exit 0.** `OBSERVED`
+Limit: a mutation fuzzer without coverage feedback, because Apple clang ships no libFuzzer runtime. The target is written as `LLVMFuzzerTestOneInput`, so it can run under libFuzzer (Homebrew LLVM) or AFL++ later.
