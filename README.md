@@ -15,9 +15,9 @@ Native, userspace support for the Razer Ripsaw HD capture card (RZ20-0178, USB `
 - 720p, 1080p50/30/24 tested; 480p/576p not tested (no source available); interlaced modes are refused.
 
 ## Not done / not tested yet
-- Modes other than 1080p60, and mode changes mid-stream.
-- Unplug/replug soak tests, sleep/wake, latency measurement, long OBS sessions, fuzzing.
-- System-wide camera (QuickTime, Zoom: Phase 5). HDCP-protected sources are refused by design.
+- 480p/576p modes (no source available).
+- A 30-minute zero-drop run with a source other than the console dock (the Mac can't be a source because of HDCP).
+- Our own "Razer Ripsaw" camera device. That needs a paid Apple Developer membership (decision 011). Use OBS Virtual Camera instead (below).
 
 ## Requirements
 - Apple-silicon Mac, Homebrew `libusb` and `cmake`.
@@ -37,6 +37,13 @@ scripts/install-obs-plugin.sh    # quit OBS first; builds, installs, signs ad-ho
 scripts/uninstall-obs-plugin.sh  # removes it again
 ```
 Then in OBS: Sources → + → **Razer Ripsaw**. No `sudo` and no System Settings change are needed. Only one program can use the card at a time (OBS or `ripsawctl`).
+
+## System-wide camera (QuickTime, Zoom, Safari, Photo Booth)
+Uses OBS's own Virtual Camera (decision 011). Nothing extra is installed or signed by this project.
+1. First time only: in OBS, click **Start Virtual Camera**. When macOS asks, allow it in System Settings → General → Login Items & Extensions → **Camera Extensions** → OBS Virtual Camera.
+2. Put the Razer Ripsaw source in the current scene, then click **Start Virtual Camera**.
+3. In the other app, choose the camera **OBS Virtual Camera**. In QuickTime, use File → New Movie Recording, then the menu next to the record button.
+Video only: sound stays in OBS. OBS must keep running.
 
 ## Safety
 Every USB command the software can send is on a reviewed allowlist (`docs/write-allowlist.md`) and is checked before sending. Flash, EEPROM and security-chip commands are never sent. Every transfer is logged to a transcript (`captures/transcripts/`, or `~/Library/Logs/obs-ripsaw/` for OBS).
