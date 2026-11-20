@@ -1572,8 +1572,27 @@ static void test_allowlist_s1_picture_adjust(void)
     CHECK(rs_rx_cp_adjust(NULL, 0, 128, 128) != RS_OK);
 }
 
+static void test_v1_volume(void)
+{
+    const char *id = NULL;
+    static const uint8_t regs[4] = {0x45, 0x46, 0x4D, 0x4E};
+    for (int i = 0; i < 4; i++) {
+        uint8_t ok[5] = {0x01, 0x4A, 0x01, regs[i], 0x20}, hi[5] = {0x01, 0x4A, 0x01, regs[i], 0x40};
+        CHECK(rs_allowlist_check(0x01, ok, 5, &id));
+        CHECK(!rs_allowlist_check(0x01, hi, 5, &id));
+    }
+    uint8_t other[5] = {0x01, 0x4A, 0x01, 0x47, 0x20}; /* XSP input: not part of V1 */
+    CHECK(!rs_allowlist_check(0x01, other, 5, &id));
+    CHECK(rs_volume_code(100) == 0x00 && rs_volume_code(150) == 0x00);
+    CHECK(rs_volume_code(0) == 0x3F && rs_volume_code(-5) == 0x3F);
+    CHECK(rs_volume_code(50) == 6 && rs_volume_code(25) == 12 && rs_volume_code(10) == 20 && rs_volume_code(1) == 40);
+    for (int p = 1; p <= 100; p++) CHECK(rs_volume_code(p) <= 62 && rs_volume_code(p) >= rs_volume_code(p < 100 ? p + 1 : 100));
+    CHECK(rs_mixer_set_volume(NULL, 100, 100) != RS_OK);
+}
+
 int main(void)
 {
+    test_v1_volume();
     test_allowlist_s1_picture_adjust();
     test_status_screens();
     test_led_scheme_choice();

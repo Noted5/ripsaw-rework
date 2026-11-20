@@ -54,6 +54,9 @@ struct rs_session {
     volatile int pic_b, pic_c, pic_s; /* picture adjustment requested by the host (S1) */
     volatile unsigned pic_gen;        /* bumped on every change */
     unsigned pic_applied;             /* pic_gen applied in this attempt; pic_gen + 1 = none yet */
+    volatile int vol_cap, vol_pt;     /* volume requested by the host (V1), percent */
+    volatile unsigned vol_gen;
+    unsigned vol_applied;
     rs_input input;        /* guarded by mu */
     int16_t pcm[16384];    /* audio conversion buffer (worker thread) */
     char input_detail[64]; /* guarded by mu */
@@ -139,6 +142,19 @@ static void pic_update(rs_session *s)
         slog(s, "picture adjust: %s", rs_status_name(r));
         s->pic_applied = gen; /* do not retry every 100 ms; the next change or attempt tries again */
     }
+}
+
+/* Volume (batch V1): write when changed; a fresh attempt re-applies non-default values. */
+static void vol_update(rs_session *s)
+{
+    if (!s->t) return;
+    unsigned gen = s->vol_gen;
+    if (gen == s->vol_applied) return;
+    int c = s->vol_cap, p = s->vol_pt;
+    int r = rs_mixer_set_volume(s->t, c, p);
+    s->vol_applied = gen;
+    if (r == RS_OK) slog(s, "volume: capture %d%% (code 0x%02X), pass-through %d%% (code 0x%02X)", c, rs_volume_code(c), p, rs_volume_code(p));
+    else slog(s, "volume: %s", rs_status_name(r));
 }
 
 /* ---- audio: side-block bytes -> interleaved int16 stereo ---- */
@@ -255,6 +271,9 @@ static int run_attempt(rs_session *s)
     if (s->pic_b || s->pic_c != 128 || s->pic_s != 128) s->pic_applied = s->pic_gen + 1;
     else s->pic_applied = s->pic_gen;
     pic_update(s);
+    if (s->vol_cap != 100 || s->vol_pt != 100) s->vol_applied = s->vol_gen + 1;
+    else s->vol_applied = s->vol_gen;
+    vol_update(s);
 
     /* guard as in `ripsawctl run`: FPGA idle, receiver locked at 1920 x 1080 */
     uint8_t ver = 0, r05 = 0, r06 = 0;
@@ -372,6 +391,7 @@ static int run_attempt(rs_session *s)
             if (rs_rx_read_hdcp(s->t, &enc) == RS_OK && enc) { s->protected_flag = 1; went_protected = 1; break; }
             led_update(s, RS_LEDSTATE_CAPTURING); /* follows recording/streaming within 100 ms; writes only on change */
             pic_update(s);
+            vol_update(s);
         }
         if (now - last_frame > stall_ns) { /* no complete frame for 0.25 s (6 frame times even at 24p): stall, HDMI lost or mode changed */
             slog(s, "no frames for %llu ms (stream stall, HDMI lost or changed): restarting", (unsigned long long)(stall_ns / 1000000ull));
@@ -468,6 +488,8 @@ rs_session *rs_session_create(const rs_session_config *cfg, const rs_session_cal
     s->state = RS_STATE_IDLE;
     s->pic_c = 128;
     s->pic_s = 128;
+    s->vol_cap = 100;
+    s->vol_pt = 100;
     return s;
 }
 
@@ -540,6 +562,17 @@ void rs_session_set_picture(rs_session *s, int brightness, int contrast, int sat
     s->pic_c = contrast;
     s->pic_s = saturation;
     s->pic_gen++;
+}
+
+void rs_session_set_volume(rs_session *s, int capture_pct, int passthrough_pct)
+{
+    if (!s) return;
+    capture_pct = capture_pct < 0 ? 0 : capture_pct > 100 ? 100 : capture_pct;
+    passthrough_pct = passthrough_pct < 0 ? 0 : passthrough_pct > 100 ? 100 : passthrough_pct;
+    if (capture_pct == s->vol_cap && passthrough_pct == s->vol_pt) return;
+    s->vol_cap = capture_pct;
+    s->vol_pt = passthrough_pct;
+    s->vol_gen++;
 }
 
 void rs_session_set_activity(rs_session *s, int activity)

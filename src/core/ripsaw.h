@@ -20,6 +20,10 @@ int rs_fpga_read_version(rs_transport *t, uint8_t *version);
 /* Batch S1: ADV7604 CP picture adjustment. brightness -128..127 (0 neutral), contrast and saturation
  * 0..255 (128 neutral). All neutral: neutral values are written and the adjustment is switched off. */
 int rs_rx_cp_adjust(rs_transport *t, int brightness, int contrast, int saturation);
+/* Batch V1: volume in percent (0..100) -> CS42L73 attenuation code (0x00 = 0 dB, 1 dB steps, 0x3F = mute). */
+uint8_t rs_volume_code(int percent);
+/* Batch V1: capture (USB) and pass-through (HDMI OUT) volume, 0..100 %. */
+int rs_mixer_set_volume(rs_transport *t, int capture_pct, int passthrough_pct);
 
 /* Reads ADV7604 IO-map register 0xFB (reset default 0x68 on an ADV7604)
  * with allowlist entry P2. */

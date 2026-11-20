@@ -1,6 +1,6 @@
 # Batch V1: capture volume and pass-through volume (audio mixer at 0x94), proposal
 
-Status: **proposed, not approved.** Nothing in this batch is in code or has been sent.
+Status: **approved by the user 2026-11-21; in code; register round trip verified.** The audible effect is still to be checked by the user.
 
 ## Goal
 Two sliders in the OBS source:
@@ -45,3 +45,7 @@ Risk: low. These are the same registers G2/G3/G4 already write (approved values 
 ## Implementation after approval
 - libripsaw: `rs_session_set_volume(s, capture_pct, passthrough_pct)`, applied by the worker within 100 ms and re-applied after every bring-up (power-on resets the mixer to the driver's levels).
 - OBS: two sliders in the source properties, default 100 %.
+
+## Results (2026-11-21) `OBSERVED`
+- `ripsawctl volume 50 25 --send`, then `volume 100 100 --send` (`captures/transcripts/2026-11-21-000116-v1-volume.txt`): mixer 0x45/46/4D/4E went `00 00 00 00` → `06 06 0C 0C` (−6 dB capture, −12 dB pass-through) → `00 00 00 00`. All writes acknowledged, 0 refused, read-backs match. The final 0x00 writes are labelled G3 in the transcript (same bytes as the approved G3 entries).
+- Still to check: the capture slider moves only the OBS meter, and the pass-through slider moves only the headphones.

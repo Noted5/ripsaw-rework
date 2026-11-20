@@ -277,6 +277,14 @@ bool rs_allowlist_check(uint8_t ep, const uint8_t *pkt, size_t len, const char *
         if (id) *id = "S1";
         return true;
     }
+    /* Batch V1 (docs/batches/V1-volume.md), approved by the user 2026-11-21: CS42L73 mixer (0x94 -> wire 0x4A)
+     * capture volume 0x45/0x46 (ASP <- input path) and pass-through volume 0x4D/0x4E (VSP <- input path),
+     * attenuation 0x00 (0 dB) .. 0x3E (-62 dB), 0x3F mute. */
+    if (ep == 0x01 && len == 5 && pkt[0] == 0x01 && pkt[1] == 0x4A && pkt[2] == 0x01 &&
+        (pkt[3] == 0x45 || pkt[3] == 0x46 || pkt[3] == 0x4D || pkt[3] == 0x4E) && pkt[4] <= 0x3F) {
+        if (id) *id = "V1";
+        return true;
+    }
     if (id) *id = "not on allowlist";
     return false;
 }

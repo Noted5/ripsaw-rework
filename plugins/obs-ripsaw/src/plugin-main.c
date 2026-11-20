@@ -302,6 +302,8 @@ static void apply_options(struct ripsaw_src *s, obs_data_t *settings)
         rs_session_set_picture(s->session, (int)obs_data_get_int(settings, "card_brightness"),
                                (int)obs_data_get_int(settings, "card_contrast"),
                                (int)obs_data_get_int(settings, "card_saturation"));
+        rs_session_set_volume(s->session, (int)obs_data_get_int(settings, "vol_capture"),
+                              (int)obs_data_get_int(settings, "vol_passthrough"));
     }
 }
 
@@ -382,6 +384,8 @@ static void ripsaw_defaults(obs_data_t *settings)
     obs_data_set_default_int(settings, "card_brightness", 0);
     obs_data_set_default_int(settings, "card_contrast", 128);
     obs_data_set_default_int(settings, "card_saturation", 128);
+    obs_data_set_default_int(settings, "vol_capture", 100);
+    obs_data_set_default_int(settings, "vol_passthrough", 100);
 }
 
 static obs_properties_t *ripsaw_properties(void *data)
@@ -403,6 +407,10 @@ static obs_properties_t *ripsaw_properties(void *data)
     obs_properties_add_int_slider(props, "card_brightness", obs_module_text("CardBrightness"), -128, 127, 1);
     obs_properties_add_int_slider(props, "card_contrast", obs_module_text("CardContrast"), 0, 255, 1);
     obs_properties_add_int_slider(props, "card_saturation", obs_module_text("CardSaturation"), 0, 255, 1);
+    obs_property_t *vc = obs_properties_add_int_slider(props, "vol_capture", obs_module_text("VolCapture"), 0, 100, 1);
+    obs_property_int_set_suffix(vc, " %");
+    obs_property_t *vp = obs_properties_add_int_slider(props, "vol_passthrough", obs_module_text("VolPassthrough"), 0, 100, 1);
+    obs_property_int_set_suffix(vp, " %");
     return props;
 }
 

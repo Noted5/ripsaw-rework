@@ -1,4 +1,5 @@
 /* High-level operations. */
+#include <math.h>
 #include "ripsaw.h"
 
 #include "cmd.h"
@@ -146,5 +147,25 @@ int rs_rx_cp_adjust(rs_transport *t, int brightness, int contrast, int saturatio
     if (r == RS_OK) r = i2c_write8(t, 0x44, 0x3B, (uint8_t)saturation);
     if (r == RS_OK) r = i2c_write8(t, 0x44, 0x3C, (uint8_t)(int8_t)brightness);
     if (r == RS_OK) r = i2c_write8(t, 0x44, 0x3E, on ? 0x80 : 0x00);
+    return r;
+}
+
+uint8_t rs_volume_code(int percent)
+{
+    if (percent <= 0) return 0x3F;
+    if (percent >= 100) return 0x00;
+    double att = -20.0 * log10(percent / 100.0);
+    int a = (int)(att + 0.5);
+    return (uint8_t)(a > 62 ? 62 : a);
+}
+
+int rs_mixer_set_volume(rs_transport *t, int capture_pct, int passthrough_pct)
+{
+    if (!t) return RS_ERR_ARG;
+    uint8_t c = rs_volume_code(capture_pct), p = rs_volume_code(passthrough_pct);
+    int r = i2c_write8(t, 0x94, 0x45, c);
+    if (r == RS_OK) r = i2c_write8(t, 0x94, 0x46, c);
+    if (r == RS_OK) r = i2c_write8(t, 0x94, 0x4D, p);
+    if (r == RS_OK) r = i2c_write8(t, 0x94, 0x4E, p);
     return r;
 }
