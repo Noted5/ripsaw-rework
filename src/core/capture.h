@@ -1,0 +1,63 @@
+/* Capture engine core: a frame ring buffer and a frame assembler that turns
+ * the parsed stream into complete frames. No USB, no UI: testable offline.
+ * Thread model: one producer (the USB I/O thread) and one consumer. */
+#ifndef RS_CAPTURE_H
+#define RS_CAPTURE_H
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "parser.h"
+
+typedef struct rs_ring rs_ring;
+
+typedef struct {
+    size_t len;
+    uint8_t id;       /* unit id from the stream header */
+    uint64_t seq;     /* 0, 1, 2, ... in commit order */
+    uint64_t t_ns;    /* host monotonic time at completion */
+} rs_frame_info;
+
+/* `slots` frames of up to `frame_size` bytes each. NULL on failure. */
+rs_ring *rs_ring_create(unsigned slots, size_t frame_size);
+void rs_ring_destroy(rs_ring *r);
+
+/* Producer: get the slot to fill. If the ring is full, the oldest frame is
+ * dropped (counted) so the producer never blocks. */
+uint8_t *rs_ring_begin(rs_ring *r);
+void rs_ring_commit(rs_ring *r, size_t len, uint8_t id, uint64_t t_ns);
+void rs_ring_abort(rs_ring *r);
+
+/* Consumer: copy the oldest frame into buf (capacity cap). Waits up to
+ * timeout_ms for one. Returns true and fills *info on success. */
+bool rs_ring_pop(rs_ring *r, uint8_t *buf, size_t cap, rs_frame_info *info, unsigned timeout_ms);
+
+uint64_t rs_ring_dropped(rs_ring *r);
+unsigned rs_ring_count(rs_ring *r);
+
+/* Frame assembler: parser -> ring. Only units with a valid trailer and exactly
+ * `frame_size` payload bytes are committed. */
+typedef struct {
+    uint64_t frames_ok, frames_incomplete, frames_bad_trailer, frames_truncated, frames_oversize;
+    uint64_t side_bytes;
+} rs_asm_stats;
+
+typedef struct {
+    rs_ring *ring;
+    size_t frame_size;
+    uint8_t *slot;   /* slot being filled, or NULL */
+    size_t fill;
+    bool overflow;
+    uint8_t id;
+    uint64_t (*clock_ns)(void);
+    rs_parser parser;
+    rs_asm_stats st;
+} rs_assembler;
+
+/* clock_ns may be NULL (then a monotonic clock is used). */
+void rs_asm_init(rs_assembler *a, rs_ring *ring, size_t frame_size, uint64_t (*clock_ns)(void));
+void rs_asm_feed(rs_assembler *a, const uint8_t *data, size_t len);
+
+uint64_t rs_monotonic_ns(void);
+
+#endif

@@ -1,0 +1,156 @@
+/* Tests for the frame ring and the frame assembler. */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "capture.h"
+
+static int failures = 0, checks = 0;
+#define CHECK(c) do { checks++; if (!(c)) { failures++; fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #c); } } while (0)
+
+static void test_ring_commit_and_pop_in_order(void)
+{
+    rs_ring *r = rs_ring_create(3, 16);
+    CHECK(r != NULL);
+    if (!r) return;
+    for (uint8_t i = 1; i <= 2; i++) {
+        uint8_t *s = rs_ring_begin(r);
+        memset(s, i, 16);
+        rs_ring_commit(r, 16, i, 100u * i);
+    }
+    CHECK(rs_ring_count(r) == 2);
+    uint8_t buf[16];
+    rs_frame_info fi;
+    CHECK(rs_ring_pop(r, buf, sizeof buf, &fi, 0) && fi.id == 1 && fi.seq == 0 && fi.t_ns == 100 && buf[0] == 1);
+    CHECK(rs_ring_pop(r, buf, sizeof buf, &fi, 0) && fi.id == 2 && fi.seq == 1 && buf[15] == 2);
+    CHECK(!rs_ring_pop(r, buf, sizeof buf, &fi, 0));
+    rs_ring_destroy(r);
+}
+
+static void test_ring_full_drops_oldest_and_counts(void)
+{
+    rs_ring *r = rs_ring_create(2, 8);
+    CHECK(r != NULL);
+    if (!r) return;
+    for (uint8_t i = 1; i <= 4; i++) {
+        uint8_t *s = rs_ring_begin(r);
+        s[0] = i;
+        rs_ring_commit(r, 8, i, i);
+    }
+    CHECK(rs_ring_dropped(r) == 2);
+    uint8_t buf[8];
+    rs_frame_info fi;
+    CHECK(rs_ring_pop(r, buf, sizeof buf, &fi, 0) && fi.id == 3 && buf[0] == 3);
+    CHECK(rs_ring_pop(r, buf, sizeof buf, &fi, 0) && fi.id == 4);
+    rs_ring_destroy(r);
+}
+
+static void test_ring_abort_discards_slot(void)
+{
+    rs_ring *r = rs_ring_create(2, 8);
+    CHECK(r != NULL);
+    if (!r) return;
+    (void)rs_ring_begin(r);
+    rs_ring_abort(r);
+    CHECK(rs_ring_count(r) == 0);
+    uint8_t *s = rs_ring_begin(r);
+    s[0] = 9;
+    rs_ring_commit(r, 8, 9, 0);
+    uint8_t buf[8];
+    rs_frame_info fi;
+    CHECK(rs_ring_pop(r, buf, sizeof buf, &fi, 0) && fi.id == 9 && fi.seq == 0);
+    rs_ring_destroy(r);
+}
+
+static void test_ring_pop_refuses_small_buffer(void)
+{
+    rs_ring *r = rs_ring_create(2, 8);
+    CHECK(r != NULL);
+    if (!r) return;
+    (void)rs_ring_begin(r);
+    rs_ring_commit(r, 8, 1, 0);
+    uint8_t buf[4];
+    rs_frame_info fi;
+    CHECK(!rs_ring_pop(r, buf, sizeof buf, &fi, 0));
+    rs_ring_destroy(r);
+}
+
+/* ---- assembler ---- */
+static size_t unit(uint8_t *o, uint8_t id, const uint8_t *pay, size_t pn, int good_trailer)
+{
+    size_t k = 0;
+    o[k++] = 0; o[k++] = 0xff; o[k++] = 0xff; o[k++] = 0xc0;
+    o[k++] = id; o[k++] = 1; o[k++] = 0x81; o[k++] = (uint8_t)(id + 1 + 0x81 + 0xc0);
+    memcpy(o + k, pay, pn); k += pn;
+    o[k++] = 0; o[k++] = 0xff; o[k++] = 0xff; o[k++] = 0xc1;
+    o[k++] = id; o[k++] = 2; o[k++] = 4; o[k++] = 0x38;
+    o[k++] = (uint8_t)(id + 2 + 4 + 0x38 + 0xc1 + (good_trailer ? 0 : 1));
+    o[k++] = 0; o[k++] = 0xff; o[k++] = 0xff; o[k++] = 0x58; o[k++] = 0; o[k++] = 0; o[k++] = 0; o[k++] = 2;
+    o[k++] = 0x11; o[k++] = 0x22;
+    for (int i = 0; i < 6; i++) { o[k++] = 0xaa; o[k++] = 0x55; }
+    return k;
+}
+
+static uint64_t fake_now = 1000;
+static uint64_t fake_clock(void) { return fake_now += 10; }
+
+static void test_assembler_commits_only_complete_valid_frames(void)
+{
+    enum { FS = 64 };
+    uint8_t pay[FS], s[1024];
+    for (int i = 0; i < FS; i++) pay[i] = (uint8_t)(0x20 + i);
+    size_t n = 0;
+    n += unit(s + n, 1, pay, FS, 1);      /* ok */
+    n += unit(s + n, 2, pay, FS - 4, 1);  /* short: incomplete */
+    n += unit(s + n, 3, pay, FS, 0);      /* bad trailer checksum */
+    n += unit(s + n, 4, pay, FS, 1);      /* ok */
+    rs_ring *r = rs_ring_create(4, FS);
+    CHECK(r != NULL);
+    if (!r) return;
+    rs_assembler a;
+    rs_asm_init(&a, r, FS, fake_clock);
+    for (size_t i = 0; i < n; i += 7) rs_asm_feed(&a, s + i, n - i < 7 ? n - i : 7);
+    CHECK(a.st.frames_ok == 2 && a.st.frames_incomplete == 1 && a.st.frames_bad_trailer == 1);
+    CHECK(a.st.side_bytes == 8);
+    uint8_t buf[FS];
+    rs_frame_info fi;
+    CHECK(rs_ring_pop(r, buf, sizeof buf, &fi, 0) && fi.id == 1 && memcmp(buf, pay, FS) == 0 && fi.t_ns > 1000);
+    CHECK(rs_ring_pop(r, buf, sizeof buf, &fi, 0) && fi.id == 4 && fi.seq == 1);
+    CHECK(!rs_ring_pop(r, buf, sizeof buf, &fi, 0));
+    rs_ring_destroy(r);
+}
+
+static void test_assembler_rejects_oversize_payload(void)
+{
+    enum { FS = 32 };
+    uint8_t pay[FS + 10], s[512];
+    for (size_t i = 0; i < sizeof pay; i++) pay[i] = 0x30;
+    size_t n = unit(s, 7, pay, sizeof pay, 1);
+    rs_ring *r = rs_ring_create(2, FS);
+    CHECK(r != NULL);
+    if (!r) return;
+    rs_assembler a;
+    rs_asm_init(&a, r, FS, fake_clock);
+    rs_asm_feed(&a, s, n);
+    CHECK(a.st.frames_oversize == 1 && a.st.frames_ok == 0 && rs_ring_count(r) == 0);
+    rs_ring_destroy(r);
+}
+
+static void test_monotonic_clock_advances(void)
+{
+    uint64_t t0 = rs_monotonic_ns(), t1 = rs_monotonic_ns();
+    CHECK(t0 > 0 && t1 >= t0);
+}
+
+int main(void)
+{
+    test_ring_commit_and_pop_in_order();
+    test_ring_full_drops_oldest_and_counts();
+    test_ring_abort_discards_slot();
+    test_ring_pop_refuses_small_buffer();
+    test_assembler_commits_only_complete_valid_frames();
+    test_assembler_rejects_oversize_payload();
+    test_monotonic_clock_advances();
+    printf("%d checks, %d failures\n", checks, failures);
+    return failures ? 1 : 0;
+}
