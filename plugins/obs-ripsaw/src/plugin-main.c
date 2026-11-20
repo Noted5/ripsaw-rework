@@ -129,6 +129,8 @@ static void *ripsaw_create(obs_data_t *settings, obs_source_t *source)
     struct ripsaw_src *s = bzalloc(sizeof *s);
     s->source = source;
     apply_color(s, settings);
+    /* capture card: show each frame as soon as it arrives instead of buffering for smooth timing (lower latency) */
+    obs_source_set_async_unbuffered(source, true);
     char *edid = obs_module_file("ripsaw-edid.bin");
     if (!edid) {
         blog(LOG_ERROR, "[obs-ripsaw] ripsaw-edid.bin not found in the plugin's Resources: run scripts/install-obs-plugin.sh");

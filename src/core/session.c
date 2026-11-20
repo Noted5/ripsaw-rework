@@ -286,8 +286,8 @@ static int run_attempt(rs_session *s)
             int enc = 0;
             if (rs_rx_read_hdcp(s->t, &enc) == RS_OK && enc) { s->protected_flag = 1; went_protected = 1; break; }
         }
-        if (now - last_frame > 2000000000ull) { /* no complete frame for 2 s: HDMI lost or mode changed */
-            slog(s, "no frames for 2 s (HDMI signal lost or changed): restarting");
+        if (now - last_frame > 500000000ull) { /* no complete frame for 0.5 s (>= 12 frame times even at 24p): stall, HDMI lost or mode changed */
+            slog(s, "no frames for 0.5 s (stream stall, HDMI lost or changed): restarting");
             stalled = 1;
             break;
         }
