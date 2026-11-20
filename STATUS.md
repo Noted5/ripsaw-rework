@@ -36,6 +36,9 @@ Not yet: audio (side blocks stay empty even with the Mac's audio routed to the R
 - **No paid Apple Developer account; SIP stays on.** So the **OBS plugin is the main supported route**. A system-wide Camera Extension (QuickTime/Zoom) depends on what Apple allows without a paid account; that is checked in Phase 5 and is not promised. No DriverKit path.
 - **Today:** the card is not listed in OBS or QuickTime. This matches the measurements.
 
+## Wanted features (user, 2026-11-20)
+- **HDMI pass-through** (Ripsaw HDMI OUT → monitor, here a Lenovo 1080p60) is a required feature, not optional. Currently dark. Planned after stability (Gate G2) and audio. Leads: VX8897 `SetParam` tables / other modes, other enables.
+
 ## Proven (with evidence)
 - The card enumerates as `1532:0D00`, "Razer Ripsaw", serial 201134600209, at **SuperSpeed 5 Gb/s** (`docs/device-enumeration.md`, `docs/raw/`).
 - One interface, **class 0xFF**, 6 **bulk** endpoints (0x01/0x81, 0x02/0x82, 0x03/0x83), wMaxPacketSize 1024; 0x82 and 0x83 use 16-packet bursts. No isochronous endpoints. No UVC/UAC descriptors.
@@ -54,6 +57,7 @@ Not yet: audio (side blocks stay empty even with the Mac's audio routed to the R
 - The card sits behind a GenesysLogic USB 3.1 hub shared with an Ethernet adapter. Fine for now. Must retest on a direct Mac port before 1080p60 throughput tests.
 
 ## Next
+0. Order agreed with the user: stability (Gate G2) first, then audio, then HDMI pass-through, then the OBS plugin.
 1. Gate G2 groundwork: a continuous capture tool in `libripsaw` (ring buffer of frames, drop counters, frame-rate measurement, clean stop, hot-unplug), then 10 minutes at 1080p60 and 20 stop/start cycles.
 2. One-command bring-up (`ripsawctl up`) that runs the approved sequence with all guards, so a replug is easy to recover from.
 3. Audio: trace the driver's audio set-up (FPGA reg 0x07 `SetAudioInputFormat`, receiver audio interface, TI3101 codec) and propose it as a reviewed batch.
