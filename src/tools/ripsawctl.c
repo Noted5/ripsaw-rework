@@ -13,6 +13,7 @@
  *   ripsawctl stream --send FILE [N] send batch F (approved 2026-11-19) with N x 64 KiB reads (default 128, max 1024); stream bytes go to FILE
  *   ripsawctl boardcfg --dry-run|--send  batch V1 (PCA9539A port 1 pin 7) from the values read now; reads only
  *   ripsawctl vxmode --dry-run|--send    batch V2 (VX8897 reset + SetAllOutputMode 1) from the values read now; reads only
+ *   ripsawctl capture FILE N   read N x 64 KiB from EP 0x83 into FILE; sends nothing to the card
  *   ripsawctl i2cget ADDR REG   one-byte I2C read (hex); refused unless on the allowlist
  * Every run writes a transcript to captures/transcripts/ (or --transcript FILE). */
 #include <libusb.h>
@@ -86,7 +87,7 @@ static const char *speed_name(int s)
 
 static int usage(void)
 {
-    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send\n");
+    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send|capture FILE N\n");
     return 2;
 }
 
@@ -108,15 +109,21 @@ int main(int argc, char **argv)
     int is_stream = strcmp(cmd, "stream") == 0;
     int is_v1 = strcmp(cmd, "boardcfg") == 0;
     int is_v2 = strcmp(cmd, "vxmode") == 0;
+    int is_capture = strcmp(cmd, "capture") == 0;
     int is_release = strcmp(cmd, "release") == 0;
     int is_rxreset = strcmp(cmd, "rxreset") == 0;
     int is_rxstatus = strcmp(cmd, "rxstatus") == 0;
     if (strcmp(cmd, "list") != 0 && strcmp(cmd, "probe") != 0 && !is_get && !is_release && !is_rxreset &&
-        !is_rxstatus && !is_dump && !is_edid && !is_rxpower && !is_stream && !is_v1 && !is_v2)
+        !is_rxstatus && !is_dump && !is_edid && !is_rxpower && !is_stream && !is_v1 && !is_v2 && !is_capture)
         return usage();
     unsigned long gaddr = 0, greg = 0, gcount = 1;
     static uint8_t edid[256];
-    if (is_v1 || is_v2) {
+    if (is_capture) {
+        char *e = NULL;
+        if (nargs != 2) return usage();
+        gcount = strtoul(args[1], &e, 10);
+        if (*e || gcount == 0 || gcount > 1024) return usage();
+    } else if (is_v1 || is_v2) {
         if (nargs != 1 || (strcmp(args[0], "--dry-run") != 0 && strcmp(args[0], "--send") != 0)) return usage();
     } else if (is_stream) {
         if (!((nargs == 1 && strcmp(args[0], "--dry-run") == 0) ||
@@ -256,6 +263,20 @@ int main(int argc, char **argv)
             printf("IO 0xF3..0xFE (sub-map addresses) =");
             for (int k = 0; k < 12; k++) printf(" %02X", rx.io_map_addr[k]);
             printf("\n");
+        }
+    }
+    if (is_capture) {
+        /* Reads only: no packet is sent to the card. */
+        stream_stats ss;
+        memset(&ss, 0, sizeof ss);
+        ss.f = fopen(args[0], "wb");
+        if (!ss.f) { perror(args[0]); rc = 1; }
+        else {
+            int r = t->stream_in ? t->stream_in(t, 0x83, (unsigned)gcount, 65536, 1000, stream_to_file, &ss) : RS_ERR_ARG;
+            fclose(ss.f);
+            printf("capture: %s; %zu transfers, %zu OK, %zu timeouts, %zu errors, %zu bytes -> %s\n", rs_status_name(r),
+                   ss.calls, ss.ok, ss.timeouts, ss.errors, ss.bytes, args[0]);
+            if (r != RS_OK) rc = 1;
         }
     }
     if (is_v1 || is_v2) {

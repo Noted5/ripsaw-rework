@@ -3,7 +3,7 @@
 _Last updated: 2026-11-19, Phase 3 started (read-only probing done)._
 
 ## Current phase
-**Phase 3. Milestone: full-rate, error-free 1080p60 capture on macOS** (cold run 2026-11-19 23:34: 15 complete 1920 × 1080 UYVY frames at ≈ 248 MB/s, every frame and trailer valid, through the hub). **Open problem: the frames show the FPGA's colour-bar pattern, not the Mac's picture.** The receiver is locked and not in free run; enabling the VX8897 outputs (batch V) did not change the picture.
+**Phase 3. Full-rate, error-free 1080p60 capture works** (15 complete frames at ≈ 248 MB/s). **Likely cause of the colour bars found:** we have been starting the driver's USB port-checker test stream (FPGA reg 0x08 = 3, internal pattern). The real capture path never writes reg 0x08. Proposal for a live-capture test: `docs/batches/L-live-capture.md` (needs a replug and the user's approval).
 
 ## Gate G1
 - **Firmware/bitstream:** the driver uploads none. FX3 firmware and the FPGA bitstream load from onboard flash. Nothing has to be reproduced or carried. `INFERRED`, strong.
@@ -52,10 +52,11 @@ _Last updated: 2026-11-19, Phase 3 started (read-only probing done)._
 - The card sits behind a GenesysLogic USB 3.1 hub shared with an Ethernet adapter. Fine for now. Must retest on a direct Mac port before 1080p60 throughput tests.
 
 ## Next
-1. Find why no live video leaves the receiver (FPGA side is complete: every FPGA register the driver writes is accounted for; pass-through is also dark). Leads: (a) the receiver's signal-present configuration (spec §5.6): feed the emulator with real register values read from the card to drive the driver's signal-present branch, and compare the output-format and timing registers it would set; (b) other FPGA registers the driver touches (PWM/LED block 0x80–0x89, SYS_CTL bits); (c) where the pass-through gets its video (the user's observation of the Lenovo monitor tells us).
-2. Then the streaming engine in `libripsaw` (ring buffer, counters, hot-unplug) and the OBS plugin.
+1. Batch L (after approval and a replug): the cold bring-up with the stream started the real way (no reg 0x08 write), then parse and render a frame.
+2. If that shows the Mac's picture: streaming engine in `libripsaw` (ring buffer, counters, hot-unplug), then the OBS plugin.
+3. If not: replay the receiver's interrupt-driven sequence with modelled time (the emulator now serves real register values; see `tools/ghidra/EmuAdv2.java`).
 
 ## What the user must do
-- Nothing right now. (Lenovo on HDMI OUT: still dark after batch V, reported 2026-11-19.)
+- Review batch L (`docs/batches/L-live-capture.md`): approve the stop packet `01 10 01 05 00` and the optional read P8, then replug the card for a clean power-on.
 - Decide on decision 003 (one read-only flash read, or not). No rush: it only matters at Phase 3 init.
 - Later (Phase 3): move the card to a direct USB-C/USB 3 port on the Mac, without the hub. Keep the Mac's HDMI output connected.
