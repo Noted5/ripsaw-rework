@@ -1,0 +1,775 @@
+# ripsawctl i2cdump
+# 2026-11-20T12:46:00.352 open 1532:0D00: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T12:46:00.353 GET_DESCRIPTOR(string, serial): OK
+# 2026-11-20T12:46:00.353 kernel driver active on interface 0: no
+# 2026-11-20T12:46:00.354 claim interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T12:46:00.354 allowlist R9
+OUT ep=0x01 len=5 data=023d010100 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=13
+# 2026-11-20T12:46:00.355 allowlist R9
+OUT ep=0x01 len=5 data=023d010101 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.355 allowlist R9
+OUT ep=0x01 len=5 data=023d010102 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=18
+# 2026-11-20T12:46:00.356 allowlist R9
+OUT ep=0x01 len=5 data=023d010103 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.356 allowlist R9
+OUT ep=0x01 len=5 data=023d010104 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=22
+# 2026-11-20T12:46:00.357 allowlist R9
+OUT ep=0x01 len=5 data=023d010105 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=44
+# 2026-11-20T12:46:00.358 allowlist R9
+OUT ep=0x01 len=5 data=023d010106 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=16
+# 2026-11-20T12:46:00.358 allowlist R9
+OUT ep=0x01 len=5 data=023d010107 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.359 allowlist R9
+OUT ep=0x01 len=5 data=023d010108 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.359 allowlist R9
+OUT ep=0x01 len=5 data=023d010109 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.360 allowlist R9
+OUT ep=0x01 len=5 data=023d01010a status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.361 allowlist R9
+OUT ep=0x01 len=5 data=023d01010b status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=0e
+# 2026-11-20T12:46:00.361 allowlist R9
+OUT ep=0x01 len=5 data=023d01010c status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=c0
+# 2026-11-20T12:46:00.362 allowlist R9
+OUT ep=0x01 len=5 data=023d01010d status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.363 allowlist R9
+OUT ep=0x01 len=5 data=023d01010e status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=01
+# 2026-11-20T12:46:00.363 allowlist R9
+OUT ep=0x01 len=5 data=023d01010f status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=13
+# 2026-11-20T12:46:00.364 allowlist R9
+OUT ep=0x01 len=5 data=023d010110 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=25
+# 2026-11-20T12:46:00.364 allowlist R9
+OUT ep=0x01 len=5 data=023d010111 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=37
+# 2026-11-20T12:46:00.365 allowlist R9
+OUT ep=0x01 len=5 data=023d010112 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.365 allowlist R9
+OUT ep=0x01 len=5 data=023d010113 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.366 allowlist R9
+OUT ep=0x01 len=5 data=023d010114 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.367 allowlist R9
+OUT ep=0x01 len=5 data=023d010115 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=21
+# 2026-11-20T12:46:00.367 allowlist R9
+OUT ep=0x01 len=5 data=023d010116 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=30
+# 2026-11-20T12:46:00.368 allowlist R9
+OUT ep=0x01 len=5 data=023d010117 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=04
+# 2026-11-20T12:46:00.368 allowlist R9
+OUT ep=0x01 len=5 data=023d010118 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=aa
+# 2026-11-20T12:46:00.369 allowlist R9
+OUT ep=0x01 len=5 data=023d010119 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=f7
+# 2026-11-20T12:46:00.369 allowlist R9
+OUT ep=0x01 len=5 data=023d01011a status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=08
+# 2026-11-20T12:46:00.370 allowlist R9
+OUT ep=0x01 len=5 data=023d01011b status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.371 allowlist R9
+OUT ep=0x01 len=5 data=023d01011c status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.371 allowlist R9
+OUT ep=0x01 len=5 data=023d01011d status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.372 allowlist R9
+OUT ep=0x01 len=5 data=023d01011e status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=1c
+# 2026-11-20T12:46:00.372 allowlist R9
+OUT ep=0x01 len=5 data=023d01011f status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=84
+# 2026-11-20T12:46:00.373 allowlist R9
+OUT ep=0x01 len=5 data=023d010120 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=1a
+# 2026-11-20T12:46:00.374 allowlist R9
+OUT ep=0x01 len=5 data=023d010121 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=6a
+# 2026-11-20T12:46:00.374 allowlist R9
+OUT ep=0x01 len=5 data=023d010122 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=08
+# 2026-11-20T12:46:00.375 allowlist R9
+OUT ep=0x01 len=5 data=023d010123 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.375 allowlist R9
+OUT ep=0x01 len=5 data=023d010124 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=1d
+# 2026-11-20T12:46:00.376 allowlist R9
+OUT ep=0x01 len=5 data=023d010125 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=50
+# 2026-11-20T12:46:00.377 allowlist R9
+OUT ep=0x01 len=5 data=023d010126 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=04
+# 2026-11-20T12:46:00.377 allowlist R9
+OUT ep=0x01 len=5 data=023d010127 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=22
+# 2026-11-20T12:46:00.378 allowlist R9
+OUT ep=0x01 len=5 data=023d010128 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.379 allowlist R9
+OUT ep=0x01 len=5 data=023d010129 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.379 allowlist R9
+OUT ep=0x01 len=5 data=023d01012a status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=08
+# 2026-11-20T12:46:00.380 allowlist R9
+OUT ep=0x01 len=5 data=023d01012b status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.380 allowlist R9
+OUT ep=0x01 len=5 data=023d01012c status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=0d
+# 2026-11-20T12:46:00.381 allowlist R9
+OUT ep=0x01 len=5 data=023d01012d status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=db
+# 2026-11-20T12:46:00.381 allowlist R9
+OUT ep=0x01 len=5 data=023d01012e status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=19
+# 2026-11-20T12:46:00.382 allowlist R9
+OUT ep=0x01 len=5 data=023d01012f status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=12
+# 2026-11-20T12:46:00.382 allowlist R9
+OUT ep=0x01 len=5 data=023d010130 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.383 allowlist R9
+OUT ep=0x01 len=5 data=023d010131 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.384 allowlist R9
+OUT ep=0x01 len=5 data=023d010132 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.384 allowlist R9
+OUT ep=0x01 len=5 data=023d010133 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.385 allowlist R9
+OUT ep=0x01 len=5 data=023d010134 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.385 allowlist R9
+OUT ep=0x01 len=5 data=023d010135 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.386 allowlist R9
+OUT ep=0x01 len=5 data=023d010136 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.387 allowlist R9
+OUT ep=0x01 len=5 data=023d010137 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.387 allowlist R9
+OUT ep=0x01 len=5 data=023d010138 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.388 allowlist R9
+OUT ep=0x01 len=5 data=023d010139 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.388 allowlist R9
+OUT ep=0x01 len=5 data=023d01013a status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.389 allowlist R9
+OUT ep=0x01 len=5 data=023d01013b status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=c0
+# 2026-11-20T12:46:00.389 allowlist R9
+OUT ep=0x01 len=5 data=023d01013c status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.390 allowlist R9
+OUT ep=0x01 len=5 data=023d01013d status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.391 allowlist R9
+OUT ep=0x01 len=5 data=023d01013e status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=40
+# 2026-11-20T12:46:00.391 allowlist R9
+OUT ep=0x01 len=5 data=023d01013f status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.392 allowlist R9
+OUT ep=0x01 len=5 data=023d010140 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.392 allowlist R9
+OUT ep=0x01 len=5 data=023d010141 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=10
+# 2026-11-20T12:46:00.393 allowlist R9
+OUT ep=0x01 len=5 data=023d010142 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=70
+# 2026-11-20T12:46:00.394 allowlist R9
+OUT ep=0x01 len=5 data=023d010143 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=7e
+# 2026-11-20T12:46:00.394 allowlist R9
+OUT ep=0x01 len=5 data=023d010144 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=01
+# 2026-11-20T12:46:00.395 allowlist R9
+OUT ep=0x01 len=5 data=023d010145 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=70
+# 2026-11-20T12:46:00.395 allowlist R9
+OUT ep=0x01 len=5 data=023d010146 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.396 allowlist R9
+OUT ep=0x01 len=5 data=023d010147 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.396 allowlist R9
+OUT ep=0x01 len=5 data=023d010148 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.397 allowlist R9
+OUT ep=0x01 len=5 data=023d010149 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=a8
+# 2026-11-20T12:46:00.398 allowlist R9
+OUT ep=0x01 len=5 data=023d01014a status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=80
+# 2026-11-20T12:46:00.398 allowlist R9
+OUT ep=0x01 len=5 data=023d01014b status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=80
+# 2026-11-20T12:46:00.399 allowlist R9
+OUT ep=0x01 len=5 data=023d01014c status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.399 allowlist R9
+OUT ep=0x01 len=5 data=023d01014d status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.400 allowlist R9
+OUT ep=0x01 len=5 data=023d01014e status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.401 allowlist R9
+OUT ep=0x01 len=5 data=023d01014f status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.401 allowlist R9
+OUT ep=0x01 len=5 data=023d010150 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.402 allowlist R9
+OUT ep=0x01 len=5 data=023d010151 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.403 allowlist R9
+OUT ep=0x01 len=5 data=023d010152 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.403 allowlist R9
+OUT ep=0x01 len=5 data=023d010153 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.404 allowlist R9
+OUT ep=0x01 len=5 data=023d010154 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.404 allowlist R9
+OUT ep=0x01 len=5 data=023d010155 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.405 allowlist R9
+OUT ep=0x01 len=5 data=023d010156 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.406 allowlist R9
+OUT ep=0x01 len=5 data=023d010157 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.406 allowlist R9
+OUT ep=0x01 len=5 data=023d010158 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.407 allowlist R9
+OUT ep=0x01 len=5 data=023d010159 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.407 allowlist R9
+OUT ep=0x01 len=5 data=023d01015a status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.408 allowlist R9
+OUT ep=0x01 len=5 data=023d01015b status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.409 allowlist R9
+OUT ep=0x01 len=5 data=023d01015c status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.409 allowlist R9
+OUT ep=0x01 len=5 data=023d01015d status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.410 allowlist R9
+OUT ep=0x01 len=5 data=023d01015e status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.410 allowlist R9
+OUT ep=0x01 len=5 data=023d01015f status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.411 allowlist R9
+OUT ep=0x01 len=5 data=023d010160 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.412 allowlist R9
+OUT ep=0x01 len=5 data=023d010161 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.412 allowlist R9
+OUT ep=0x01 len=5 data=023d010162 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.413 allowlist R9
+OUT ep=0x01 len=5 data=023d010163 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.413 allowlist R9
+OUT ep=0x01 len=5 data=023d010164 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.414 allowlist R9
+OUT ep=0x01 len=5 data=023d010165 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.415 allowlist R9
+OUT ep=0x01 len=5 data=023d010166 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.415 allowlist R9
+OUT ep=0x01 len=5 data=023d010167 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.416 allowlist R9
+OUT ep=0x01 len=5 data=023d010168 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.416 allowlist R9
+OUT ep=0x01 len=5 data=023d010169 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.417 allowlist R9
+OUT ep=0x01 len=5 data=023d01016a status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.418 allowlist R9
+OUT ep=0x01 len=5 data=023d01016b status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.418 allowlist R9
+OUT ep=0x01 len=5 data=023d01016c status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.419 allowlist R9
+OUT ep=0x01 len=5 data=023d01016d status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.419 allowlist R9
+OUT ep=0x01 len=5 data=023d01016e status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.420 allowlist R9
+OUT ep=0x01 len=5 data=023d01016f status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.421 allowlist R9
+OUT ep=0x01 len=5 data=023d010170 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.421 allowlist R9
+OUT ep=0x01 len=5 data=023d010171 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.422 allowlist R9
+OUT ep=0x01 len=5 data=023d010172 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.422 allowlist R9
+OUT ep=0x01 len=5 data=023d010173 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.423 allowlist R9
+OUT ep=0x01 len=5 data=023d010174 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.424 allowlist R9
+OUT ep=0x01 len=5 data=023d010175 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.424 allowlist R9
+OUT ep=0x01 len=5 data=023d010176 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.425 allowlist R9
+OUT ep=0x01 len=5 data=023d010177 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.425 allowlist R9
+OUT ep=0x01 len=5 data=023d010178 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.426 allowlist R9
+OUT ep=0x01 len=5 data=023d010179 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.427 allowlist R9
+OUT ep=0x01 len=5 data=023d01017a status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.427 allowlist R9
+OUT ep=0x01 len=5 data=023d01017b status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.428 allowlist R9
+OUT ep=0x01 len=5 data=023d01017c status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.429 allowlist R9
+OUT ep=0x01 len=5 data=023d01017d status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.429 allowlist R9
+OUT ep=0x01 len=5 data=023d01017e status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.430 allowlist R9
+OUT ep=0x01 len=5 data=023d01017f status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.430 allowlist R9
+OUT ep=0x01 len=5 data=023d010180 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.431 allowlist R9
+OUT ep=0x01 len=5 data=023d010181 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.431 allowlist R9
+OUT ep=0x01 len=5 data=023d010182 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.432 allowlist R9
+OUT ep=0x01 len=5 data=023d010183 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.433 allowlist R9
+OUT ep=0x01 len=5 data=023d010184 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.434 allowlist R9
+OUT ep=0x01 len=5 data=023d010185 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.434 allowlist R9
+OUT ep=0x01 len=5 data=023d010186 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.435 allowlist R9
+OUT ep=0x01 len=5 data=023d010187 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.435 allowlist R9
+OUT ep=0x01 len=5 data=023d010188 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.436 allowlist R9
+OUT ep=0x01 len=5 data=023d010189 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.436 allowlist R9
+OUT ep=0x01 len=5 data=023d01018a status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.437 allowlist R9
+OUT ep=0x01 len=5 data=023d01018b status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.438 allowlist R9
+OUT ep=0x01 len=5 data=023d01018c status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.438 allowlist R9
+OUT ep=0x01 len=5 data=023d01018d status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.439 allowlist R9
+OUT ep=0x01 len=5 data=023d01018e status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.439 allowlist R9
+OUT ep=0x01 len=5 data=023d01018f status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.440 allowlist R9
+OUT ep=0x01 len=5 data=023d010190 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.441 allowlist R9
+OUT ep=0x01 len=5 data=023d010191 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.441 allowlist R9
+OUT ep=0x01 len=5 data=023d010192 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.442 allowlist R9
+OUT ep=0x01 len=5 data=023d010193 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.443 allowlist R9
+OUT ep=0x01 len=5 data=023d010194 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=c6
+# 2026-11-20T12:46:00.443 allowlist R9
+OUT ep=0x01 len=5 data=023d010195 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=40
+# 2026-11-20T12:46:00.444 allowlist R9
+OUT ep=0x01 len=5 data=023d010196 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=24
+# 2026-11-20T12:46:00.444 allowlist R9
+OUT ep=0x01 len=5 data=023d010197 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.445 allowlist R9
+OUT ep=0x01 len=5 data=023d010198 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=03
+# 2026-11-20T12:46:00.446 allowlist R9
+OUT ep=0x01 len=5 data=023d010199 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=02
+# 2026-11-20T12:46:00.446 allowlist R9
+OUT ep=0x01 len=5 data=023d01019a status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=e0
+# 2026-11-20T12:46:00.447 allowlist R9
+OUT ep=0x01 len=5 data=023d01019b status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=18
+# 2026-11-20T12:46:00.448 allowlist R9
+OUT ep=0x01 len=5 data=023d01019c status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=30
+# 2026-11-20T12:46:00.448 allowlist R9
+OUT ep=0x01 len=5 data=023d01019d status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=61
+# 2026-11-20T12:46:00.449 allowlist R9
+OUT ep=0x01 len=5 data=023d01019e status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=16
+# 2026-11-20T12:46:00.450 allowlist R9
+OUT ep=0x01 len=5 data=023d01019f status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.450 allowlist R9
+OUT ep=0x01 len=5 data=023d0101a0 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.451 allowlist R9
+OUT ep=0x01 len=5 data=023d0101a1 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.452 allowlist R9
+OUT ep=0x01 len=5 data=023d0101a2 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=a4
+# 2026-11-20T12:46:00.452 allowlist R9
+OUT ep=0x01 len=5 data=023d0101a3 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=a4
+# 2026-11-20T12:46:00.453 allowlist R9
+OUT ep=0x01 len=5 data=023d0101a4 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=08
+# 2026-11-20T12:46:00.454 allowlist R9
+OUT ep=0x01 len=5 data=023d0101a5 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=04
+# 2026-11-20T12:46:00.454 allowlist R9
+OUT ep=0x01 len=5 data=023d0101a6 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.455 allowlist R9
+OUT ep=0x01 len=5 data=023d0101a7 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.455 allowlist R9
+OUT ep=0x01 len=5 data=023d0101a8 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.456 allowlist R9
+OUT ep=0x01 len=5 data=023d0101a9 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.457 allowlist R9
+OUT ep=0x01 len=5 data=023d0101aa status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.457 allowlist R9
+OUT ep=0x01 len=5 data=023d0101ab status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=40
+# 2026-11-20T12:46:00.458 allowlist R9
+OUT ep=0x01 len=5 data=023d0101ac status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.458 allowlist R9
+OUT ep=0x01 len=5 data=023d0101ad status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.459 allowlist R9
+OUT ep=0x01 len=5 data=023d0101ae status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=40
+# 2026-11-20T12:46:00.460 allowlist R9
+OUT ep=0x01 len=5 data=023d0101af status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=04
+# 2026-11-20T12:46:00.460 allowlist R9
+OUT ep=0x01 len=5 data=023d0101b0 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.461 allowlist R9
+OUT ep=0x01 len=5 data=023d0101b1 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.461 allowlist R9
+OUT ep=0x01 len=5 data=023d0101b2 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.462 allowlist R9
+OUT ep=0x01 len=5 data=023d0101b3 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.463 allowlist R9
+OUT ep=0x01 len=5 data=023d0101b4 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.463 allowlist R9
+OUT ep=0x01 len=5 data=023d0101b5 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.464 allowlist R9
+OUT ep=0x01 len=5 data=023d0101b6 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.464 allowlist R9
+OUT ep=0x01 len=5 data=023d0101b7 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.465 allowlist R9
+OUT ep=0x01 len=5 data=023d0101b8 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=20
+# 2026-11-20T12:46:00.466 allowlist R9
+OUT ep=0x01 len=5 data=023d0101b9 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.466 allowlist R9
+OUT ep=0x01 len=5 data=023d0101ba status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=d0
+# 2026-11-20T12:46:00.467 allowlist R9
+OUT ep=0x01 len=5 data=023d0101bb status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.468 allowlist R9
+OUT ep=0x01 len=5 data=023d0101bc status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.468 allowlist R9
+OUT ep=0x01 len=5 data=023d0101bd status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.469 allowlist R9
+OUT ep=0x01 len=5 data=023d0101be status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.469 allowlist R9
+OUT ep=0x01 len=5 data=023d0101bf status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.470 allowlist R9
+OUT ep=0x01 len=5 data=023d0101c0 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.470 allowlist R9
+OUT ep=0x01 len=5 data=023d0101c1 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.471 allowlist R9
+OUT ep=0x01 len=5 data=023d0101c2 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.472 allowlist R9
+OUT ep=0x01 len=5 data=023d0101c3 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.472 allowlist R9
+OUT ep=0x01 len=5 data=023d0101c4 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.473 allowlist R9
+OUT ep=0x01 len=5 data=023d0101c5 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=10
+# 2026-11-20T12:46:00.473 allowlist R9
+OUT ep=0x01 len=5 data=023d0101c6 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=06
+# 2026-11-20T12:46:00.474 allowlist R9
+OUT ep=0x01 len=5 data=023d0101c7 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.475 allowlist R9
+OUT ep=0x01 len=5 data=023d0101c8 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=02
+# 2026-11-20T12:46:00.475 allowlist R9
+OUT ep=0x01 len=5 data=023d0101c9 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=03
+# 2026-11-20T12:46:00.476 allowlist R9
+OUT ep=0x01 len=5 data=023d0101ca status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.476 allowlist R9
+OUT ep=0x01 len=5 data=023d0101cb status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.477 allowlist R9
+OUT ep=0x01 len=5 data=023d0101cc status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=02
+# 2026-11-20T12:46:00.478 allowlist R9
+OUT ep=0x01 len=5 data=023d0101cd status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.478 allowlist R9
+OUT ep=0x01 len=5 data=023d0101ce status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=01
+# 2026-11-20T12:46:00.479 allowlist R9
+OUT ep=0x01 len=5 data=023d0101cf status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=04
+# 2026-11-20T12:46:00.479 allowlist R9
+OUT ep=0x01 len=5 data=023d0101d0 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=30
+# 2026-11-20T12:46:00.480 allowlist R9
+OUT ep=0x01 len=5 data=023d0101d1 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=ff
+# 2026-11-20T12:46:00.481 allowlist R9
+OUT ep=0x01 len=5 data=023d0101d2 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=80
+# 2026-11-20T12:46:00.481 allowlist R9
+OUT ep=0x01 len=5 data=023d0101d3 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=80
+# 2026-11-20T12:46:00.482 allowlist R9
+OUT ep=0x01 len=5 data=023d0101d4 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=80
+# 2026-11-20T12:46:00.482 allowlist R9
+OUT ep=0x01 len=5 data=023d0101d5 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.483 allowlist R9
+OUT ep=0x01 len=5 data=023d0101d6 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.483 allowlist R9
+OUT ep=0x01 len=5 data=023d0101d7 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.484 allowlist R9
+OUT ep=0x01 len=5 data=023d0101d8 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.485 allowlist R9
+OUT ep=0x01 len=5 data=023d0101d9 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.485 allowlist R9
+OUT ep=0x01 len=5 data=023d0101da status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.486 allowlist R9
+OUT ep=0x01 len=5 data=023d0101db status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.486 allowlist R9
+OUT ep=0x01 len=5 data=023d0101dc status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.487 allowlist R9
+OUT ep=0x01 len=5 data=023d0101dd status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.488 allowlist R9
+OUT ep=0x01 len=5 data=023d0101de status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=10
+# 2026-11-20T12:46:00.488 allowlist R9
+OUT ep=0x01 len=5 data=023d0101df status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=01
+# 2026-11-20T12:46:00.489 allowlist R9
+OUT ep=0x01 len=5 data=023d0101e0 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=d0
+# 2026-11-20T12:46:00.490 allowlist R9
+OUT ep=0x01 len=5 data=023d0101e1 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=78
+# 2026-11-20T12:46:00.490 allowlist R9
+OUT ep=0x01 len=5 data=023d0101e2 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=01
+# 2026-11-20T12:46:00.491 allowlist R9
+OUT ep=0x01 len=5 data=023d0101e3 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.491 allowlist R9
+OUT ep=0x01 len=5 data=023d0101e4 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=60
+# 2026-11-20T12:46:00.492 allowlist R9
+OUT ep=0x01 len=5 data=023d0101e5 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.493 allowlist R9
+OUT ep=0x01 len=5 data=023d0101e6 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.493 allowlist R9
+OUT ep=0x01 len=5 data=023d0101e7 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.494 allowlist R9
+OUT ep=0x01 len=5 data=023d0101e8 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.494 allowlist R9
+OUT ep=0x01 len=5 data=023d0101e9 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.495 allowlist R9
+OUT ep=0x01 len=5 data=023d0101ea status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.496 allowlist R9
+OUT ep=0x01 len=5 data=023d0101eb status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.496 allowlist R9
+OUT ep=0x01 len=5 data=023d0101ec status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.497 allowlist R9
+OUT ep=0x01 len=5 data=023d0101ed status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.498 allowlist R9
+OUT ep=0x01 len=5 data=023d0101ee status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.499 allowlist R9
+OUT ep=0x01 len=5 data=023d0101ef status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.499 allowlist R9
+OUT ep=0x01 len=5 data=023d0101f0 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.500 allowlist R9
+OUT ep=0x01 len=5 data=023d0101f1 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.500 allowlist R9
+OUT ep=0x01 len=5 data=023d0101f2 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.501 allowlist R9
+OUT ep=0x01 len=5 data=023d0101f3 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.502 allowlist R9
+OUT ep=0x01 len=5 data=023d0101f4 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.502 allowlist R9
+OUT ep=0x01 len=5 data=023d0101f5 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=75
+# 2026-11-20T12:46:00.503 allowlist R9
+OUT ep=0x01 len=5 data=023d0101f6 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=11
+# 2026-11-20T12:46:00.504 allowlist R9
+OUT ep=0x01 len=5 data=023d0101f7 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.505 allowlist R9
+OUT ep=0x01 len=5 data=023d0101f8 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.505 allowlist R9
+OUT ep=0x01 len=5 data=023d0101f9 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=9c
+# 2026-11-20T12:46:00.506 allowlist R9
+OUT ep=0x01 len=5 data=023d0101fa status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.507 allowlist R9
+OUT ep=0x01 len=5 data=023d0101fb status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.507 allowlist R9
+OUT ep=0x01 len=5 data=023d0101fc status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.508 allowlist R9
+OUT ep=0x01 len=5 data=023d0101fd status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=e0
+# 2026-11-20T12:46:00.508 allowlist R9
+OUT ep=0x01 len=5 data=023d0101fe status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=80
+# 2026-11-20T12:46:00.509 allowlist R9
+OUT ep=0x01 len=5 data=023d0101ff status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T12:46:00.511 release interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T12:46:00.513 closed

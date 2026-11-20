@@ -59,6 +59,11 @@ static const rs_allow_entry ALLOW[] = {
     /* Batch T2 (docs/batches/T-hdmi-transmitter.md), approved by the user 2026-11-20:
      * ADV7511 0xD5 := 0x00 (clear black image, the driver's unmute). */
     {"T2", 0x01, 5, {0x01, 0x3D, 0x01, 0xD5, 0x00}},
+    /* Batch T3, approved by the user 2026-11-20: ADV7511 video input = YCbCr 4:2:2 16-bit,
+     * 8-bit, style 1, RGB out, normal bit order (driver TXAPI_SendAVInfoFrame path). */
+    {"T3-a", 0x01, 5, {0x01, 0x3D, 0x01, 0x15, 0x21}},
+    {"T3-b", 0x01, 5, {0x01, 0x3D, 0x01, 0x16, 0x30}},
+    {"T3-c", 0x01, 5, {0x01, 0x3D, 0x01, 0x48, 0x00}},
     /* Batch A (docs/batches/A-audio.md), approved by the user 2026-11-20. */
     {"A-FMT", 0x01, 5, {0x01, 0x10, 0x01, 0x07, 0x0F}}, /* FPGA 0x07 := 0x0F (audio input, INF AUDIO_ENDIAN 0) */
     /* Batch R (docs/batches/R-restart.md), approved by the user 2026-11-20. */

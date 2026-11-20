@@ -189,3 +189,7 @@ Why green: 0x18 = 0xAA (bit 7 set) turns the transmitter's colour-space converte
 01 3d 01 48 00   0x48: justify / bit order (was 0x40)
 ```
 Because the chip was reset by the monitor power cycle, the full bring-up is **T1 (106, unchanged) → T2 (1) → T3 (3)**. T1/T2 are already approved. T1's guard (powered down, ID 75 11) holds now, and the state matches the R9 snapshot on every register T1 depends on. Undo for T3: T1's own values (0x15 = 0x20, 0x16 = 0x20, 0x48 = 0x40) are on the allowlist.
+
+## T3 result (approved by the user 2026-11-20, sent as T1 → T2 → T3)
+- T1: 106/106 OK. T2: OK. T3: 3/3 OK. 0 refused in all four transcripts (`captures/transcripts/2026-11-20-124558-tx*.txt`). `OBSERVED`
+- Read-back: 0x41 = 0x10 (powered), 0x42 = 0x70 (HPD + monitor sense), 0x9E = 0x16 (PLL lock bit set), 0xD5 = 0x00, **0x15 = 0x21, 0x16 = 0x30, 0x48 = 0x00**. `OBSERVED`
