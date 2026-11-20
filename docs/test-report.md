@@ -40,3 +40,4 @@ Direct-port operation, other modes (720p60, 1080p30, mode changes), HDMI unplug/
 ## Cold bring-up with audio and pass-through (2026-11-20, after a USB replug)
 - `scripts/ripsaw-up.sh` from the power-on state (P0 0x31, P1 0xCF, config P1 0x89): release, boardcfg, rxreset, EDID (262 steps, readback 0/256 differ), rxpower (36), vxmode, audiofmt, G1, G2 (117), G3 (8), C1 (reset + 16), M1, txup (T1–T3 = 111 writes, then T5 because the Lenovo's EDID has an HDMI block). **All OK, 0 refused, 3.5 s in total.** `OBSERVED`
 - Then: receiver locked 1920 × 1080. `ripsawctl run 4`: 239/239 frames (59.6 fps), 0 incomplete, 0 USB errors. Audio side blocks 764,772 bytes, **L/R rms 846 (music)**. `OBSERVED`
+- User confirmed after the cold bring-up: **Lenovo shows the picture and the headphones play the music.** `OBSERVED` by the user.
