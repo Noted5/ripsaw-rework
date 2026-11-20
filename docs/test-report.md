@@ -111,3 +111,17 @@ Captured one 1080p frame of 8 colour bars and 8 grey patches (sRGB 0…255) and 
 - **HDMI: 4 recoveries, all automatic**, 4.7–7.0 s.
 - 0 refused packets. Clean stop.
 - **Totals over both runs: card USB 21/21, HDMI 20/20 recovered with no crash, hang or manual restart. The quality-bar target (20 each) is met.** `OBSERVED`
+
+## Other video modes (2026-11-20, batch F2; logs `captures/transcripts/2026-11-20-174741-modes-log.txt` and `-175128-modes2-log.txt`)
+**First run (before the fix):** the user switched the Ripsaw display between 60/30/50/25/24 Hz at 1920×1080. Frames kept flowing at the new rates, but the session did not notice a change that keeps the same frame size. The FPGA stayed on the 60p code, and at 50 Hz about one frame per second was rejected. Fix: the session re-reads the input mode every second while streaming and restarts in the new mode. The first retry after a stream ends now waits 0.3 s instead of 2 s.
+**Second run (after the fix)**, `OBSERVED`:
+| mode detected | seconds streamed | delivered fps (median) |
+|---|---|---|
+| 1920×1080 60p | 136 | 60 |
+| 1920×1080 50p | 38 | 50 |
+| 1920×1080 30p | 23 | 30 |
+| 1920×1080 24p | 18 | 24 |
+- Every change was detected ("input mode changed: … → …"), and **streaming resumed 0.63–0.65 s after detection**. Detection polls once a second, so a change is back within about 1.7 s, inside the 3 s target.
+- **720p not tested:** no 1280×720 timing ever reached the receiver. macOS kept sending 1080p and scaled the desktop, even with "1280×720" chosen. 720p needs a source that really outputs 720p (for example a console). 480p/576p likewise.
+- Interlaced modes are reported as unsupported and are never streamed (not exercised: the Mac does not send them).
+- OBS plugin rebuilt and reinstalled with mode support (it takes width/height from each frame).

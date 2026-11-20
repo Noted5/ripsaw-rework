@@ -1,0 +1,271 @@
+17:51:28.218 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+17:51:28.522 state: streaming (OK) 1920x1080 UYVY 60p, 48 kHz stereo
+   1 s  streaming  fps  40  frames      40 rejected 0 drops 0 id_gaps 0  audio    31995 frames  usb to/err 0/0  recov 0 tx 0
+   2 s  streaming  fps  61  frames     101 rejected 0 drops 0 id_gaps 0  audio    80795 frames  usb to/err 0/0  recov 0 tx 0
+   3 s  streaming  fps  60  frames     161 rejected 0 drops 0 id_gaps 0  audio   128794 frames  usb to/err 0/0  recov 0 tx 0
+   4 s  streaming  fps  60  frames     221 rejected 0 drops 0 id_gaps 0  audio   176794 frames  usb to/err 0/0  recov 0 tx 0
+   5 s  streaming  fps  60  frames     281 rejected 0 drops 0 id_gaps 0  audio   224794 frames  usb to/err 0/0  recov 0 tx 0
+   6 s  streaming  fps  60  frames     341 rejected 0 drops 0 id_gaps 0  audio   272793 frames  usb to/err 0/0  recov 0 tx 0
+   7 s  streaming  fps  61  frames     402 rejected 0 drops 0 id_gaps 0  audio   321593 frames  usb to/err 0/0  recov 0 tx 0
+   8 s  streaming  fps  60  frames     462 rejected 0 drops 0 id_gaps 0  audio   369592 frames  usb to/err 0/0  recov 0 tx 0
+   9 s  streaming  fps  60  frames     522 rejected 0 drops 0 id_gaps 0  audio   417592 frames  usb to/err 0/0  recov 0 tx 0
+  10 s  streaming  fps  60  frames     582 rejected 0 drops 0 id_gaps 0  audio   465592 frames  usb to/err 0/0  recov 0 tx 0
+  11 s  streaming  fps  60  frames     642 rejected 0 drops 0 id_gaps 0  audio   513591 frames  usb to/err 0/0  recov 0 tx 0
+  12 s  streaming  fps  60  frames     702 rejected 0 drops 0 id_gaps 0  audio   561591 frames  usb to/err 0/0  recov 0 tx 0
+  13 s  streaming  fps  61  frames     763 rejected 0 drops 0 id_gaps 0  audio   610391 frames  usb to/err 0/0  recov 0 tx 0
+  14 s  streaming  fps  60  frames     823 rejected 0 drops 0 id_gaps 0  audio   658390 frames  usb to/err 0/0  recov 0 tx 0
+  15 s  streaming  fps  60  frames     883 rejected 0 drops 0 id_gaps 0  audio   706390 frames  usb to/err 0/0  recov 0 tx 0
+  16 s  streaming  fps  60  frames     943 rejected 0 drops 0 id_gaps 0  audio   754390 frames  usb to/err 0/0  recov 0 tx 0
+  17 s  streaming  fps  61  frames    1004 rejected 0 drops 0 id_gaps 0  audio   803189 frames  usb to/err 0/0  recov 0 tx 0
+  18 s  streaming  fps  60  frames    1064 rejected 0 drops 0 id_gaps 0  audio   851189 frames  usb to/err 0/0  recov 0 tx 0
+  19 s  streaming  fps  60  frames    1124 rejected 0 drops 0 id_gaps 0  audio   899189 frames  usb to/err 0/0  recov 0 tx 0
+  20 s  streaming  fps  60  frames    1184 rejected 0 drops 0 id_gaps 0  audio   947188 frames  usb to/err 0/0  recov 0 tx 0
+  21 s  streaming  fps  60  frames    1244 rejected 0 drops 0 id_gaps 0  audio   995188 frames  usb to/err 0/0  recov 0 tx 0
+  22 s  streaming  fps  61  frames    1305 rejected 0 drops 0 id_gaps 0  audio  1043987 frames  usb to/err 0/0  recov 0 tx 0
+  23 s  streaming  fps  60  frames    1365 rejected 0 drops 0 id_gaps 0  audio  1091987 frames  usb to/err 0/0  recov 0 tx 0
+  24 s  streaming  fps  60  frames    1425 rejected 0 drops 0 id_gaps 0  audio  1139987 frames  usb to/err 0/0  recov 0 tx 0
+  25 s  streaming  fps  60  frames    1485 rejected 0 drops 0 id_gaps 0  audio  1187986 frames  usb to/err 0/0  recov 0 tx 0
+  26 s  streaming  fps  61  frames    1546 rejected 0 drops 0 id_gaps 0  audio  1236786 frames  usb to/err 0/0  recov 0 tx 0
+  27 s  streaming  fps  60  frames    1606 rejected 0 drops 0 id_gaps 0  audio  1284786 frames  usb to/err 0/0  recov 0 tx 0
+  28 s  streaming  fps  60  frames    1666 rejected 0 drops 0 id_gaps 0  audio  1332785 frames  usb to/err 0/0  recov 0 tx 0
+  29 s  streaming  fps  60  frames    1726 rejected 0 drops 0 id_gaps 0  audio  1380785 frames  usb to/err 0/0  recov 0 tx 0
+  30 s  streaming  fps  60  frames    1786 rejected 0 drops 0 id_gaps 0  audio  1428785 frames  usb to/err 0/0  recov 0 tx 0
+  31 s  streaming  fps  61  frames    1847 rejected 0 drops 0 id_gaps 0  audio  1477584 frames  usb to/err 0/0  recov 0 tx 0
+  32 s  streaming  fps  60  frames    1907 rejected 0 drops 0 id_gaps 0  audio  1525584 frames  usb to/err 0/0  recov 0 tx 0
+  33 s  streaming  fps  60  frames    1967 rejected 0 drops 0 id_gaps 0  audio  1573584 frames  usb to/err 0/0  recov 0 tx 0
+  34 s  streaming  fps  60  frames    2027 rejected 0 drops 0 id_gaps 0  audio  1621583 frames  usb to/err 0/0  recov 0 tx 0
+  35 s  streaming  fps  60  frames    2087 rejected 0 drops 0 id_gaps 0  audio  1669583 frames  usb to/err 0/0  recov 0 tx 0
+  36 s  streaming  fps  61  frames    2148 rejected 0 drops 0 id_gaps 0  audio  1718382 frames  usb to/err 0/0  recov 0 tx 0
+  37 s  streaming  fps  58  frames    2206 rejected 1 drops 0 id_gaps 2  audio  1766382 frames  usb to/err 0/0  recov 0 tx 0
+  38 s  streaming  fps  58  frames    2264 rejected 4 drops 0 id_gaps 4  audio  1814382 frames  usb to/err 0/0  recov 0 tx 0
+  39 s  streaming  fps  60  frames    2324 rejected 4 drops 0 id_gaps 4  audio  1862381 frames  usb to/err 0/0  recov 0 tx 0
+  40 s  streaming  fps  60  frames    2384 rejected 4 drops 0 id_gaps 4  audio  1910381 frames  usb to/err 0/0  recov 0 tx 0
+  41 s  streaming  fps  61  frames    2445 rejected 4 drops 0 id_gaps 4  audio  1959181 frames  usb to/err 0/0  recov 0 tx 0
+  42 s  streaming  fps  60  frames    2505 rejected 4 drops 0 id_gaps 4  audio  2007180 frames  usb to/err 0/0  recov 0 tx 0
+  43 s  streaming  fps  59  frames    2564 rejected 5 drops 0 id_gaps 5  audio  2055180 frames  usb to/err 0/0  recov 0 tx 0
+  44 s  streaming  fps  61  frames    2625 rejected 5 drops 0 id_gaps 5  audio  2103980 frames  usb to/err 0/0  recov 0 tx 0
+  45 s  streaming  fps  60  frames    2685 rejected 5 drops 0 id_gaps 5  audio  2151979 frames  usb to/err 0/0  recov 0 tx 0
+  46 s  streaming  fps  60  frames    2745 rejected 5 drops 0 id_gaps 5  audio  2199979 frames  usb to/err 0/0  recov 0 tx 0
+  47 s  streaming  fps  60  frames    2805 rejected 5 drops 0 id_gaps 5  audio  2247979 frames  usb to/err 0/0  recov 0 tx 0
+  48 s  streaming  fps  60  frames    2865 rejected 5 drops 0 id_gaps 5  audio  2295978 frames  usb to/err 0/0  recov 0 tx 0
+  49 s  streaming  fps  60  frames    2925 rejected 5 drops 0 id_gaps 5  audio  2343978 frames  usb to/err 0/0  recov 0 tx 0
+  50 s  streaming  fps  61  frames    2986 rejected 5 drops 0 id_gaps 5  audio  2392777 frames  usb to/err 0/0  recov 0 tx 0
+  51 s  streaming  fps  60  frames    3046 rejected 5 drops 0 id_gaps 5  audio  2440777 frames  usb to/err 0/0  recov 0 tx 0
+  52 s  streaming  fps  60  frames    3106 rejected 5 drops 0 id_gaps 5  audio  2488777 frames  usb to/err 0/0  recov 0 tx 0
+  53 s  streaming  fps  60  frames    3166 rejected 5 drops 0 id_gaps 5  audio  2536776 frames  usb to/err 0/0  recov 0 tx 0
+  54 s  streaming  fps  61  frames    3227 rejected 5 drops 0 id_gaps 5  audio  2585576 frames  usb to/err 0/0  recov 0 tx 0
+  55 s  streaming  fps  60  frames    3287 rejected 5 drops 0 id_gaps 5  audio  2633576 frames  usb to/err 0/0  recov 0 tx 0
+  56 s  streaming  fps  60  frames    3347 rejected 5 drops 0 id_gaps 5  audio  2681575 frames  usb to/err 0/0  recov 0 tx 0
+  57 s  streaming  fps  60  frames    3407 rejected 5 drops 0 id_gaps 5  audio  2729575 frames  usb to/err 0/0  recov 0 tx 0
+  58 s  streaming  fps  59  frames    3466 rejected 6 drops 0 id_gaps 6  audio  2777575 frames  usb to/err 0/0  recov 0 tx 0
+  59 s  streaming  fps  60  frames    3526 rejected 6 drops 0 id_gaps 6  audio  2825574 frames  usb to/err 0/0  recov 0 tx 0
+  60 s  streaming  fps  60  frames    3586 rejected 6 drops 0 id_gaps 6  audio  2873574 frames  usb to/err 0/0  recov 0 tx 0
+  61 s  streaming  fps  60  frames    3646 rejected 6 drops 0 id_gaps 6  audio  2921574 frames  usb to/err 0/0  recov 0 tx 0
+  62 s  streaming  fps  60  frames    3706 rejected 6 drops 0 id_gaps 6  audio  2969573 frames  usb to/err 0/0  recov 0 tx 0
+  63 s  streaming  fps  61  frames    3767 rejected 6 drops 0 id_gaps 6  audio  3018373 frames  usb to/err 0/0  recov 0 tx 0
+  64 s  streaming  fps  60  frames    3827 rejected 6 drops 0 id_gaps 6  audio  3066372 frames  usb to/err 0/0  recov 0 tx 0
+  65 s  streaming  fps  60  frames    3887 rejected 6 drops 0 id_gaps 6  audio  3114372 frames  usb to/err 0/0  recov 0 tx 0
+  66 s  streaming  fps  60  frames    3947 rejected 6 drops 0 id_gaps 6  audio  3162372 frames  usb to/err 0/0  recov 0 tx 0
+  67 s  streaming  fps  60  frames    4007 rejected 6 drops 0 id_gaps 6  audio  3210371 frames  usb to/err 0/0  recov 0 tx 0
+  68 s  streaming  fps  60  frames    4067 rejected 6 drops 0 id_gaps 6  audio  3258371 frames  usb to/err 0/0  recov 0 tx 0
+  69 s  streaming  fps  61  frames    4128 rejected 6 drops 0 id_gaps 6  audio  3307171 frames  usb to/err 0/0  recov 0 tx 0
+  70 s  streaming  fps  60  frames    4188 rejected 6 drops 0 id_gaps 6  audio  3355170 frames  usb to/err 0/0  recov 0 tx 0
+  71 s  streaming  fps  60  frames    4248 rejected 6 drops 0 id_gaps 6  audio  3403170 frames  usb to/err 0/0  recov 0 tx 0
+  72 s  streaming  fps  59  frames    4307 rejected 6 drops 0 id_gaps 7  audio  3451170 frames  usb to/err 0/0  recov 0 tx 0
+  73 s  streaming  fps  61  frames    4368 rejected 7 drops 0 id_gaps 7  audio  3499969 frames  usb to/err 0/0  recov 0 tx 0
+  74 s  streaming  fps  60  frames    4428 rejected 7 drops 0 id_gaps 7  audio  3547969 frames  usb to/err 0/0  recov 0 tx 0
+  75 s  streaming  fps  60  frames    4488 rejected 7 drops 0 id_gaps 7  audio  3595969 frames  usb to/err 0/0  recov 0 tx 0
+  76 s  streaming  fps  60  frames    4548 rejected 7 drops 0 id_gaps 7  audio  3643968 frames  usb to/err 0/0  recov 0 tx 0
+  77 s  streaming  fps  60  frames    4608 rejected 7 drops 0 id_gaps 7  audio  3691968 frames  usb to/err 0/0  recov 0 tx 0
+  78 s  streaming  fps  60  frames    4668 rejected 7 drops 0 id_gaps 7  audio  3739967 frames  usb to/err 0/0  recov 0 tx 0
+  79 s  streaming  fps  61  frames    4729 rejected 7 drops 0 id_gaps 7  audio  3788767 frames  usb to/err 0/0  recov 0 tx 0
+  80 s  streaming  fps  60  frames    4789 rejected 7 drops 0 id_gaps 7  audio  3836767 frames  usb to/err 0/0  recov 0 tx 0
+  81 s  streaming  fps  60  frames    4849 rejected 7 drops 0 id_gaps 7  audio  3884766 frames  usb to/err 0/0  recov 0 tx 0
+  82 s  streaming  fps  60  frames    4909 rejected 7 drops 0 id_gaps 7  audio  3932766 frames  usb to/err 0/0  recov 0 tx 0
+  83 s  streaming  fps  58  frames    4967 rejected 8 drops 0 id_gaps 9  audio  3980766 frames  usb to/err 0/0  recov 0 tx 0
+  84 s  streaming  fps  61  frames    5028 rejected 9 drops 0 id_gaps 9  audio  4029565 frames  usb to/err 0/0  recov 0 tx 0
+  85 s  streaming  fps  60  frames    5088 rejected 9 drops 0 id_gaps 9  audio  4077565 frames  usb to/err 0/0  recov 0 tx 0
+  86 s  streaming  fps  60  frames    5148 rejected 9 drops 0 id_gaps 9  audio  4125565 frames  usb to/err 0/0  recov 0 tx 0
+  87 s  streaming  fps  60  frames    5208 rejected 9 drops 0 id_gaps 9  audio  4173564 frames  usb to/err 0/0  recov 0 tx 0
+  88 s  streaming  fps  60  frames    5268 rejected 9 drops 0 id_gaps 9  audio  4221564 frames  usb to/err 0/0  recov 0 tx 0
+  89 s  streaming  fps  53  frames    5321 rejected 9 drops 0 id_gaps 10  audio  4264764 frames  usb to/err 0/0  recov 0 tx 0
+  90 s  streaming  fps   2  frames    5323 rejected 10 drops 0 id_gaps 10  audio  4266363 frames  usb to/err 0/0  recov 0 tx 0
+  91 s  streaming  fps   0  frames    5323 rejected 10 drops 0 id_gaps 10  audio  4266363 frames  usb to/err 1/0  recov 0 tx 0
+  no frames for 2 s (HDMI signal lost or changed): restarting
+  stop sequence: OK
+17:52:59.733 state: error (timeout) timeout
+17:52:59.733 state: recovering (timeout) retrying
+17:53:00.061 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+17:53:00.376 state: streaming (OK) 1920x1080 UYVY 60p, 48 kHz stereo
+  92 s  streaming  fps   7  frames    5330 rejected 10 drops 0 id_gaps 10  audio  4273430 frames  usb to/err 2/0  recov 1 tx 0
+  93 s  streaming  fps  58  frames    5388 rejected 1 drops 0 id_gaps 11  audio  4320630 frames  usb to/err 2/0  recov 1 tx 0
+  94 s  streaming  fps  60  frames    5448 rejected 1 drops 0 id_gaps 11  audio  4368630 frames  usb to/err 2/0  recov 1 tx 0
+  95 s  streaming  fps  57  frames    5505 rejected 3 drops 0 id_gaps 13  audio  4415829 frames  usb to/err 2/0  recov 1 tx 0
+  96 s  streaming  fps  60  frames    5565 rejected 3 drops 0 id_gaps 13  audio  4463829 frames  usb to/err 2/0  recov 1 tx 0
+  97 s  streaming  fps  60  frames    5625 rejected 3 drops 0 id_gaps 13  audio  4511829 frames  usb to/err 2/0  recov 1 tx 0
+  98 s  streaming  fps  60  frames    5685 rejected 3 drops 0 id_gaps 13  audio  4559828 frames  usb to/err 2/0  recov 1 tx 0
+  99 s  streaming  fps  60  frames    5745 rejected 3 drops 0 id_gaps 13  audio  4607828 frames  usb to/err 2/0  recov 1 tx 0
+ 100 s  streaming  fps  61  frames    5806 rejected 3 drops 0 id_gaps 13  audio  4656628 frames  usb to/err 2/0  recov 1 tx 0
+ 101 s  streaming  fps  60  frames    5866 rejected 3 drops 0 id_gaps 13  audio  4704627 frames  usb to/err 2/0  recov 1 tx 0
+ 102 s  streaming  fps  60  frames    5926 rejected 3 drops 0 id_gaps 13  audio  4752627 frames  usb to/err 2/0  recov 1 tx 0
+ 103 s  streaming  fps  60  frames    5986 rejected 3 drops 0 id_gaps 13  audio  4801426 frames  usb to/err 2/0  recov 1 tx 0
+ 104 s  streaming  fps  60  frames    6047 rejected 3 drops 0 id_gaps 13  audio  4849426 frames  usb to/err 2/0  recov 1 tx 0
+ 105 s  streaming  fps  60  frames    6107 rejected 3 drops 0 id_gaps 13  audio  4897426 frames  usb to/err 2/0  recov 1 tx 0
+ 106 s  streaming  fps  60  frames    6167 rejected 3 drops 0 id_gaps 13  audio  4945425 frames  usb to/err 2/0  recov 1 tx 0
+ 107 s  streaming  fps  60  frames    6227 rejected 3 drops 0 id_gaps 13  audio  4993425 frames  usb to/err 2/0  recov 1 tx 0
+ 108 s  streaming  fps  59  frames    6286 rejected 5 drops 0 id_gaps 15  audio  5042225 frames  usb to/err 2/0  recov 1 tx 0
+ 109 s  streaming  fps  42  frames    6328 rejected 5 drops 0 id_gaps 16  audio  5084500 frames  usb to/err 2/0  recov 1 tx 0
+  input mode changed: 1920x1080p 60 fps -> 0x4095p 0 fps: restarting
+  stop sequence: OK
+17:53:17.727 state: error (timeout) timeout
+17:53:17.727 state: recovering (timeout) retrying
+17:53:18.048 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+17:53:18.353 state: streaming (OK) 1920x1080 UYVY 50p, 48 kHz stereo
+ 110 s  streaming  fps  11  frames    6339 rejected 6 drops 0 id_gaps 16  audio  5094893 frames  usb to/err 2/0  recov 2 tx 0
+ 111 s  streaming  fps  51  frames    6390 rejected 0 drops 0 id_gaps 16  audio  5143853 frames  usb to/err 2/0  recov 2 tx 0
+ 112 s  streaming  fps  50  frames    6440 rejected 0 drops 0 id_gaps 16  audio  5191852 frames  usb to/err 2/0  recov 2 tx 0
+ 113 s  streaming  fps  49  frames    6489 rejected 0 drops 0 id_gaps 17  audio  5239852 frames  usb to/err 2/0  recov 2 tx 0
+ 114 s  streaming  fps  48  frames    6537 rejected 2 drops 0 id_gaps 18  audio  5286892 frames  usb to/err 2/0  recov 2 tx 0
+ 115 s  streaming  fps  50  frames    6587 rejected 2 drops 0 id_gaps 18  audio  5334891 frames  usb to/err 2/0  recov 2 tx 0
+ 116 s  streaming  fps  50  frames    6637 rejected 2 drops 0 id_gaps 18  audio  5382891 frames  usb to/err 2/0  recov 2 tx 0
+ 117 s  streaming  fps  50  frames    6687 rejected 3 drops 0 id_gaps 19  audio  5431851 frames  usb to/err 2/0  recov 2 tx 0
+ 118 s  streaming  fps  49  frames    6736 rejected 3 drops 0 id_gaps 20  audio  5479850 frames  usb to/err 2/0  recov 2 tx 0
+ 119 s  streaming  fps  50  frames    6786 rejected 4 drops 0 id_gaps 20  audio  5527850 frames  usb to/err 2/0  recov 2 tx 0
+ 120 s  streaming  fps  47  frames    6833 rejected 6 drops 0 id_gaps 22  audio  5574890 frames  usb to/err 2/0  recov 2 tx 0
+ 121 s  streaming  fps  51  frames    6884 rejected 6 drops 0 id_gaps 22  audio  5623849 frames  usb to/err 2/0  recov 2 tx 0
+ 122 s  streaming  fps  48  frames    6932 rejected 7 drops 0 id_gaps 23  audio  5670889 frames  usb to/err 2/0  recov 2 tx 0
+ 123 s  streaming  fps  50  frames    6982 rejected 7 drops 0 id_gaps 23  audio  5718889 frames  usb to/err 2/0  recov 2 tx 0
+ 124 s  streaming  fps  50  frames    7032 rejected 7 drops 0 id_gaps 23  audio  5766888 frames  usb to/err 2/0  recov 2 tx 0
+ 125 s  streaming  fps  50  frames    7082 rejected 7 drops 0 id_gaps 23  audio  5814888 frames  usb to/err 2/0  recov 2 tx 0
+ 126 s  streaming  fps  49  frames    7131 rejected 8 drops 0 id_gaps 24  audio  5862887 frames  usb to/err 2/0  recov 2 tx 0
+ 127 s  streaming  fps  51  frames    7182 rejected 8 drops 0 id_gaps 24  audio  5911847 frames  usb to/err 2/0  recov 2 tx 0
+ 128 s  streaming  fps  43  frames    7225 rejected 11 drops 0 id_gaps 27  audio  5956007 frames  usb to/err 2/0  recov 2 tx 0
+ 129 s  streaming  fps  49  frames    7274 rejected 12 drops 0 id_gaps 28  audio  6004006 frames  usb to/err 2/0  recov 2 tx 0
+ 130 s  streaming  fps  48  frames    7322 rejected 14 drops 0 id_gaps 30  audio  6052006 frames  usb to/err 2/0  recov 2 tx 0
+ 131 s  streaming  fps  50  frames    7372 rejected 14 drops 0 id_gaps 30  audio  6100006 frames  usb to/err 2/0  recov 2 tx 0
+ 132 s  streaming  fps  51  frames    7423 rejected 14 drops 0 id_gaps 30  audio  6148965 frames  usb to/err 2/0  recov 2 tx 0
+ 133 s  streaming  fps   7  frames    7430 rejected 14 drops 0 id_gaps 30  audio  6155685 frames  usb to/err 2/0  recov 2 tx 0
+ 134 s  streaming  fps   0  frames    7430 rejected 14 drops 0 id_gaps 30  audio  6155685 frames  usb to/err 3/0  recov 2 tx 0
+  no frames for 2 s (HDMI signal lost or changed): restarting
+  stop sequence: OK
+17:53:43.019 state: error (timeout) timeout
+17:53:43.019 state: recovering (timeout) retrying
+17:53:43.348 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+17:53:43.667 state: streaming (OK) 1920x1080 UYVY 50p, 48 kHz stereo
+ 135 s  streaming  fps   0  frames    7430 rejected 14 drops 0 id_gaps 30  audio  6155685 frames  usb to/err 3/0  recov 3 tx 0
+ 136 s  streaming  fps  48  frames    7478 rejected 1 drops 0 id_gaps 31  audio  6202719 frames  usb to/err 3/0  recov 3 tx 0
+ 137 s  streaming  fps  50  frames    7528 rejected 1 drops 0 id_gaps 31  audio  6250718 frames  usb to/err 3/0  recov 3 tx 0
+ 138 s  streaming  fps  51  frames    7579 rejected 1 drops 0 id_gaps 31  audio  6299678 frames  usb to/err 3/0  recov 3 tx 0
+ 139 s  streaming  fps  47  frames    7626 rejected 3 drops 0 id_gaps 33  audio  6346718 frames  usb to/err 3/0  recov 3 tx 0
+ 140 s  streaming  fps  48  frames    7674 rejected 4 drops 0 id_gaps 34  audio  6393757 frames  usb to/err 3/0  recov 3 tx 0
+ 141 s  streaming  fps  50  frames    7724 rejected 4 drops 0 id_gaps 34  audio  6441757 frames  usb to/err 3/0  recov 3 tx 0
+ 142 s  streaming  fps  51  frames    7775 rejected 4 drops 0 id_gaps 34  audio  6490717 frames  usb to/err 3/0  recov 3 tx 0
+ 143 s  streaming  fps  50  frames    7825 rejected 4 drops 0 id_gaps 34  audio  6538716 frames  usb to/err 3/0  recov 3 tx 0
+ 144 s  streaming  fps  49  frames    7874 rejected 4 drops 0 id_gaps 35  audio  6586716 frames  usb to/err 3/0  recov 3 tx 0
+ 145 s  streaming  fps  49  frames    7923 rejected 5 drops 0 id_gaps 36  audio  6634716 frames  usb to/err 3/0  recov 3 tx 0
+ 146 s  streaming  fps  50  frames    7973 rejected 6 drops 0 id_gaps 36  audio  6682715 frames  usb to/err 3/0  recov 3 tx 0
+ 147 s  streaming  fps  29  frames    8002 rejected 6 drops 0 id_gaps 39  audio  6729187 frames  usb to/err 3/0  recov 3 tx 0
+  input mode changed: 1920x1080p 50 fps -> 1920x1080p 30 fps: restarting
+  stop sequence: OK
+17:53:55.820 state: error (timeout) timeout
+17:53:55.820 state: recovering (timeout) retrying
+17:53:56.138 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+17:53:56.453 state: streaming (OK) 1920x1080 UYVY 30p, 48 kHz stereo
+ 148 s  streaming  fps   7  frames    8009 rejected 9 drops 0 id_gaps 39  audio  6746181 frames  usb to/err 3/0  recov 4 tx 0
+ 149 s  streaming  fps  30  frames    8039 rejected 0 drops 0 id_gaps 39  audio  6794180 frames  usb to/err 3/0  recov 4 tx 0
+ 150 s  streaming  fps  30  frames    8069 rejected 0 drops 0 id_gaps 39  audio  6842180 frames  usb to/err 3/0  recov 4 tx 0
+ 151 s  streaming  fps  30  frames    8099 rejected 0 drops 0 id_gaps 39  audio  6890179 frames  usb to/err 3/0  recov 4 tx 0
+ 152 s  streaming  fps  30  frames    8129 rejected 0 drops 0 id_gaps 39  audio  6938179 frames  usb to/err 3/0  recov 4 tx 0
+ 153 s  streaming  fps  30  frames    8159 rejected 0 drops 0 id_gaps 39  audio  6986179 frames  usb to/err 3/0  recov 4 tx 0
+ 154 s  streaming  fps  30  frames    8189 rejected 1 drops 0 id_gaps 40  audio  7034178 frames  usb to/err 3/0  recov 4 tx 0
+ 155 s  streaming  fps  29  frames    8218 rejected 2 drops 0 id_gaps 41  audio  7083778 frames  usb to/err 3/0  recov 4 tx 0
+ 156 s  streaming  fps  30  frames    8248 rejected 2 drops 0 id_gaps 41  audio  7131778 frames  usb to/err 3/0  recov 4 tx 0
+ 157 s  streaming  fps  30  frames    8278 rejected 2 drops 0 id_gaps 41  audio  7179777 frames  usb to/err 3/0  recov 4 tx 0
+ 158 s  streaming  fps  30  frames    8308 rejected 2 drops 0 id_gaps 41  audio  7227777 frames  usb to/err 3/0  recov 4 tx 0
+ 159 s  streaming  fps  30  frames    8338 rejected 2 drops 0 id_gaps 41  audio  7275777 frames  usb to/err 3/0  recov 4 tx 0
+ 160 s  streaming  fps  30  frames    8368 rejected 2 drops 0 id_gaps 41  audio  7323776 frames  usb to/err 3/0  recov 4 tx 0
+ 161 s  streaming  fps  30  frames    8398 rejected 2 drops 0 id_gaps 41  audio  7371776 frames  usb to/err 3/0  recov 4 tx 0
+ 162 s  streaming  fps  30  frames    8428 rejected 2 drops 0 id_gaps 41  audio  7419776 frames  usb to/err 3/0  recov 4 tx 0
+ 163 s  streaming  fps  30  frames    8458 rejected 2 drops 0 id_gaps 41  audio  7469375 frames  usb to/err 3/0  recov 4 tx 0
+ 164 s  streaming  fps  30  frames    8489 rejected 2 drops 0 id_gaps 41  audio  7517375 frames  usb to/err 3/0  recov 4 tx 0
+ 165 s  streaming  fps  30  frames    8519 rejected 2 drops 0 id_gaps 41  audio  7565374 frames  usb to/err 3/0  recov 4 tx 0
+ 166 s  streaming  fps  30  frames    8549 rejected 2 drops 0 id_gaps 41  audio  7613374 frames  usb to/err 3/0  recov 4 tx 0
+ 167 s  streaming  fps  30  frames    8579 rejected 2 drops 0 id_gaps 41  audio  7661374 frames  usb to/err 3/0  recov 4 tx 0
+ 168 s  streaming  fps  29  frames    8608 rejected 2 drops 0 id_gaps 41  audio  7709373 frames  usb to/err 3/0  recov 4 tx 0
+ 169 s  streaming  fps  18  frames    8626 rejected 3 drops 0 id_gaps 42  audio  7754755 frames  usb to/err 3/0  recov 4 tx 0
+ 170 s  streaming  fps  15  frames    8641 rejected 8 drops 0 id_gaps 53  audio  7802056 frames  usb to/err 3/0  recov 4 tx 0
+  input mode changed: 1920x1080p 30 fps -> 1920x1080p 24 fps: restarting
+  stop sequence: OK
+17:54:18.895 state: error (timeout) timeout
+17:54:18.895 state: recovering (timeout) retrying
+17:54:19.219 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+17:54:19.540 state: streaming (OK) 1920x1080 UYVY 24p, 48 kHz stereo
+ 171 s  streaming  fps   7  frames    8648 rejected 14 drops 0 id_gaps 53  audio  7816043 frames  usb to/err 3/0  recov 5 tx 0
+ 172 s  streaming  fps  25  frames    8673 rejected 0 drops 0 id_gaps 53  audio  7866042 frames  usb to/err 3/0  recov 5 tx 0
+ 173 s  streaming  fps  24  frames    8697 rejected 0 drops 0 id_gaps 53  audio  7914042 frames  usb to/err 3/0  recov 5 tx 0
+ 174 s  streaming  fps  24  frames    8721 rejected 0 drops 0 id_gaps 53  audio  7962042 frames  usb to/err 3/0  recov 5 tx 0
+ 175 s  streaming  fps  24  frames    8745 rejected 0 drops 0 id_gaps 53  audio  8010041 frames  usb to/err 3/0  recov 5 tx 0
+ 176 s  streaming  fps  24  frames    8769 rejected 0 drops 0 id_gaps 53  audio  8058041 frames  usb to/err 3/0  recov 5 tx 0
+ 177 s  streaming  fps  23  frames    8792 rejected 0 drops 0 id_gaps 54  audio  8106041 frames  usb to/err 3/0  recov 5 tx 0
+ 178 s  streaming  fps  24  frames    8816 rejected 1 drops 0 id_gaps 54  audio  8154040 frames  usb to/err 3/0  recov 5 tx 0
+ 179 s  streaming  fps  24  frames    8840 rejected 1 drops 0 id_gaps 54  audio  8202040 frames  usb to/err 3/0  recov 5 tx 0
+ 180 s  streaming  fps  24  frames    8864 rejected 1 drops 0 id_gaps 54  audio  8250040 frames  usb to/err 3/0  recov 5 tx 0
+ 181 s  streaming  fps  24  frames    8888 rejected 1 drops 0 id_gaps 54  audio  8298039 frames  usb to/err 3/0  recov 5 tx 0
+ 182 s  streaming  fps  25  frames    8913 rejected 1 drops 0 id_gaps 54  audio  8348039 frames  usb to/err 3/0  recov 5 tx 0
+ 183 s  streaming  fps  24  frames    8937 rejected 1 drops 0 id_gaps 54  audio  8396038 frames  usb to/err 3/0  recov 5 tx 0
+ 184 s  streaming  fps  24  frames    8961 rejected 1 drops 0 id_gaps 54  audio  8444038 frames  usb to/err 3/0  recov 5 tx 0
+ 185 s  streaming  fps  24  frames    8985 rejected 1 drops 0 id_gaps 54  audio  8492038 frames  usb to/err 3/0  recov 5 tx 0
+ 186 s  streaming  fps  24  frames    9009 rejected 1 drops 0 id_gaps 54  audio  8540037 frames  usb to/err 3/0  recov 5 tx 0
+ 187 s  streaming  fps  24  frames    9033 rejected 1 drops 0 id_gaps 54  audio  8588037 frames  usb to/err 3/0  recov 5 tx 0
+ 188 s  streaming  fps  13  frames    9046 rejected 1 drops 0 id_gaps 54  audio  8636275 frames  usb to/err 3/0  recov 5 tx 0
+  input mode changed: 1920x1080p 24 fps -> 1920x1080p 60 fps: restarting
+  stop sequence: OK
+17:54:36.942 state: error (timeout) timeout
+17:54:36.942 state: recovering (timeout) retrying
+17:54:37.262 state: init (OK) opening the card
+  bring-up: state: PCA out0=0x71 out1=0xCF cfg1=0x09
+  bring-up: video: already up
+17:54:37.572 state: streaming (OK) 1920x1080 UYVY 60p, 48 kHz stereo
+ 189 s  streaming  fps  19  frames    9065 rejected 10 drops 0 id_gaps 63  audio  8652153 frames  usb to/err 3/0  recov 6 tx 0
+ 190 s  streaming  fps  60  frames    9125 rejected 0 drops 0 id_gaps 63  audio  8700152 frames  usb to/err 3/0  recov 6 tx 0
+ 191 s  streaming  fps  61  frames    9186 rejected 0 drops 0 id_gaps 63  audio  8748952 frames  usb to/err 3/0  recov 6 tx 0
+ 192 s  streaming  fps  60  frames    9246 rejected 0 drops 0 id_gaps 63  audio  8796952 frames  usb to/err 3/0  recov 6 tx 0
+ 193 s  streaming  fps  60  frames    9306 rejected 0 drops 0 id_gaps 63  audio  8844951 frames  usb to/err 3/0  recov 6 tx 0
+ 194 s  streaming  fps  60  frames    9366 rejected 0 drops 0 id_gaps 63  audio  8892951 frames  usb to/err 3/0  recov 6 tx 0
+ 195 s  streaming  fps  60  frames    9426 rejected 0 drops 0 id_gaps 63  audio  8940951 frames  usb to/err 3/0  recov 6 tx 0
+ 196 s  streaming  fps  61  frames    9487 rejected 0 drops 0 id_gaps 63  audio  8989750 frames  usb to/err 3/0  recov 6 tx 0
+ 197 s  streaming  fps  60  frames    9547 rejected 0 drops 0 id_gaps 63  audio  9037750 frames  usb to/err 3/0  recov 6 tx 0
+ 198 s  streaming  fps  60  frames    9607 rejected 0 drops 0 id_gaps 63  audio  9085749 frames  usb to/err 3/0  recov 6 tx 0
+ 199 s  streaming  fps  60  frames    9667 rejected 0 drops 0 id_gaps 63  audio  9133749 frames  usb to/err 3/0  recov 6 tx 0
+ 200 s  streaming  fps  60  frames    9727 rejected 0 drops 0 id_gaps 63  audio  9181749 frames  usb to/err 3/0  recov 6 tx 0
+ 201 s  streaming  fps  61  frames    9788 rejected 0 drops 0 id_gaps 63  audio  9230548 frames  usb to/err 3/0  recov 6 tx 0
+ 202 s  streaming  fps  60  frames    9848 rejected 0 drops 0 id_gaps 63  audio  9278548 frames  usb to/err 3/0  recov 6 tx 0
+ 203 s  streaming  fps  60  frames    9908 rejected 0 drops 0 id_gaps 63  audio  9326548 frames  usb to/err 3/0  recov 6 tx 0
+ 204 s  streaming  fps  60  frames    9968 rejected 0 drops 0 id_gaps 63  audio  9374547 frames  usb to/err 3/0  recov 6 tx 0
+ 205 s  streaming  fps  60  frames   10028 rejected 0 drops 0 id_gaps 63  audio  9422547 frames  usb to/err 3/0  recov 6 tx 0
+ 206 s  streaming  fps  61  frames   10089 rejected 0 drops 0 id_gaps 63  audio  9471347 frames  usb to/err 3/0  recov 6 tx 0
+ 207 s  streaming  fps  58  frames   10147 rejected 2 drops 0 id_gaps 65  audio  9519346 frames  usb to/err 3/0  recov 6 tx 0
+ 208 s  streaming  fps  60  frames   10207 rejected 2 drops 0 id_gaps 65  audio  9567346 frames  usb to/err 3/0  recov 6 tx 0
+ 209 s  streaming  fps  60  frames   10267 rejected 2 drops 0 id_gaps 65  audio  9615346 frames  usb to/err 3/0  recov 6 tx 0
+ 210 s  streaming  fps  61  frames   10328 rejected 2 drops 0 id_gaps 65  audio  9664145 frames  usb to/err 3/0  recov 6 tx 0
+ 211 s  streaming  fps  60  frames   10388 rejected 2 drops 0 id_gaps 65  audio  9712145 frames  usb to/err 3/0  recov 6 tx 0
+ 212 s  streaming  fps  60  frames   10448 rejected 2 drops 0 id_gaps 65  audio  9760145 frames  usb to/err 3/0  recov 6 tx 0
+ 213 s  streaming  fps  60  frames   10508 rejected 2 drops 0 id_gaps 65  audio  9808144 frames  usb to/err 3/0  recov 6 tx 0
+ 214 s  streaming  fps  61  frames   10569 rejected 2 drops 0 id_gaps 65  audio  9856944 frames  usb to/err 3/0  recov 6 tx 0
+ 215 s  streaming  fps  52  frames   10621 rejected 2 drops 0 id_gaps 65  audio  9898544 frames  usb to/err 3/0  recov 6 tx 0
+  stop sequence: OK
+17:55:03.980 state: idle (OK) stopped
+session: 215.8 s, 10621 video frames delivered, 9898544 audio frames (45877/s), audio rms 252.6, starts 7, recoveries 6
+transcript: captures/transcripts/2026-11-20-175128-modes2-usb.txt
