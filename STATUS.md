@@ -42,7 +42,7 @@ Next agreed order (user, 2026-11-20): **audio** (in progress: receiver audio wor
 - Restart offset fixed with the approved FX3 flush `14` (batch R); start-up stall fixed by queueing reads before work mode; frame-ID wrap handled; buffering 32 × 64 KiB (decision 006). Gate G2 passed.
 
 ## Wanted features (user, 2026-11-20)
-- **Pass-through lead (2026-11-20):** the driver holds a full HDMI transmitter driver for a chip at I²C 0x7A (ADV7511-family addresses and init values). It runs only when DevConfig byte 0x13 bit 3 is set, and our bring-up never powers it up. R9 sent: chip confirmed as **ADV7511**, powered down, and it sees the Lenovo (HPD + monitor sense). T1 sent (106/106 OK): transmitter powered up, PLL locked, black image on as predicted. After T1 the Lenovo showed solid green (black image through the YCbCr→RGB converter). T2 (unmute) sent: the Mac picture appeared with wrong colours and speckle (wrong input format: 4:4:4 instead of 4:2:2). A monitor power cycle resets the ADV7511 (needs re-init on HPD). T3 format fix sent (T1 → T2 → T3, all OK; 0x15 = 0x21, 0x16 = 0x30, 0x48 = 0x00). The card LED stays solid red (user).
+- **Pass-through lead (2026-11-20):** the driver holds a full HDMI transmitter driver for a chip at I²C 0x7A (ADV7511-family addresses and init values). It runs only when DevConfig byte 0x13 bit 3 is set, and our bring-up never powers it up. R9 sent: chip confirmed as **ADV7511**, powered down, and it sees the Lenovo (HPD + monitor sense). T1 sent (106/106 OK): transmitter powered up, PLL locked, black image on as predicted. After T1 the Lenovo showed solid green (black image through the YCbCr→RGB converter). T2 (unmute) sent: the Mac picture appeared with wrong colours and speckle (wrong input format: 4:4:4 instead of 4:2:2). A monitor power cycle resets the ADV7511 (needs re-init on HPD). T3 format fix sent: correct picture, no artifacts, but a red tint. Cause: the CSC red offset never latched (T1 compaction dropped its low-byte write). T4 (2 writes) proposed. The card LED stays solid red (user).
 - **HDMI pass-through** (Ripsaw HDMI OUT → monitor, here a Lenovo 1080p60) is a required feature, not optional. Currently dark. Planned after stability (Gate G2) and audio. Leads: VX8897 `SetParam` tables / other modes, other enables.
 
 ## Proven (with evidence)
@@ -69,7 +69,7 @@ Next agreed order (user, 2026-11-20): **audio** (in progress: receiver audio wor
 4. Remaining quality-bar tests: direct port, 720p60/1080p30 and mode changes, HDMI replug, USB hot-unplug, sleep/wake, 100 cycles with leak checks, latency, fuzzing.
 
 ## What the user must do
-- Tell me how the Lenovo looks after T3 (colours, speckle, sharpness).
+- Approve (or refuse) T4: 2 writes that latch the transmitter's red-offset coefficient (fixes the red tint).
 - Optional, any time: play audio from a phone into the card's 3.5 mm input while I capture (no cable handy right now).
 - Tell me whether the Lenovo on HDMI OUT shows anything now (G2 set the TX audio path).
 - Optional: set the Mac's sound output back to your usual device.

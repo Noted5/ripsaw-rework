@@ -193,3 +193,18 @@ Because the chip was reset by the monitor power cycle, the full bring-up is **T1
 ## T3 result (approved by the user 2026-11-20, sent as T1 → T2 → T3)
 - T1: 106/106 OK. T2: OK. T3: 3/3 OK. 0 refused in all four transcripts (`captures/transcripts/2026-11-20-124558-tx*.txt`). `OBSERVED`
 - Read-back: 0x41 = 0x10 (powered), 0x42 = 0x70 (HPD + monitor sense), 0x9E = 0x16 (PLL lock bit set), 0xD5 = 0x00, **0x15 = 0x21, 0x16 = 0x30, 0x48 = 0x00**. `OBSERVED`
+
+## After T3: correct picture, no artifacts, red tint over everything (user, 2026-11-20)
+**Cause found: one CSC coefficient never took effect.**
+- The CSC block T1 uses is the driver's table entry "in 3 → out 0" (VA `0x6bf48`; table of 24 matrices at `0x6c1a0`, chosen by `0x52874`). It is YCbCr (BT.601, full range) → RGB: R = Y + 1.371·Cr + A4, G = Y − 0.698·Cr − 0.336·Cb + B4, B = Y + 1.732·Cb + C4. `OBSERVED` (decoded table)
+- Read-back of the chip: every coefficient matches the table **except A4, the red offset**. The table has 0x1E/0x1F = `1A 84` (A4 = −2808 after scaling); the chip reads `1C 84` (−1784, the reset value). The transcript shows T1 did write `0x1E := 0x1A` and the write was acknowledged (`2026-11-20-124558-txinit.txt` line 172). Then it reads back 0x1C. `OBSERVED`
+- Why: T1 was built by dropping writes that would not change a register. 0x1F (A4 low byte) already held 0x84, so its write was dropped. ADI's coefficient registers latch the 13-bit value when the **low byte** is written, so a high-byte write alone is ignored. Every other pair had its low byte written and took effect. `INFERRED`, strong: it is the only pair with a high-byte write but no low-byte write, and the only coefficient that is wrong.
+- Effect: the red offset is about 1,024 / 4,096 too weak, so red is lifted by about 64 / 255 everywhere. That is a red tint over the whole screen, as seen. `INFERRED`
+
+## T4 (proposed): latch the red offset, 2 writes
+```
+01 3d 01 1e 1a   A4 high (already in T1)
+01 3d 01 1f 84   A4 low: same value as now; the write latches the pair
+```
+T1's table also gets `{0x1F, 0x84}` inserted right after `{0x1E, 0x1A}`, which restores the driver's own write. The lesson: when compacting a driver sequence, never drop the low byte of a multi-byte coefficient. Guard: chip powered, 0x1E reads 0x1C.
+Still open after T4: BT.601 vs BT.709. For 1080p the driver would pick the "in 4" matrix (VA `0x6a038`: 1.540 / −0.459 / −0.183 / 1.816, BT.709 full range), depending on the AVI InfoFrame and the receiver's own conversion. If small hue errors remain after T4, that is the next thing to check.
