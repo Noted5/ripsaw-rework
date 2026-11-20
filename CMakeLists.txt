@@ -68,3 +68,10 @@ target_link_libraries(test_capture PRIVATE ripsaw_core)
 target_compile_options(test_capture PRIVATE ${RS_WARN} ${RS_SAN})
 target_link_options(test_capture PRIVATE ${RS_SAN_LINK})
 add_test(NAME capture COMMAND test_capture)
+
+# Fuzz target (libFuzzer entry point + standalone mutation driver, ASan/UBSan).
+add_executable(fuzz_stream tests/fuzz_stream.c)
+target_compile_definitions(fuzz_stream PRIVATE RS_STANDALONE_FUZZ)
+target_link_libraries(fuzz_stream PRIVATE ripsaw_core)
+target_compile_options(fuzz_stream PRIVATE ${RS_WARN} ${RS_SAN})
+target_link_options(fuzz_stream PRIVATE ${RS_SAN_LINK})

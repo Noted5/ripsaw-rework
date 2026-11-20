@@ -35,6 +35,8 @@
  *   ripsawctl i2cget ADDR REG   one-byte I2C read (hex); refused unless on the allowlist
  * Every run writes a transcript to captures/transcripts/ (or --transcript FILE). */
 #include <libusb.h>
+#include <fcntl.h>
+#include <mach/mach.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -154,7 +156,7 @@ static const char *speed_name(int s)
 
 static int usage(void)
 {
-    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|i2cdump1 ADDR FROM COUNT (bus 1)|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send|capture FILE N|live --send FILE N|run SECONDS [FRAME_FILE]|audiofmt --send|glreset --send|glinit --send|glvol --send|txinit --send|txunmute --send|txformat --send|txcsc --send|glset REG VAL --send|codecinit --send|audiomux --send|up [EDID_FILE]|session SECONDS [EDID_FILE]|latency SECONDS|txaudio --send|txup --send|txwatch SECONDS\n");
+    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|i2cdump1 ADDR FROM COUNT (bus 1)|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send|capture FILE N|live --send FILE N|run SECONDS [FRAME_FILE]|audiofmt --send|glreset --send|glinit --send|glvol --send|txinit --send|txunmute --send|txformat --send|txcsc --send|glset REG VAL --send|codecinit --send|audiomux --send|up [EDID_FILE]|session SECONDS [EDID_FILE]|latency SECONDS|cycles N|txaudio --send|txup --send|txwatch SECONDS\n");
     return 2;
 }
 
@@ -286,6 +288,73 @@ static int cmd_latency(int nargs, const char **args, const char *tpath)
     return 0;
 }
 
+/* ---- leak test: `ripsawctl cycles N` = N x (create, start, stream ~1 s, stop, destroy) ---- */
+static unsigned count_threads(void)
+{
+    thread_act_array_t th;
+    mach_msg_type_number_t n = 0;
+    if (task_threads(mach_task_self(), &th, &n) != KERN_SUCCESS) return 0;
+    for (mach_msg_type_number_t i = 0; i < n; i++) mach_port_deallocate(mach_task_self(), th[i]);
+    vm_deallocate(mach_task_self(), (vm_address_t)th, n * sizeof th[0]);
+    return n;
+}
+static unsigned count_fds(void)
+{
+    unsigned n = 0;
+    for (int fd = 0; fd < 4096; fd++) if (fcntl(fd, F_GETFD) != -1) n++;
+    return n;
+}
+static double rss_mb(void)
+{
+    mach_task_basic_info_data_t info;
+    mach_msg_type_number_t cnt = MACH_TASK_BASIC_INFO_COUNT;
+    if (task_info(mach_task_self(), MACH_TASK_BASIC_INFO, (task_info_t)&info, &cnt) != KERN_SUCCESS) return 0;
+    return (double)info.resident_size / 1048576.0;
+}
+static void cyc_video(void *ctx, const rs_video_frame *f) { (void)f; (*(uint64_t *)ctx)++; }
+
+static int cmd_cycles(int nargs, const char **args, const char *tpath)
+{
+    if (nargs != 1) return usage();
+    long n = strtol(args[0], NULL, 10);
+    if (n <= 0 || n > 10000) return usage();
+    char tdef[256];
+    if (!tpath) {
+        time_t now = time(NULL);
+        struct tm tmv;
+        localtime_r(&now, &tmv);
+        strftime(tdef, sizeof tdef, "captures/transcripts/%Y-%m-%d-%H%M%S-cycles.txt", &tmv);
+        tpath = tdef;
+    }
+    unsigned th0 = count_threads(), fd0 = count_fds();
+    double rss0 = rss_mb();
+    printf("before: threads %u, fds %u, rss %.1f MB\n", th0, fd0, rss0);
+    long ok = 0;
+    uint64_t total_frames = 0;
+    for (long k = 1; k <= n; k++) {
+        uint64_t frames = 0;
+        rs_session_config cfg = {"re/extracted/edid_0x56e00.bin", tpath, 0, 0};
+        rs_session_callbacks cb = {cyc_video, NULL, NULL, NULL, &frames};
+        rs_session *s = rs_session_create(&cfg, &cb);
+        if (!s) { printf("cycle %ld: create failed\n", k); return 1; }
+        rs_session_start(s);
+        for (int w = 0; w < 100 && frames < 30; w++) { struct timespec q = {0, 100000000L}; nanosleep(&q, NULL); }
+        rs_session_stop(s);
+        rs_session_destroy(s);
+        total_frames += frames;
+        if (frames >= 30) ok++;
+        else printf("cycle %ld: only %llu frames\n", k, (unsigned long long)frames);
+        if (k % 10 == 0 || k == n) {
+            printf("cycle %4ld: ok %ld, threads %u, fds %u, rss %.1f MB\n", k, ok, count_threads(), count_fds(), rss_mb());
+            fflush(stdout);
+        }
+    }
+    printf("after: threads %u (before %u), fds %u (before %u), rss %.1f MB (before %.1f); %ld/%ld cycles streamed >= 30 frames, %llu frames total\n",
+           count_threads(), th0, count_fds(), fd0, rss_mb(), rss0, ok, n, (unsigned long long)total_frames);
+    printf("transcript: %s\n", tpath);
+    return ok == n ? 0 : 1;
+}
+
 int main(int argc, char **argv)
 {
     const char *tpath = NULL, *cmd = NULL, *args[3] = {NULL, NULL, NULL};
@@ -299,6 +368,7 @@ int main(int argc, char **argv)
     if (!cmd) return usage();
     if (strcmp(cmd, "session") == 0) return cmd_session(nargs, args, tpath);
     if (strcmp(cmd, "latency") == 0) return cmd_latency(nargs, args, tpath);
+    if (strcmp(cmd, "cycles") == 0) return cmd_cycles(nargs, args, tpath);
     int is_get = strcmp(cmd, "i2cget") == 0;
     int is_dump1 = strcmp(cmd, "i2cdump1") == 0;
     int is_dump = strcmp(cmd, "i2cdump") == 0 || is_dump1;

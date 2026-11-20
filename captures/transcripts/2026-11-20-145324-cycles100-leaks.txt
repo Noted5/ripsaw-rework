@@ -1,0 +1,42 @@
+leaks(48980) MallocStackLogging: could not tag MSL-related memory as no_footprint, so those pages will be included in process footprint - No such file or directory (2)
+leaks(48980) MallocStackLogging: recording malloc (and VM allocation) stacks using lite mode
+before: threads 1, fds 4, rss 7.5 MB
+cycle   10: ok 10, threads 2, fds 4, rss 12.2 MB
+cycle   20: ok 20, threads 2, fds 4, rss 12.2 MB
+cycle   30: ok 30, threads 2, fds 4, rss 12.2 MB
+cycle   40: ok 40, threads 3, fds 4, rss 12.2 MB
+cycle   50: ok 50, threads 2, fds 4, rss 12.2 MB
+cycle   60: ok 60, threads 2, fds 4, rss 12.2 MB
+cycle   70: ok 70, threads 2, fds 4, rss 12.2 MB
+cycle   80: ok 80, threads 2, fds 4, rss 12.2 MB
+cycle   90: ok 90, threads 3, fds 4, rss 12.2 MB
+cycle  100: ok 100, threads 2, fds 4, rss 12.2 MB
+after: threads 2 (before 1), fds 4 (before 4), rss 12.2 MB (before 7.5); 100/100 cycles streamed >= 30 frames, 3083 frames total
+transcript: captures/transcripts/2026-11-20-145324-cycles100-usb.txt
+Process 48981 is not debuggable. Due to security restrictions, leaks can only show or save contents of readonly memory of restricted processes.
+
+Process:         ripsawctl [48981]
+Path:            /Users/USER/*/ripsawctl
+Load Address:    0x100688000
+Identifier:      ripsawctl
+Version:         0
+Code Type:       ARM64
+Platform:        macOS
+Parent Process:  leaks [48980]
+Target Type:     live task
+
+Date/Time:       2026-11-20 14:54:58.967 +0100
+Launch Time:     2026-11-20 14:53:24.049 +0100
+OS Version:      macOS 27.2.1 (26B131)
+Report Version:  7
+Analysis Tool:   /usr/bin/leaks
+
+Physical footprint:         4000K
+Physical footprint (peak):  42.5M
+Idle exit:                  untracked
+----
+
+leaks Report Version: 4.0, multi-line stacks
+Process 48981: 1360 nodes malloced for 151 KB
+Process 48981: 0 leaks for 0 total leaked bytes.
+

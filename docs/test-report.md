@@ -69,3 +69,11 @@ One libripsaw session ran for 608 s while the user unplugged and replugged the c
 - **HDMI input: 16 recoveries, all successful.** The stream stalls, and after 2 s without frames the session restarts. Retries see "receiver not locked" until the Mac's signal is back (22 such attempts). Outage 2.5–7.1 s after detection.
 - No crash, no hang, no manual restart. The session stopped cleanly at the end ("stop sequence: OK", state idle). 0 refused packets in the transcript, no sanitizer reports. 32 stream starts in total.
 - Counts: 15 USB and 16 HDMI recoveries. The user confirms about 15–16 replugs of each, so **every replug recovered (100 %)**. The quality bar asks for 20 each: 5 USB and 4 HDMI replugs are still to do for the full count.
+
+## 100 start/stop cycles, leak check (2026-11-20, `captures/transcripts/2026-11-20-145324-cycles100-leaks.txt`)
+Release build (no sanitizers), `MallocStackLogging=1 leaks --atExit -- ripsawctl cycles 100`. Each cycle creates a libripsaw session, opens the card, runs the bring-up check, streams until at least 30 frames arrive, stops (approved stop sequence), closes and destroys the session. `OBSERVED`:
+- **100/100 cycles streamed** (3,083 frames in total).
+- Open file descriptors: **4 before, 4 after every 10 cycles, 4 at the end.**
+- Threads: 1 before, then **2–3 at every checkpoint, not growing** (the extra thread or two belong to the system frameworks, not to the session; the session joins both of its threads on stop).
+- Resident memory: 7.5 MB before, **12.2 MB from cycle 10 to cycle 100, flat** (allocator caching after the first cycle, no growth).
+- **leaks: "0 leaks for 0 total leaked bytes."**
