@@ -227,6 +227,6 @@ Driver checks against our state, `OBSERVED` in decompile:
 
 ## R8 and music test (2026-11-20)
 - R8, approved: the first bus-1 read `04 18 01 01 00` was accepted by EP 0x01, but **no reply came on EP 0x81 (timeout after about 1.1 s)**. I stopped after that one read. A bus-0 read straight afterwards (FPGA reg 0x00 = 0x64) worked, so the card was unaffected (`captures/transcripts/2026-11-20-040116-r8-codec.txt`, `-040121-after-r8.txt`). `OBSERVED`
-  - Meaning: either nothing answers at 0x30 on bus 1, or the FX3 does not serve bus 1 the way the driver's opcode table suggests. How a NAK looks on bus 0 is unknown too, so the two cannot be told apart yet. `INFERRED`, weak. Either way there is no sign of a reachable TI codec.
+  - Meaning: the FX3 answers a NAKed I²C read with no reply at all (seen on bus 0 before the receiver reset, protocol spec §2). So most likely **nothing answers at 0x30 on bus 1**, and the Ripsaw has no TI3101 there (or bus 1 is not wired). `INFERRED`
 - Music test: the user played Spotify to "Razer Ripsaw". 5 s capture, 299/299 frames OK: audio is still noise only, rms 1.0 LSB in every 0.5 s window, range -3..+4. L and R are independent (equal in only 33 % of samples), with a small DC offset (+0.5). This looks like two idle ADC channels. HDMI audio is not in the stream. `OBSERVED`
 - User observations: HDMI pass-through to the Lenovo is still dark after G2/G3. The card's LED stays solid red all the time. We have never written the driver's LED/PWM registers (FPGA 0x80–0x89, `HardwareInit`).
