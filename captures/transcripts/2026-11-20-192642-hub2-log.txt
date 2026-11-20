@@ -1,0 +1,107 @@
+Razer Ripsaw 1532:0D00  serial 201134600209  bcdDevice 0x0210  bus 1 addr 4
+link: SuperSpeed (5 Gb/s)
+interface 0: claimed OK
+ sec  fps   MB/s  ok_total incomplete bad_trl trunc  ring_drop id_gaps usb_to usb_err
+   1    59  245.6        59          0       0     0          0       0      0       0
+   2    60  249.6       119          0       0     0          0       0      0       0
+   3    60  249.6       179          0       0     0          0       0      0       0
+   4    60  249.7       239          0       0     0          0       0      0       0
+   5    60  249.6       299          0       0     0          0       0      0       0
+   6    60  249.6       359          0       0     0          0       0      0       0
+   7    60  249.6       419          0       0     0          0       0      0       0
+   8    60  249.7       479          0       0     0          0       0      0       0
+   9    60  249.7       539          0       0     0          0       0      0       0
+  10    60  249.6       599          0       0     0          0       0      0       0
+  11    60  249.6       659          0       0     0          0       0      0       0
+  12    60  249.6       719          0       0     0          0       0      0       0
+  13    60  249.7       779          0       0     0          0       0      0       0
+  14    60  249.7       839          0       0     0          0       0      0       0
+  15    60  249.7       899          0       0     0          0       0      0       0
+  16    60  249.7       959          0       0     0          0       0      0       0
+  17    60  249.7      1019          0       0     0          0       0      0       0
+  18    60  249.7      1079          0       0     0          0       0      0       0
+  19    60  249.7      1139          0       0     0          0       0      0       0
+  20    60  249.7      1199          0       0     0          0       0      0       0
+  21    60  249.7      1259          0       0     0          0       0      0       0
+  22    60  249.7      1319          0       0     0          0       0      0       0
+  23    60  249.7      1379          0       0     0          0       0      0       0
+  24    60  249.6      1439          0       0     0          0       0      0       0
+  25    60  249.6      1499          0       0     0          0       0      0       0
+  26    60  249.6      1559          0       0     0          0       0      0       0
+  27    60  249.7      1619          0       0     0          0       0      0       0
+  28    60  249.7      1679          0       0     0          0       0      0       0
+  29    60  249.6      1739          0       0     0          0       0      0       0
+  30    60  249.8      1799          0       0     0          0       0      0       0
+  31    60  249.6      1859          0       0     0          0       0      0       0
+  32    60  249.7      1919          0       0     0          0       0      0       0
+  33    60  249.6      1979          0       0     0          0       0      0       0
+  34    60  249.7      2039          0       0     0          0       0      0       0
+  35    60  249.6      2099          0       0     0          0       0      0       0
+  36    60  249.7      2159          0       0     0          0       0      0       0
+  37    60  249.7      2219          0       0     0          0       0      0       0
+  38    60  249.6      2279          0       0     0          0       0      0       0
+  39    60  249.7      2339          0       0     0          0       0      0       0
+  40    60  249.6      2399          0       0     0          0       0      0       0
+  41    60  249.8      2459          0       0     0          0       0      0       0
+  42    60  249.6      2519          0       0     0          0       0      0       0
+  43    60  249.6      2579          0       0     0          0       0      0       0
+  44    60  249.6      2639          0       0     0          0       0      0       0
+  45    58  248.5      2697          2       0     0          0       2      0       0
+      last rejected unit payload: 3824640 bytes (996.00 lines)
+  46    60  249.7      2757          2       0     0          0       2      0       0
+      last rejected unit payload: 3824640 bytes (996.00 lines)
+  47    59  247.5      2816          3       0     0          0       3      0       0
+      last rejected unit payload: 1858560 bytes (484.00 lines)
+  48    60  249.6      2876          3       0     0          0       3      0       0
+      last rejected unit payload: 1858560 bytes (484.00 lines)
+  49    60  249.7      2936          3       0     0          0       3      0       0
+      last rejected unit payload: 1858560 bytes (484.00 lines)
+  50    60  249.8      2996          3       0     0          0       3      0       0
+      last rejected unit payload: 1858560 bytes (484.00 lines)
+  51    60  249.5      3056          3       0     0          0       3      0       0
+      last rejected unit payload: 1858560 bytes (484.00 lines)
+  52    58  247.4      3114          3       0     0          0       4      0       0
+      last rejected unit payload: 4095992 bytes (1066.66 lines)
+  53    60  249.8      3174          3       0     0          0       4      0       0
+      last rejected unit payload: 4095992 bytes (1066.66 lines)
+  54    60  249.3      3234          3       0     0          0       4      0       0
+      last rejected unit payload: 4095992 bytes (1066.66 lines)
+  55    60  249.7      3294          3       0     0          0       4      0       0
+      last rejected unit payload: 4095992 bytes (1066.66 lines)
+  56    46  194.8      3340          3       0     0          0       4      0       0
+      last rejected unit payload: 4095992 bytes (1066.66 lines)
+  57     0    0.0      3340          3       0     0          0       4      1       0
+      last rejected unit payload: 4095992 bytes (1066.66 lines)
+  58     0    0.0      3340          3       0     0          0       4      2       0
+      last rejected unit payload: 4095992 bytes (1066.66 lines)
+  59     0    0.0      3340          3       0     0          0       4      3       0
+      last rejected unit payload: 4095992 bytes (1066.66 lines)
+  60     0    0.0      3340          3       0     0          0       4      4       0
+      last rejected unit payload: 4095992 bytes (1066.66 lines)
+  61     0    0.0      3340          3       0     0          0       4      4       0
+      last rejected unit payload: 4095992 bytes (1066.66 lines)
+  62     0    0.0      3340          3       0     0          0       4      6       0
+      last rejected unit payload: 4095992 bytes (1066.66 lines)
+  63     0    0.0      3340          3       0     0          0       4      6       0
+      last rejected unit payload: 4095992 bytes (1066.66 lines)
+  64     0    0.0      3340          3       0     0          0       4      7       0
+      last rejected unit payload: 4095992 bytes (1066.66 lines)
+  65     0    0.0      3340          3       0     0          0       4      8       0
+      last rejected unit payload: 4095992 bytes (1066.66 lines)
+  66     0    0.0      3340          3       0     0          0       4      9       0
+      last rejected unit payload: 4095992 bytes (1066.66 lines)
+  67     0    0.0      3340          3       0     0          0       4     10       0
+      last rejected unit payload: 4095992 bytes (1066.66 lines)
+  68     0    0.0      3340          3       0     0          0       4     11       0
+      last rejected unit payload: 4095992 bytes (1066.66 lines)
+  69     0    0.0      3340          3       0     0          0       4     12       0
+      last rejected unit payload: 4095992 bytes (1066.66 lines)
+  70     0    0.0      3340          3       0     0          0       4     13       0
+      last rejected unit payload: 4095992 bytes (1066.66 lines)
+  71     0    0.0      3340          3       0     0          0       4     14       0
+      last rejected unit payload: 4095992 bytes (1066.66 lines)
+  72     0    0.0      3340          3       0     0          0       4     15       0
+      last rejected unit payload: 4095992 bytes (1066.66 lines)
+summary: 72.5 s, 3340 frames consumed (46.07 fps), 13918126080 bytes (192.0 MB/s), assembler ok 3340 incomplete 3 bad_trailer 0 truncated 0 oversize 1, ring drops 0, frame-id gaps 4, max frame interval 51.0 ms, usb: 212373 ok 16 timeouts 0 errors, stream end: timeout
+stop (idle + flush 0x14): OK
+transcript: captures/transcripts/2026-11-20-192642-hub2-run.txt

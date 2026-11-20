@@ -1,0 +1,113 @@
+# ripsawctl run
+# 2026-11-20T19:26:42.539 open 1532:0D00: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T19:26:42.540 GET_DESCRIPTOR(string, serial): OK
+# 2026-11-20T19:26:42.540 kernel driver active on interface 0: no
+# 2026-11-20T19:26:42.540 claim interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T19:26:42.541 allowlist P1
+OUT ep=0x01 len=5 data=0210010100 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=64
+# 2026-11-20T19:26:42.541 allowlist P4
+OUT ep=0x01 len=5 data=0210010105 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T19:26:42.542 allowlist P5
+OUT ep=0x01 len=5 data=0210010106 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T19:26:42.542 allowlist R1
+OUT ep=0x01 len=5 data=022001010c status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=42
+# 2026-11-20T19:26:42.543 allowlist R1
+OUT ep=0x01 len=5 data=0220010160 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=03
+# 2026-11-20T19:26:42.544 allowlist R1
+OUT ep=0x01 len=5 data=022001016a status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=f1
+# 2026-11-20T19:26:42.544 allowlist R1
+OUT ep=0x01 len=5 data=022001016f status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=10
+# 2026-11-20T19:26:42.545 allowlist R2
+OUT ep=0x01 len=5 data=0234010105 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=b0
+# 2026-11-20T19:26:42.545 allowlist R2
+OUT ep=0x01 len=5 data=0234010107 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=57
+# 2026-11-20T19:26:42.546 allowlist R2
+OUT ep=0x01 len=5 data=0234010108 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=80
+# 2026-11-20T19:26:42.546 allowlist R2
+OUT ep=0x01 len=5 data=0234010109 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=04
+# 2026-11-20T19:26:42.547 allowlist R2
+OUT ep=0x01 len=5 data=023401010a status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=38
+# 2026-11-20T19:26:42.547 allowlist R1
+OUT ep=0x01 len=5 data=02200101f3 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=84
+# 2026-11-20T19:26:42.548 allowlist R1
+OUT ep=0x01 len=5 data=02200101f4 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=80
+# 2026-11-20T19:26:42.549 allowlist R1
+OUT ep=0x01 len=5 data=02200101f5 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=7c
+# 2026-11-20T19:26:42.549 allowlist R1
+OUT ep=0x01 len=5 data=02200101f6 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=70
+# 2026-11-20T19:26:42.550 allowlist R1
+OUT ep=0x01 len=5 data=02200101f7 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=78
+# 2026-11-20T19:26:42.550 allowlist R1
+OUT ep=0x01 len=5 data=02200101f8 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=4c
+# 2026-11-20T19:26:42.551 allowlist R1
+OUT ep=0x01 len=5 data=02200101f9 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=64
+# 2026-11-20T19:26:42.551 allowlist R1
+OUT ep=0x01 len=5 data=02200101fa status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=6c
+# 2026-11-20T19:26:42.552 allowlist P2
+OUT ep=0x01 len=5 data=02200101fb status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=68
+# 2026-11-20T19:26:42.552 allowlist R1
+OUT ep=0x01 len=5 data=02200101fc status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=60
+# 2026-11-20T19:26:42.553 allowlist R1
+OUT ep=0x01 len=5 data=02200101fd status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=44
+# 2026-11-20T19:26:42.554 allowlist R1
+OUT ep=0x01 len=5 data=02200101fe status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=48
+# 2026-11-20T19:26:42.554 allowlist F-FMT
+OUT ep=0x01 len=5 data=0110010600 status=OK transferred=5
+# 2026-11-20T19:26:42.554 allowlist F-RES
+OUT ep=0x01 len=5 data=011001010c status=OK transferred=5
+# 2026-11-20T19:26:42.554 allowlist F-FR
+OUT ep=0x01 len=5 data=0110010200 status=OK transferred=5
+# 2026-11-20T19:26:42.555 allowlist R-FLUSH
+OUT ep=0x01 len=1 data=14 status=OK transferred=1
+# 2026-11-20T19:26:42.659 allowlist L-IDLE
+OUT ep=0x01 len=5 data=0110010500 status=OK transferred=5
+# 2026-11-20T19:26:42.769 stream start: ep 0x83, 0 transfers of 65536 bytes, 32 in flight
+# 2026-11-20T19:26:42.817 allowlist F-WORK
+OUT ep=0x01 len=5 data=0110010502 status=OK transferred=5
+# 2026-11-20T19:27:39.647 stream: transfer 212374 status 2 actual 49152
+# 2026-11-20T19:27:40.765 stream: transfer 212375 status 2 actual 0
+# 2026-11-20T19:27:41.769 stream: transfer 212376 status 2 actual 0
+# 2026-11-20T19:27:42.772 stream: transfer 212377 status 2 actual 0
+# 2026-11-20T19:27:43.877 stream: transfer 212378 status 2 actual 0
+# 2026-11-20T19:27:44.890 stream: transfer 212379 status 2 actual 0
+# 2026-11-20T19:27:46.004 stream: transfer 212380 status 2 actual 0
+# 2026-11-20T19:27:47.063 stream: transfer 212381 status 2 actual 0
+# 2026-11-20T19:27:48.101 stream: transfer 212382 status 2 actual 0
+# 2026-11-20T19:27:49.120 stream: transfer 212383 status 2 actual 0
+# 2026-11-20T19:27:50.156 stream: transfer 212384 status 2 actual 0
+# 2026-11-20T19:27:51.271 stream: transfer 212385 status 2 actual 0
+# 2026-11-20T19:27:52.272 stream: transfer 212386 status 2 actual 0
+# 2026-11-20T19:27:53.273 stream: transfer 212387 status 2 actual 0
+# 2026-11-20T19:27:54.286 stream: transfer 212388 status 2 actual 0
+# 2026-11-20T19:27:55.288 stream: transfer 212389 status 2 actual 0
+# 2026-11-20T19:27:55.290 stream end: 212420 completed, 212373 ok, 16 timeouts, 0 errors, 13918126080 bytes
+# 2026-11-20T19:27:55.322 allowlist L-IDLE
+OUT ep=0x01 len=5 data=0110010500 status=OK transferred=5
+# 2026-11-20T19:27:55.322 allowlist R-FLUSH
+OUT ep=0x01 len=1 data=14 status=OK transferred=1
+# 2026-11-20T19:27:55.324 release interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T19:27:55.325 closed
