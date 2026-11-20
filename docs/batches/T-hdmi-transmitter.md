@@ -242,3 +242,27 @@ The same poll runs every second inside `ripsawctl run` (switch off with `RS_TX_W
 - Packets: `02 3F 01 01 RR`, RR = 0x00–0xFF (8-bit 0x7E, the ADV7511 EDID map set by T1's 0x43 = 0x7E; no clash with the ADV7604's maps).
 - Read-only RAM buffer, no side effects. `INFERRED` (ADI)
 - What it tells us: whether the Lenovo is an HDMI sink (vendor block) and **whether it accepts audio at all** (CEA audio data block / basic-audio flag). It is also the input the driver's code needs for the emulation.
+
+## R10 result (approved by the user 2026-11-20, `captures/transcripts/2026-11-20-132057-r10-lenovo-edid.txt`)
+- 256 bytes read, both block checksums valid. Monitor "LEN T27i-10", 1920×1080 preferred. `OBSERVED`
+- CEA block: **basic audio supported** (byte 3 = 0xF1, bit 6), YCbCr 4:4:4/4:2:2 supported. **Audio data block: LPCM, 2 channels, 32/44.1/48 kHz, 16/20/24-bit.** **HDMI vendor block (OUI 00-0C-03) present: an HDMI sink.** `OBSERVED`. This matches the user's report: headphone jack, no speakers.
+
+## Emulating the driver's audio switch-on
+`EmuAdv2` gained three steps: `callbuf:` (pointer argument from a file), `time:` (simulated `KUSER_SHARED_DATA` system time, so the driver's mute timers run), and `mem:` (force a driver global). Sequence: the T1-equivalent init → TX tasks with time advancing → **`Tv_TxNotification(4, Lenovo EDID)`** → RX audio info `0x4b07c` (default N = 6144) → TX tasks → audio-unmuted state (`DAT_000b1abc` = 0) → **`0x53e14`** (the driver's audio enable/disable). `out/emu_audio3.txt`.
+- The EDID event sets **0xAF bit 1 (HDMI mode)**: 0x04 → 0x06 (`0x54a04`). `OBSERVED` (emulated driver code)
+- With time advancing, the video mute clears (0xD5 bit 0 → 0, as T2 did). The driver's audio-mute bit only clears through further timers that the emulation does not fully reach, hence the forced global. `INFERRED`
+- `0x53e14` with audio unmuted writes: **0x0B bit 7 := 1** (`0x52c24`, table entry 5), **0x0C[5:2] := 0x1** (I2S input 0 enabled, `0x51754`), **0x44 bits 3, 6, 5 := 1** (audio InfoFrame, N/CTS, audio sample packets, `0x51158`). The bit names come from Linux `adv7511`; the values are the driver's. N = 0x001800 (48 kHz) and 0x15[7:4] = 2 (48 kHz) are already set by T1. The audio InfoFrame body stays zero ("refer to stream header", valid). `OBSERVED` / `INFERRED`
+- Note: Linux calls 0x0B bit 7 "S/PDIF enable". The Windows driver sets it together with I2S0. We follow the driver.
+
+## T5 (proposed): HDMI mode + audio on the pass-through, 6 writes, in driver order
+```
+01 3d 01 af 06   HDMI mode (DVI -> HDMI); HDCP stays off
+01 3d 01 0b 8e   0x0B bit 7
+01 3d 01 0c c4   I2S input 0 enable
+01 3d 01 44 09   audio InfoFrame packet
+01 3d 01 44 49   + N/CTS packet
+01 3d 01 44 69   + audio sample packets
+```
+Guard: powered (0x41 = 0x10), HPD + monitor sense, 0xAF = 0x04, 0x0B = 0x0E, 0x0C = 0xC0, 0x44 = 0x01. Undo: T1's values (0xAF 0x04, 0x0B 0x0E, 0x0C 0xC0, 0x44 0x01) are already approved.
+Test: headphones in the Lenovo's jack, Mac output on "Razer Ripsaw", play music. The audio source into the ADV7511's I2S is probably the GL730 "TX" mix (`INFERRED`). If the picture stays but there is no sound, that also says the GL730 output is silent, which is the same problem as the capture audio.
+If it works, T5 joins the automatic bring-up after T3.

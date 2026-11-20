@@ -90,9 +90,21 @@ public class EmuAdv2 extends GhidraScript {
                     int lat = raw & (m1 != 0 ? m1 : 0xff); img.put(key(0x40, b + 1), lat);
                     if (lat != 0) out.printf("IRQ  block 0x%02x raw 0x%02x mask1 0x%02x -> status 0x%02x%n", b, raw, m1, lat); }
                 out.println("=== irq: status latched from raw"); continue; }
+            if (a[ai].startsWith("mem:")) { String[] q = a[ai].split(":"); long ad = Long.parseLong(q[1], 16); int v = Integer.parseInt(q[2], 16); wr8(ad, v); out.println("=== mem 0x" + q[1] + " = 0x" + q[2] + " (forced driver global)"); continue; }
+            if (a[ai].startsWith("time:")) { long ms = Long.parseLong(a[ai].substring(5)); wr64(0xfffff78000000014L, ms * 10000L); out.println("=== time " + ms + " ms (KUSER_SHARED_DATA system time)"); continue; }
             if (a[ai].startsWith("set:")) { String[] q = a[ai].split(":"); int k = key(Long.parseLong(q[1], 16), Long.parseLong(q[2], 16)); int v = Integer.parseInt(q[3], 16); img.put(k, v); out.println("=== set i2c 0x" + q[1] + " reg 0x" + q[2] + " = 0x" + q[3] + " (modelled hardware state)"); continue; }
             if (a[ai].startsWith("poke:")) { String[] q = a[ai].split(":"); long off = Long.parseLong(q[1], 16); int v = (int) Long.parseLong(q[2], 16); emu.writeMemory(toAddr(adv + off), new byte[]{(byte) v, (byte) (v >> 8), (byte) (v >> 16), (byte) (v >> 24)}); out.println("=== poke adv+0x" + q[1] + " = 0x" + q[2]); continue; }
-            String[] p = a[ai].split(":");
+            long bufArg = -1, arg3 = 0;
+            String spec = a[ai];
+            if (spec.startsWith("callbuf:")) { /* callbuf:entry:arg2:arg3:file -> R9 = buffer with file bytes */
+                String[] q = spec.split(":", 5);
+                byte[] fb = java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(q[4]));
+                bufArg = alloc(fb.length + 16); emu.writeMemory(toAddr(bufArg), fb);
+                arg3 = Long.parseLong(q[3], 16);
+                spec = q[1] + ":" + q[2];
+                out.println("=== buffer " + fb.length + " bytes from " + q[4]);
+            }
+            String[] p = spec.split(":");
             long entry = Long.parseLong(p[0], 16);
             long arg2 = p.length > 1 ? Long.parseLong(p[1], 16) : 0;
             out.println("=== call 0x" + Long.toHexString(entry) + "(adv, 0x" + Long.toHexString(arg2) + ")");
@@ -101,7 +113,7 @@ public class EmuAdv2 extends GhidraScript {
             setReg("RSP", rsp);
             setReg("RCX", adv);
             if (entry == 0x40390L) { setReg("RDX", logger); setReg("R8", bus); setReg("R9", dev); }
-            else { setReg("RDX", arg2); setReg("R8", 0); setReg("R9", 0); }
+            else { setReg("RDX", arg2); setReg("R8", arg3); setReg("R9", bufArg >= 0 ? bufArg : 0); }
             setReg("RIP", entry);
             int steps = 0;
             while (steps++ < 200000 && !monitor.isCancelled()) {
