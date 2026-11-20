@@ -937,9 +937,28 @@ static void test_batch_g2_table_shape_and_allowlist(void)
     CHECK(!rs_allowlist_check(0x01, other, 5, &id));
 }
 
+static void test_allowlist_g3_volume_zero(void)
+{
+    static const uint8_t regs[8] = {0x47, 0x48, 0x45, 0x46, 0x4F, 0x50, 0x4D, 0x4E};
+    int all = 1;
+    for (int i = 0; i < 8; i++) {
+        const uint8_t pkt[] = {0x01, 0x4A, 0x01, regs[i], 0x00};
+        const char *id = NULL;
+        all &= rs_allowlist_check(0x01, pkt, 5, &id) && strcmp(id, "G3") == 0;
+    }
+    CHECK(all);
+    CHECK(RS_BATCH_G3_COUNT == 8);
+    const char *id = NULL;
+    const uint8_t not_vol[] = {0x01, 0x4A, 0x01, 0x49, 0x00}; /* 0x49 is not a volume register */
+    CHECK(!rs_allowlist_check(0x01, not_vol, 5, &id));
+    const uint8_t undo[] = {0x01, 0x4A, 0x01, 0x47, 0x01}; /* undo path stays G2 */
+    CHECK(rs_allowlist_check(0x01, undo, 5, &id) && strcmp(id, "G2") == 0);
+}
+
 int main(void)
 {
     test_batch_g2_table_shape_and_allowlist();
+    test_allowlist_g3_volume_zero();
     test_allowlist_g1_and_gl730_read_pattern();
     test_allowlist_accepts_audio_format_and_p9();
     test_allowlist_accepts_flush_opcode_14_only_as_single_byte();

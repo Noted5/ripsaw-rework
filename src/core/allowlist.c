@@ -120,6 +120,13 @@ bool rs_allowlist_check(uint8_t ep, const uint8_t *pkt, size_t len, const char *
                 return true;
             }
         }
+        /* Batch G3, approved by the user 2026-11-20: volume pairs := 0x00. */
+        for (size_t i = 0; i < RS_BATCH_G3_COUNT; i++) {
+            if (RS_BATCH_G3[i][0] == pkt[3] && RS_BATCH_G3[i][1] == pkt[4]) {
+                if (id) *id = "G3";
+                return true;
+            }
+        }
     }
     /* Batch E: EDID RAM writes (map 0x6C -> wire 0x36) must equal the
      * registered, hash-verified image byte at that offset. */

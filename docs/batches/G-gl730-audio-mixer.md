@@ -181,7 +181,7 @@ After G2: `ripsawctl run 3` with the side-block bytes saved; decode as 48 kHz st
 - When the read fails, the registry helper stores 0 in the output (`RtlQueryRegistryValues` < 0 → `*out = 0`). The volume setter then writes the value back to the GL730 key, so it stays 0 from then on. No other file in the package mentions these names. The property page only handles the external input selector. `OBSERVED` (decompile, string scan)
 - So on Windows the four volume register pairs are written with **0x00**, not 1/2/3/4. `INFERRED`, strong. The register map also fits 0x3F = "mute/min" (the init first sets every gain register to 0x3F, then sets the chosen paths), so 0x00 is probably full level. `INFERRED`
 
-## G3 (proposed, NOT approved): volumes to the Windows effective value 0x00
+## G3 (approved by the user 2026-11-20, sent): volumes to the Windows effective value 0x00
 Eight exact writes:
 ```
 01 4a 01 47 00   PC game volume, L
@@ -195,3 +195,10 @@ Eight exact writes:
 ```
 Guard: as G2 (GL730 answers, PCA9539A P1 = 0xCF). Undo: the G2 entries for these registers (values 01/02/03/04) are already on the allowlist.
 Test after: play the 1 kHz tone, `ripsawctl run 3` with `RS_SIDE_FILE`, then a Goertzel check at 1 kHz. Also look at the Lenovo (TX volumes).
+
+## G3 result (2026-11-20)
+- Sent: 8/8 writes acknowledged, 0 refused (`captures/transcripts/2026-11-20-035246-glvol.txt`). `OBSERVED`
+- Capture with the 1 kHz tone playing (`captures/transcripts/2026-11-20-035246-run.txt`): still only noise, now rms 1.0 LSB (was 0.7), range -3..+4, no 1 kHz peak (Goertzel 1000 Hz 0.006, the same as nearby frequencies). `OBSERVED`
+- The slightly higher noise fits 0x00 = more gain on an analog (idle) input. `INFERRED`, weak.
+- Receiver side, read back: IO 0x15 = 0xA0 (audio output pins not tristated), HDMI 0x03 = 0x18 (I2S, 24-bit). So the ADV7604 should be driving I2S. `OBSERVED` (register values), `INFERRED` (meaning, from ADI/Linux docs).
+- Conclusion: the GL730 → FPGA → USB path carries samples, but the HDMI audio does not reach it, or is not mixed in. Volume alone is not the cause. Next: tell the paths apart with a signal on the card's analog input, then trace the I2S routing (GL730 input select, FPGA reg 0x07).

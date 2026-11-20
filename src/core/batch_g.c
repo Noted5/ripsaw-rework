@@ -22,3 +22,10 @@ const uint8_t RS_BATCH_G2[][2] = { /* {register, value} */
     {0x14, 0x00}, {0x37, 0x20}, {0x38, 0x20}, {0x15, 0x08}, {0x16, 0x08},
 };
 const size_t RS_BATCH_G2_COUNT = sizeof RS_BATCH_G2 / sizeof RS_BATCH_G2[0];
+
+/* Batch G3 (docs/batches/G-gl730-audio-mixer.md), approved by the user 2026-11-20.
+ * PC game, PC external, TX game, TX external volume pairs := 0x00. */
+const uint8_t RS_BATCH_G3[][2] = {
+    {0x47, 0x00}, {0x48, 0x00}, {0x45, 0x00}, {0x46, 0x00}, {0x4F, 0x00}, {0x50, 0x00}, {0x4D, 0x00}, {0x4E, 0x00},
+};
+const size_t RS_BATCH_G3_COUNT = sizeof RS_BATCH_G3 / sizeof RS_BATCH_G3[0];

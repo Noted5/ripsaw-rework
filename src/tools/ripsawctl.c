@@ -18,6 +18,7 @@
  *   ripsawctl audiofmt --send       batch A: FPGA reg 0x07 := 0x0F (audio input), read before/after
  *   ripsawctl glreset --send        batch G1: GL730 reset pulse on PCA9539A pin 1.7 (guarded)
  *   ripsawctl glinit --send         batch G2: GL730 configuration (117 writes, guarded)
+ *   ripsawctl glvol --send          batch G3: GL730 volume pairs := 0x00 (8 writes, guarded)
  *   ripsawctl capture FILE N   read N x 64 KiB from EP 0x83 into FILE; sends nothing to the card
  *   ripsawctl i2cget ADDR REG   one-byte I2C read (hex); refused unless on the allowlist
  * Every run writes a transcript to captures/transcripts/ (or --transcript FILE). */
@@ -133,7 +134,7 @@ static const char *speed_name(int s)
 
 static int usage(void)
 {
-    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send|capture FILE N|live --send FILE N|run SECONDS [FRAME_FILE]|audiofmt --send|glreset --send|glinit --send\n");
+    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send|capture FILE N|live --send FILE N|run SECONDS [FRAME_FILE]|audiofmt --send|glreset --send|glinit --send|glvol --send\n");
     return 2;
 }
 
@@ -161,15 +162,16 @@ int main(int argc, char **argv)
     int is_afmt = strcmp(cmd, "audiofmt") == 0;
     int is_glreset = strcmp(cmd, "glreset") == 0;
     int is_glinit = strcmp(cmd, "glinit") == 0;
+    int is_glvol = strcmp(cmd, "glvol") == 0;
     int is_release = strcmp(cmd, "release") == 0;
     int is_rxreset = strcmp(cmd, "rxreset") == 0;
     int is_rxstatus = strcmp(cmd, "rxstatus") == 0;
     if (strcmp(cmd, "list") != 0 && strcmp(cmd, "probe") != 0 && !is_get && !is_release && !is_rxreset &&
-        !is_rxstatus && !is_dump && !is_edid && !is_rxpower && !is_stream && !is_v1 && !is_v2 && !is_capture && !is_live && !is_run && !is_afmt && !is_glreset && !is_glinit)
+        !is_rxstatus && !is_dump && !is_edid && !is_rxpower && !is_stream && !is_v1 && !is_v2 && !is_capture && !is_live && !is_run && !is_afmt && !is_glreset && !is_glinit && !is_glvol)
         return usage();
     unsigned long gaddr = 0, greg = 0, gcount = 1;
     static uint8_t edid[256];
-    if (is_glreset || is_glinit) {
+    if (is_glreset || is_glinit || is_glvol) {
         if (nargs != 1 || strcmp(args[0], "--send") != 0) return usage();
     } else if (is_afmt) {
         if (nargs != 1 || strcmp(args[0], "--send") != 0) return usage();
@@ -328,6 +330,29 @@ int main(int argc, char **argv)
             printf("IO 0xF3..0xFE (sub-map addresses) =");
             for (int k = 0; k < 12; k++) printf(" %02X", rx.io_map_addr[k]);
             printf("\n");
+        }
+    }
+    if (is_glvol) {
+        uint8_t out1 = 0, probe = 0;
+        int r = rs_i2c_read8(t, 0xE8, 0x03, &out1);
+        int pr = r == RS_OK ? rs_i2c_read8(t, 0x94, 0x00, &probe) : r;
+        if (r != RS_OK || out1 != 0xCF || pr != RS_OK) {
+            printf("guard failed (output P1 0x%02X, GL730 %s). Nothing sent.\n", out1, rs_status_name(pr));
+            rc = 1;
+        } else {
+            static rs_batch b;
+            memset(&b, 0, sizeof b);
+            for (size_t k = 0; k < RS_BATCH_G3_COUNT; k++) {
+                rs_step *sp = &b.step[b.n++];
+                sp->kind = RS_STEP_WRITE;
+                sp->pkt[0] = 0x01; sp->pkt[1] = 0x4A; sp->pkt[2] = 0x01;
+                sp->pkt[3] = RS_BATCH_G3[k][0]; sp->pkt[4] = RS_BATCH_G3[k][1];
+                sp->len = 5;
+            }
+            size_t failed = 0;
+            r = rs_run_batch(t, &b, &failed);
+            if (r != RS_OK) { printf("G3 STOPPED at write %zu: %s. Nothing further sent.\n", failed, rs_status_name(r)); rc = 1; }
+            else printf("G3 sent: all %zu writes OK\n", b.n);
         }
     }
     if (is_glinit) {
