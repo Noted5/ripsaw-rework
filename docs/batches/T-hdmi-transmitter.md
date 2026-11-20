@@ -170,3 +170,22 @@ Why green: 0x18 = 0xAA (bit 7 set) turns the transmitter's colour-space converte
 
 ## T2 result (approved by the user 2026-11-20, sent)
 - Guard passed (ID 75 11, powered, 0xD5 = 0x01). Write acknowledged (`captures/transcripts/2026-11-20-041811-txunmute.txt`). Read-back: **0xD5 = 0x00**. Everything else is unchanged from after T1: powered, PLL locked (0x9E = 0x16), HPD + monitor sense (0x42 = 0x70). `OBSERVED` (`-041811-tx-after-t2.txt`)
+
+## After T2: picture, but wrong colours and speckle; dark again after a monitor power cycle (user, 2026-11-20)
+- The Lenovo showed the Mac desktop: shapes are right, but the colours are posterised green/orange with coloured speckle (user photo, not committed). `OBSERVED`
+- After the user switched the monitor off and on, it stayed dark. Read-back (`captures/transcripts/2026-11-20-042337-tx-after-monoff.txt`): **0x41 = 0x50 (powered down again)**, 0x42 = 0x50 (HPD high, monitor sense low). The input format, CSC, 0xD5, 0xAF, 0xF9 and 0x4B registers are all back at their R9 (reset) values. Only the fixed registers (0x98, 0x9A, 0x9C, 0x9D, 0xA2, 0xA3, 0xE0) and 0x94/0xE2 kept T1's values. `OBSERVED`. So **a hot-plug drop resets the ADV7511**, and the driver redoes the set-up from its TX interrupt handler. Our code must watch HPD (0x42 bit 6 / 0x96 bit 7) and re-run the TX set-up. `INFERRED`
+
+### Cause of the bad colours: wrong video-input format (T1 came from an incomplete emulation path)
+- T1 left the input format as written by `0x52614` at power-up: `0x51344(depth 12, input ID 0, style 1, justify 2, reverse 1)` → 0x15 low nibble 0 (24-bit 4:4:4), 0x16 = 0x20, 0x48 = 0x40. `OBSERVED` (decompile)
+- When the receiver reports an AVI InfoFrame, the driver runs `TXAPI_SendAVInfoFrame` (`0x543a0`). For an HDMI input (op mode `+0x504` in 2..4) it calls **`0x51344(8, 1, 1, 2, 0)`, with fixed arguments that do not depend on the InfoFrame**. `OBSERVED`. That path did not run in the emulation (no AVI InfoFrame data).
+- `0x51344`'s look-up tables (`OBSERVED`) turn this into: **0x15[3:0] := 1** (input ID 1 = YCbCr 4:2:2, 16-bit bus, separate syncs, per ADI's input-ID numbering), **0x16[5:4] := 3** (8-bit), 0x16[3:2] := 0 (style), 0x16[1] := 0, **0x48[4:3] := 0**, **0x48[6] := 0** (bit order not reversed).
+- This fits the receiver's output: IO 0x03 = 0x80 (16-bit 4:2:2 SDR), the same bus that feeds the FPGA its UYVY. Reading a 4:2:2 bus as 24-bit 4:4:4 produces exactly the luma contours and chroma speckle in the photo. `INFERRED`, strong
+- Still open: the CSC matrix. T1's coefficients (0x18 = 0xAA, A1 = 0x0AF7 ≈ 1.37) look like BT.601 YCbCr → RGB. For 1080p the driver picks the BT.709 set (`uVar7 = 4` when height ≥ 720; the emulation had height 0). Colours may be slightly off until that is fixed. It needs the AVI InfoFrame (ADV7604 InfoFrame map 0x7C, not yet readable), so a separate read proposal will follow.
+
+## T3 (proposed): input-format fix, 3 writes, run after T1 + T2
+```
+01 3d 01 15 21   0x15: input ID 1 (was 0x20; audio-rate nibble 0x2 kept)
+01 3d 01 16 30   0x16: 8-bit, style 1, output RGB 4:4:4 (was 0x20)
+01 3d 01 48 00   0x48: justify / bit order (was 0x40)
+```
+Because the chip was reset by the monitor power cycle, the full bring-up is **T1 (106, unchanged) → T2 (1) → T3 (3)**. T1/T2 are already approved. T1's guard (powered down, ID 75 11) holds now, and the state matches the R9 snapshot on every register T1 depends on. Undo for T3: T1's own values (0x15 = 0x20, 0x16 = 0x20, 0x48 = 0x40) are on the allowlist.
