@@ -346,3 +346,21 @@ Test: capture with music. The external (line-in) path may now show the codec's A
 - Codec read-back: 3 = 0x91, 4 = 0x10, 8 = 0xC0, 9 = 0x30, 0x0F/0x10 = 0x0D, 0x13/0x16 = 0x1C, 0x15/0x18 = 0x78. Exactly as written. 0x0B = 0xC1 (overflow flags), 0x24 = 0xCC (ADC flags changed: ADC running). `OBSERVED`
 - Capture (4 s, music playing, 239/239 frames): the external path changed from ±3 noise to **constant DC offsets** (L ≈ +128…+150, R ≈ −155…−175, slowly drifting). With the DC removed, about 1.2 LSB of noise remains, **no music**. `OBSERVED`
 - Reading: the codec's line-in ADC now feeds the GL730's external input (DC offset of an idle ADC, nothing plugged in). This confirms the codec is the external-input converter. **The HDMI "game" path still carries zeros**, so the codec's clocks do not gate it. `INFERRED`
+
+## Root-cause candidate: PCA9539A P0 pins 0/1 select the audio source, and ours select component
+**DevConfig byte 0x13 decoded** (device init `0x11c54`, input select `0x1bb3c`, TI init): bit 0 = TI3101 codec present, bit 1 = VX8897 present (else the FPGA scaler is used), bit 2 = GL730 mixer object created (dev `+0xA0`), bit 3 = ADV7511 TX present. Byte 0x12 == 0x30 → codec on bus 0. `OBSERVED` (code). Our probes fit **bits 0, 2, 3 set, bit 1 clear** (codec, mixer and TX found; no VX8897 at 0x30). `INFERRED`, without reading the flash.
+
+**Audio input pin and the expander:**
+- Device init: `VideoInputPin` (registry; the INF line is commented out, so it reads 0 = HDMI) → dev `+0xE4` = 0 and **audio input pin dev `+0xE8` = 3** (4 when the video pin is component). `OBSERVED` (`0x10xxx`, `param_1[0x1d]`)
+- ADV7604 constructor (`0x40390`, disassembly at `0x40577–0x405fe`, `tools/ghidra/DumpAsm.java`): pin 0 := 1, pin 1 := 1, then **if `+0xE8` == 3: pin 0 := 1, pin 1 := 0**, else pin 0 := 0, pin 1 := 1. `OBSERVED`
+- Crossbar route handler (`0x1bb3c`): audio pin 3 → the same (1, 0); audio pin 4 → (0, 1) and the GL730 rate set to 48 kHz; and on a board with the codec, a crossbar query that returns non-zero also → (1, 0). `OBSERVED`
+- So **pins 0/1 are the audio-source selector: (pin 0, pin 1) = (1, 0) for HDMI, (0, 1) for component.** `INFERRED`, strong
+- **Our card is at P0 = 0x72 = (0, 1): component.** W2 (0x32) set pin 0 = 0 because my early emulation left `+0xE8` at 0, so it took the component branch. The GL730 "game" input then sees the empty component audio path, which is exact zeros, as G4 measured. This also explains why no driver step we copied made a difference. `INFERRED`
+- Correction to the spec: pins 0/1 were labelled "mode/mux". They are the HDMI/component **audio** mux. Pins 3/4 ("VX8897 mode/reset") have no VX8897 behind them on this board; their real function is unknown.
+
+## M1 (proposed): select HDMI audio, 1 write
+```
+01 74 01 02 71   PCA9539A output P0: 0x72 -> 0x71 (pin 0 := 1, pin 1 := 0; pins 4, 5, 6 unchanged)
+```
+Guard: P0 = 0x72, config P0 = 0x00 (all outputs). Undo: `01 74 01 02 72` (W3/W5, already approved).
+Test: capture with music, plus headphones on the Lenovo. If the music appears, the bring-up (W2 / `ripsaw-up.sh`) moves to 0x71 and the guards that expect 0x72 are updated.
