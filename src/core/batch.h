@@ -73,6 +73,13 @@ int rs_run_batch_ex(rs_transport *t, const rs_batch *b, size_t *failed_step, rs_
  * bytes on EP 0x83, then work mode off. FPGA reg 0x08 is not written. */
 int rs_build_live_batch(uint8_t reg05, unsigned transfers, size_t size, rs_batch *b);
 
+/* Batch R (docs/batches/R-restart.md): stream start as the driver restarts it.
+ * FPGA format (1920x1080 60p UYVY), FX3 flush (opcode 0x14), 100 ms, idle,
+ * 100 ms, work mode, 100 ms. No stream step (the caller streams). */
+int rs_build_run_start(rs_batch *b);
+/* Stream stop as the driver's recovery: idle, then FX3 flush (opcode 0x14). */
+int rs_build_run_stop(rs_batch *b);
+
 /* Batch V1 (docs/batches/V-board-config.md): PCA9539A port 1 pin 7 output low.
  * out1/cfg1 are the values read from PCA registers 3 and 7. */
 int rs_build_v1_batch(uint8_t out1, uint8_t cfg1, rs_batch *b);

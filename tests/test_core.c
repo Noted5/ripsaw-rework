@@ -862,8 +862,35 @@ static void test_live_batch_never_writes_reg_08(void)
     CHECK(rs_build_live_batch(0x00, 0, 65536, &b) == -1);
 }
 
+static void test_allowlist_accepts_flush_opcode_14_only_as_single_byte(void)
+{
+    const uint8_t one[] = {0x14};
+    const uint8_t two[] = {0x14, 0x00};
+    const char *id = NULL;
+    CHECK(rs_allowlist_check(0x01, one, 1, &id) && strcmp(id, "R-FLUSH") == 0);
+    CHECK(!rs_allowlist_check(0x01, two, 2, &id));
+    CHECK(!rs_allowlist_check(0x02, one, 1, &id));
+}
+
+static void test_run_start_and_stop_follow_driver_restart_order(void)
+{
+    static rs_batch b;
+    CHECK(rs_build_run_start(&b) == 0);
+    /* fmt, res, fr, flush, 100, idle, 100, work, 100 */
+    CHECK(b.n == 9);
+    CHECK(b.step[3].kind == RS_STEP_WRITE && b.step[3].len == 1 && b.step[3].pkt[0] == 0x14);
+    CHECK(b.step[4].kind == RS_STEP_SLEEP && b.step[4].ms == 100);
+    const uint8_t idle[] = {0x01, 0x10, 0x01, 0x05, 0x00};
+    const uint8_t work[] = {0x01, 0x10, 0x01, 0x05, 0x02};
+    CHECK(memcmp(b.step[5].pkt, idle, 5) == 0 && memcmp(b.step[7].pkt, work, 5) == 0);
+    CHECK(rs_build_run_stop(&b) == 0 && b.n == 2);
+    CHECK(memcmp(b.step[0].pkt, idle, 5) == 0 && b.step[1].len == 1 && b.step[1].pkt[0] == 0x14);
+}
+
 int main(void)
 {
+    test_allowlist_accepts_flush_opcode_14_only_as_single_byte();
+    test_run_start_and_stop_follow_driver_restart_order();
     test_allowlist_accepts_p8_and_live_idle();
     test_live_batch_never_writes_reg_08();
     test_allowlist_accepts_batch_v_packets_only();

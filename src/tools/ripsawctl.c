@@ -14,7 +14,7 @@
  *   ripsawctl boardcfg --dry-run|--send  batch V1 (PCA9539A port 1 pin 7) from the values read now; reads only
  *   ripsawctl vxmode --dry-run|--send    batch V2 (VX8897 reset + SetAllOutputMode 1) from the values read now; reads only
  *   ripsawctl live --send FILE N   batch L (approved 2026-11-20): real capture start (no reg 0x08), N x 64 KiB to FILE, then idle
- *   ripsawctl run SECONDS [FRAME_FILE]  continuous capture (approved batch L writes), stats every second
+ *   ripsawctl run SECONDS [FRAME_FILE]  continuous capture (approved batches L/R), stats every second
  *   ripsawctl capture FILE N   read N x 64 KiB from EP 0x83 into FILE; sends nothing to the card
  *   ripsawctl i2cget ADDR REG   one-byte I2C read (hex); refused unless on the allowlist
  * Every run writes a transcript to captures/transcripts/ (or --transcript FILE). */
@@ -330,11 +330,10 @@ int main(int argc, char **argv)
                    ver, r05, r06, locked ? "locked" : "not locked", w, h);
             rc = 1;
         } else {
-            /* Steps 0-4 of batch L: format, work mode, settle. Step 6 (idle) at the end. */
-            rs_batch start = b, stop = b;
-            start.n = 5;
-            stop.step[0] = b.step[6];
-            stop.n = 1;
+            /* Batch R: driver-style start (format, flush 0x14, idle, work mode) and stop (idle, flush). */
+            static rs_batch start, stop;
+            rs_build_run_start(&start);
+            rs_build_run_stop(&stop);
             size_t failed = 0;
             r = rs_run_batch(t, &start, &failed);
             if (r != RS_OK) { printf("start STOPPED at step %zu: %s\n", failed, rs_status_name(r)); rc = 1; }
@@ -402,7 +401,7 @@ int main(int argc, char **argv)
                 rs_ring_destroy(ring);
                 if (x.status != RS_ERR_NO_DEVICE) {
                     r = rs_run_batch(t, &stop, &failed);
-                    printf("idle (work mode off): %s\n", rs_status_name(r));
+                    printf("stop (idle + flush 0x14): %s\n", rs_status_name(r));
                 } else {
                     printf("device disappeared during capture: nothing more sent\n");
                 }

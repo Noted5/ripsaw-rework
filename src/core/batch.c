@@ -313,3 +313,42 @@ int rs_build_live_batch(uint8_t reg05, unsigned transfers, size_t size, rs_batch
     if (r == 0) r = add_write(b, FPGA, 0x05, (uint8_t)(reg05 & ~0x02), "FPGA 0x05 SYS_CTL &= ~0x02 (idle, SetIdleMode)");
     return r;
 }
+
+static int add_raw(rs_batch *b, const uint8_t *pkt, uint8_t len, const char *note)
+{
+    if (b->n >= RS_BATCH_MAX || len == 0 || len > sizeof b->step[0].pkt) return -1;
+    rs_step *s = &b->step[b->n++];
+    memset(s, 0, sizeof *s);
+    s->kind = RS_STEP_WRITE;
+    memcpy(s->pkt, pkt, len);
+    s->len = len;
+    s->note = note;
+    return 0;
+}
+
+static const uint8_t RS_FX3_FLUSH[1] = {0x14};
+
+int rs_build_run_start(rs_batch *b)
+{
+    if (b == NULL) return -1;
+    b->n = 0;
+    int r = add_write(b, FPGA, 0x06, 0x00, "FPGA 0x06 VI_CLR_FMT := UYVY (0)");
+    if (r == 0) r = add_write(b, FPGA, 0x01, 0x0C, "FPGA 0x01 VI_RES := 1920x1080 (12)");
+    if (r == 0) r = add_write(b, FPGA, 0x02, 0x00, "FPGA 0x02 VI_FR := 60p (0)");
+    if (r == 0) r = add_raw(b, RS_FX3_FLUSH, 1, "FX3 stream flush (opcode 0x14)");
+    if (r == 0) r = add_sleep(b, 100, "100 ms");
+    if (r == 0) r = add_write(b, FPGA, 0x05, 0x00, "FPGA 0x05 := 0x00 (idle)");
+    if (r == 0) r = add_sleep(b, 100, "100 ms");
+    if (r == 0) r = add_write(b, FPGA, 0x05, 0x02, "FPGA 0x05 := 0x02 (work mode)");
+    if (r == 0) r = add_sleep(b, 100, "settle before reading");
+    return r;
+}
+
+int rs_build_run_stop(rs_batch *b)
+{
+    if (b == NULL) return -1;
+    b->n = 0;
+    int r = add_write(b, FPGA, 0x05, 0x00, "FPGA 0x05 := 0x00 (idle)");
+    if (r == 0) r = add_raw(b, RS_FX3_FLUSH, 1, "FX3 stream flush (opcode 0x14)");
+    return r;
+}

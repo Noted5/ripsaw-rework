@@ -1,6 +1,6 @@
 # Batch R: clean stream restart (proposal)
 
-Status: **proposal, waiting for the user's approval.** Nothing in this file has been sent.
+Status: **approved by the user 2026-11-20.**
 
 ## Problem (observed on the card, 2026-11-20)
 - After a cold power-on and bring-up, `live` delivers complete frames (4,147,200 bytes each).

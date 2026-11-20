@@ -49,6 +49,8 @@ static const rs_allow_entry ALLOW[] = {
     {"V2-a", 0x01, 5, {0x01, 0x74, 0x01, 0x02, 0x62}}, /* VX8897 reset: pin 4 := 0 (V2-b = W3/W5 bytes) */
     {"V2-c", 0x01, 5, {0x01, 0x18, 0x01, 0x8A, 0x02}}, /* VX8897 0x8A := 0x02 */
     {"V2-d", 0x01, 5, {0x01, 0x18, 0x01, 0x0D, 0x80}}, /* VX8897 0x0D := 0x80 */
+    /* Batch R (docs/batches/R-restart.md), approved by the user 2026-11-20. */
+    {"R-FLUSH", 0x01, 1, {0x14}}, /* FX3 stream flush/reset (opcode 0x14, no reply) */
     /* Batch L (docs/batches/L-live-capture.md), approved by the user 2026-11-20. */
     {"L-IDLE", 0x01, 5, {0x01, 0x10, 0x01, 0x05, 0x00}}, /* FPGA 0x05 := 0x00 (SetIdleMode) */
     /* Batch F (docs/batches/F-fpga-stream.md), approved by the user 2026-11-19. */
