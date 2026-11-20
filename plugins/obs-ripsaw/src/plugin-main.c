@@ -88,7 +88,7 @@ static void on_log(void *ctx, const char *line)
 
 static void apply_color(struct ripsaw_src *s, obs_data_t *settings)
 {
-    s->range = obs_data_get_int(settings, "color_range") == 1 ? VIDEO_RANGE_FULL : VIDEO_RANGE_PARTIAL;
+    s->range = obs_data_get_int(settings, "color_range") == 0 ? VIDEO_RANGE_PARTIAL : VIDEO_RANGE_FULL;
     s->space = obs_data_get_int(settings, "color_space") == 601 ? VIDEO_CS_601 : VIDEO_CS_709;
     video_format_get_parameters_for_format(s->space, s->range, VIDEO_FORMAT_UYVY, s->matrix, s->range_min, s->range_max);
 }
@@ -146,7 +146,7 @@ static void ripsaw_update(void *data, obs_data_t *settings)
 
 static void ripsaw_defaults(obs_data_t *settings)
 {
-    obs_data_set_default_int(settings, "color_range", 0);
+    obs_data_set_default_int(settings, "color_range", 1); /* measured: the card outputs BT.709 full range (docs/test-report.md) */
     obs_data_set_default_int(settings, "color_space", 709);
 }
 

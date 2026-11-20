@@ -92,3 +92,15 @@ One libripsaw session (`ripsawctl session`); the user put the Mac to sleep three
 - **Resumes on its own every time.** The HDMI signal drops about 2 s before the Mac sleeps (the display turns off first), and the 2 s frame-stall check catches it. During sleep and dark wake the retries report "receiver not locked". After full wake the Mac drives the Ripsaw display again and streaming restarts.
 - The card **kept its USB power** through sleep (P0 stayed 0x71, "video: already up", no cold bring-up needed), on this setup with the hub and the Mac on AC power.
 - The session stopped cleanly at the end (stop sequence OK, idle). 0 refused packets. 4 stream starts. 1 rejected frame and 11 frame-id gaps, all at the moments the signal dropped.
+
+## Colour accuracy (2026-11-20, test pattern `tools/colour/pattern.html`, frame `captures/raw/2026-11-20-153700-colour.yuv`, analysis `tools/colour/analyse.py`)
+Captured one 1080p frame of 8 colour bars and 8 grey patches (sRGB 0…255) and compared every patch's mean Y/Cb/Cr with four encodings, `OBSERVED`:
+| encoding | RMS error |
+|---|---|
+| **BT.709 full range** | **2.80** |
+| BT.709 limited | 9.92 |
+| BT.601 full | 10.39 |
+| BT.601 limited | 15.40 |
+- Black/grey0 → Y 1.0, white/grey255 → Y 254.0, greys exactly neutral (Cb = Cr = 128.0). Primaries match BT.709 full within a few codes (e.g. red 55.5/106.5/254.0 vs 54.2/98.8/255.5). Values stop at 1 and 254 because 0x00 and 0xFF are reserved for the stream markers.
+- Mid-greys read slightly low (grey128 → 116.5, grey64 → 56.0): a tone curve, most likely macOS colour management for the Ripsaw display's profile, not the card. The primaries' chroma rules out a matrix or range error.
+- **Fix:** the OBS plugin assumed limited range by default. That would crush shadows below 16 and highlights above 235. The default is now **BT.709 full range** (`plugins/obs-ripsaw/src/plugin-main.c`). Reinstalled with `scripts/install-obs-plugin.sh`. Existing sources that never changed the setting pick up the new default.

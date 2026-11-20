@@ -298,3 +298,4 @@ _Not started. Strings: `HDCP authenticated`, `HDCP timer reach, reset !!`, `VSTA
 - **GL730 gain registers: 0x3F = mute, 0x00 = full** (G4). Layout: 0x45–0x4C = PC (USB) output, 0x4D–0x54 = TX (pass-through) output, pairs = external, game, ?, ?.
 - **Audio in the stream**: `00 FF FF 58` side blocks carry 16-bit little-endian, stereo interleaved, 48 kHz PCM (about 3,200 bytes per frame at 60 fps). `OBSERVED`
 - **ADV7511 HDMI transmitter** at 0x7A (packet memory 0x70, EDID 0x7E, CEC 0x78) drives HDMI OUT: batches T1–T5, supervision `rs_tx_poll` (`docs/batches/T-hdmi-transmitter.md`). Its CSC coefficient pairs latch on the low-byte write.
+- **Video colour encoding** (measured with a test pattern, 2026-11-20): UYVY 4:2:2, **BT.709, full range**, with values limited to 1…254 (0x00/0xFF are marker bytes). `OBSERVED`
