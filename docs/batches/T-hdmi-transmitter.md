@@ -266,3 +266,10 @@ The same poll runs every second inside `ripsawctl run` (switch off with `RS_TX_W
 Guard: powered (0x41 = 0x10), HPD + monitor sense, 0xAF = 0x04, 0x0B = 0x0E, 0x0C = 0xC0, 0x44 = 0x01. Undo: T1's values (0xAF 0x04, 0x0B 0x0E, 0x0C 0xC0, 0x44 0x01) are already approved.
 Test: headphones in the Lenovo's jack, Mac output on "Razer Ripsaw", play music. The audio source into the ADV7511's I2S is probably the GL730 "TX" mix (`INFERRED`). If the picture stays but there is no sound, that also says the GL730 output is silent, which is the same problem as the capture audio.
 If it works, T5 joins the automatic bring-up after T3.
+
+## T5 result (approved by the user 2026-11-20, sent)
+- Before T5 the user confirmed the setup: headphones in the Lenovo's jack, Mac output "Razer Ripsaw", Spotify playing, normal picture, no sound (DVI). `OBSERVED`
+- Guard passed. 6/6 writes acknowledged, 0 refused (`captures/transcripts/2026-11-20-132813-txaudio.txt`).
+- Read-back 2 s later (`-132813-tx-after-t5.txt`), `OBSERVED`: 0xAF = 0x06 (HDMI), 0x0B = 0x8E, 0x0C = 0xC4, 0x44 = 0x69. Still powered, HPD + monitor sense.
+  - **Measured CTS 0x04–0x06 = `2 44 15` = 148,501.** This is the ADV7511's automatic CTS for N = 6144 at 148.5 MHz, i.e. 48 kHz. The TX sees a 48 kHz audio clock on its input. `INFERRED` (Linux: CTS readback registers)
+  - 0x96 = 0x34: bit 4 is new (Linux: `INT0_AUDIO_FIFO_FULL`). Audio data is reaching the TX's FIFO. `INFERRED`

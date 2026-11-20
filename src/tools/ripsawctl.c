@@ -24,6 +24,7 @@
  *   ripsawctl txunmute --send       batch T2: ADV7511 0xD5 := 0x00 (guarded)
  *   ripsawctl txformat --send       batch T3: ADV7511 input format 4:2:2 (guarded)
  *   ripsawctl txcsc --send          batch T4: latch CSC red offset 0x1E/0x1F (guarded)
+ *   ripsawctl txaudio --send        batch T5: HDMI mode + pass-through audio (guarded)
  *   ripsawctl txup --send           pass-through bring-up T1 -> T2 -> T3 if the transmitter is down and a monitor is present
  *   ripsawctl txwatch SECONDS       supervise the pass-through: re-run txup after a monitor hot-plug reset
  *   ripsawctl capture FILE N   read N x 64 KiB from EP 0x83 into FILE; sends nothing to the card
@@ -143,7 +144,7 @@ static const char *speed_name(int s)
 
 static int usage(void)
 {
-    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|i2cdump1 ADDR FROM COUNT (bus 1)|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send|capture FILE N|live --send FILE N|run SECONDS [FRAME_FILE]|audiofmt --send|glreset --send|glinit --send|glvol --send|txinit --send|txunmute --send|txformat --send|txcsc --send|txup --send|txwatch SECONDS\n");
+    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|i2cdump1 ADDR FROM COUNT (bus 1)|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send|capture FILE N|live --send FILE N|run SECONDS [FRAME_FILE]|audiofmt --send|glreset --send|glinit --send|glvol --send|txinit --send|txunmute --send|txformat --send|txcsc --send|txaudio --send|txup --send|txwatch SECONDS\n");
     return 2;
 }
 
@@ -178,16 +179,17 @@ int main(int argc, char **argv)
     int is_txformat = strcmp(cmd, "txformat") == 0;
     int is_txcsc = strcmp(cmd, "txcsc") == 0;
     int is_txup = strcmp(cmd, "txup") == 0;
+    int is_txaudio = strcmp(cmd, "txaudio") == 0;
     int is_txwatch = strcmp(cmd, "txwatch") == 0;
     int is_release = strcmp(cmd, "release") == 0;
     int is_rxreset = strcmp(cmd, "rxreset") == 0;
     int is_rxstatus = strcmp(cmd, "rxstatus") == 0;
     if (strcmp(cmd, "list") != 0 && strcmp(cmd, "probe") != 0 && !is_get && !is_release && !is_rxreset &&
-        !is_rxstatus && !is_dump && !is_edid && !is_rxpower && !is_stream && !is_v1 && !is_v2 && !is_capture && !is_live && !is_run && !is_afmt && !is_glreset && !is_glinit && !is_glvol && !is_txinit && !is_txunmute && !is_txformat && !is_txcsc && !is_txup && !is_txwatch)
+        !is_rxstatus && !is_dump && !is_edid && !is_rxpower && !is_stream && !is_v1 && !is_v2 && !is_capture && !is_live && !is_run && !is_afmt && !is_glreset && !is_glinit && !is_glvol && !is_txinit && !is_txunmute && !is_txformat && !is_txcsc && !is_txup && !is_txwatch && !is_txaudio)
         return usage();
     unsigned long gaddr = 0, greg = 0, gcount = 1;
     static uint8_t edid[256];
-    if (is_glreset || is_glinit || is_glvol || is_txinit || is_txunmute || is_txformat || is_txcsc || is_txup) {
+    if (is_glreset || is_glinit || is_glvol || is_txinit || is_txunmute || is_txformat || is_txcsc || is_txup || is_txaudio) {
         if (nargs != 1 || strcmp(args[0], "--send") != 0) return usage();
     } else if (is_txwatch) {
         char *e = NULL;
@@ -351,6 +353,29 @@ int main(int argc, char **argv)
             printf("IO 0xF3..0xFE (sub-map addresses) =");
             for (int k = 0; k < 12; k++) printf(" %02X", rx.io_map_addr[k]);
             printf("\n");
+        }
+    }
+    if (is_txaudio) {
+        static const uint8_t gr[6] = {0x41, 0x42, 0xAF, 0x0B, 0x0C, 0x44}, want[6] = {0x10, 0x70, 0x04, 0x0E, 0xC0, 0x01};
+        uint8_t v[6] = {0};
+        int r = RS_OK, ok = 1;
+        for (int k = 0; k < 6 && r == RS_OK; k++) { r = rs_i2c_read8(t, 0x7A, gr[k], &v[k]); if (v[k] != want[k]) ok = 0; }
+        if (r != RS_OK || !ok) {
+            printf("guard failed (41 %02X 42 %02X AF %02X 0B %02X 0C %02X 44 %02X, %s). Nothing sent.\n", v[0], v[1], v[2], v[3], v[4], v[5], rs_status_name(r));
+            rc = 1;
+        } else {
+            static const uint8_t pk[6][2] = {{0xAF, 0x06}, {0x0B, 0x8E}, {0x0C, 0xC4}, {0x44, 0x09}, {0x44, 0x49}, {0x44, 0x69}};
+            static rs_batch b;
+            memset(&b, 0, sizeof b);
+            for (int k = 0; k < 6; k++) {
+                rs_step *sp = &b.step[b.n++];
+                sp->kind = RS_STEP_WRITE; sp->pkt[0] = 0x01; sp->pkt[1] = 0x3D; sp->pkt[2] = 0x01;
+                sp->pkt[3] = pk[k][0]; sp->pkt[4] = pk[k][1]; sp->len = 5;
+            }
+            size_t failed = 0;
+            r = rs_run_batch(t, &b, &failed);
+            if (r != RS_OK) { printf("T5 STOPPED at write %zu: %s\n", failed, rs_status_name(r)); rc = 1; }
+            else printf("T5 sent: all 6 writes OK\n");
         }
     }
     if (is_txup) {

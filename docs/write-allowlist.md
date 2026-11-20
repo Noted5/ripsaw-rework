@@ -64,6 +64,7 @@ Opcodes 0x05, 0x06, 0x07, 0x08, 0x09 (AT88 security chip), 0x0D, 0x15 (flash wri
 | T2: ADV7511 unmute | **T2**: `01 3D 01 D5 00` | `ripsawctl txunmute --send` (guard: ID 75 11, powered, 0xD5 = 0x01) | Approved by the user 2026-11-20. |
 | T3: ADV7511 input format | **T3-a/b/c**: `01 3D 01 15 21`, `01 3D 01 16 30`, `01 3D 01 48 00` | `ripsawctl txformat --send` (guard: ID 75 11, powered, 0x15 = 0x20) | Approved by the user 2026-11-20. |
 | T4: ADV7511 CSC red-offset latch | **T4**: `01 3D 01 1E 1A` then `01 3D 01 1F 84` (both now T1 pairs) | `ripsawctl txcsc --send` (guard: powered, 0x1E = 0x1C) | Approved by the user 2026-11-20. |
+| T5: ADV7511 HDMI mode + audio | **T5-a..f**: `01 3D 01 AF 06`, `0B 8E`, `0C C4`, `44 09`, `44 49`, `44 69` | `ripsawctl txaudio --send` (guard: powered, HPD+MSEN, AF 04, 0B 0E, 0C C0, 44 01) | Approved by the user 2026-11-20. |
 | A: FPGA audio input (`docs/batches/A-audio.md`) | **A-FMT** `01 10 01 07 0F` | `ripsawctl audiofmt --send` | Approved by the user 2026-11-20. |
 | R: stream restart (`docs/batches/R-restart.md`) | **R-FLUSH** `14` (1 byte); start = F-FMT, F-RES, F-FR, `14`, 100 ms, L-IDLE, 100 ms, F-WORK; stop = L-IDLE, `14` | used by `ripsawctl run` for every start and stop | Approved by the user 2026-11-20. |
 | L: live capture (`docs/batches/L-live-capture.md`) | F-FMT, F-RES, F-FR, F-WORK (already approved) + **L-IDLE** `01 10 01 05 00`; no reg 0x08 write | `live --send` after a cold bring-up | Approved by the user 2026-11-20. |

@@ -1,0 +1,37 @@
+# ripsawctl txaudio
+# 2026-11-20T13:28:13.607 open 1532:0D00: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T13:28:13.608 GET_DESCRIPTOR(string, serial): OK
+# 2026-11-20T13:28:13.608 kernel driver active on interface 0: no
+# 2026-11-20T13:28:13.609 claim interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T13:28:13.609 allowlist R9
+OUT ep=0x01 len=5 data=023d010141 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=10
+# 2026-11-20T13:28:13.609 allowlist R9
+OUT ep=0x01 len=5 data=023d010142 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=70
+# 2026-11-20T13:28:13.610 allowlist R9
+OUT ep=0x01 len=5 data=023d0101af status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=04
+# 2026-11-20T13:28:13.610 allowlist R9
+OUT ep=0x01 len=5 data=023d01010b status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=0e
+# 2026-11-20T13:28:13.611 allowlist R9
+OUT ep=0x01 len=5 data=023d01010c status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=c0
+# 2026-11-20T13:28:13.612 allowlist R9
+OUT ep=0x01 len=5 data=023d010144 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=01
+# 2026-11-20T13:28:13.612 allowlist T5-a
+OUT ep=0x01 len=5 data=013d01af06 status=OK transferred=5
+# 2026-11-20T13:28:13.612 allowlist T5-b
+OUT ep=0x01 len=5 data=013d010b8e status=OK transferred=5
+# 2026-11-20T13:28:13.612 allowlist T5-c
+OUT ep=0x01 len=5 data=013d010cc4 status=OK transferred=5
+# 2026-11-20T13:28:13.613 allowlist T5-d
+OUT ep=0x01 len=5 data=013d014409 status=OK transferred=5
+# 2026-11-20T13:28:13.613 allowlist T5-e
+OUT ep=0x01 len=5 data=013d014449 status=OK transferred=5
+# 2026-11-20T13:28:13.613 allowlist T5-f
+OUT ep=0x01 len=5 data=013d014469 status=OK transferred=5
+# 2026-11-20T13:28:13.613 release interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T13:28:13.614 closed

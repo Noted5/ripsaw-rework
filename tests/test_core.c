@@ -1007,7 +1007,7 @@ static void test_batch_t1_table_and_allowlist(void)
     for (size_t i = 0; i < RS_BATCH_T1_COUNT; i++) {
         const uint8_t pkt[] = {0x01, 0x3D, 0x01, RS_BATCH_T1[i][0], RS_BATCH_T1[i][1]};
         const char *id = NULL;
-        all &= rs_allowlist_check(0x01, pkt, 5, &id) && strcmp(id, "T1") == 0;
+        all &= rs_allowlist_check(0x01, pkt, 5, &id) && (strcmp(id, "T1") == 0 || strncmp(id, "T5-", 3) == 0);
     }
     CHECK(all);
     const char *id = NULL;
@@ -1131,6 +1131,21 @@ static void test_allowlist_r10_tx_edid_reads(void)
     CHECK(!rs_allowlist_check(0x01, wr, 5, &id));
 }
 
+static void test_allowlist_t5_hdmi_audio(void)
+{
+    static const uint8_t t5[6][2] = {{0xAF, 0x06}, {0x0B, 0x8E}, {0x0C, 0xC4}, {0x44, 0x09}, {0x44, 0x49}, {0x44, 0x69}};
+    int all = 1;
+    for (int i = 0; i < 6; i++) {
+        const uint8_t pkt[] = {0x01, 0x3D, 0x01, t5[i][0], t5[i][1]};
+        const char *id = NULL;
+        all &= rs_allowlist_check(0x01, pkt, 5, &id);
+    }
+    CHECK(all);
+    const char *id = NULL;
+    const uint8_t hdcp[] = {0x01, 0x3D, 0x01, 0xAF, 0x86}; /* HDCP enable + HDMI: refused */
+    CHECK(!rs_allowlist_check(0x01, hdcp, 5, &id));
+}
+
 int main(void)
 {
     test_batch_g2_table_shape_and_allowlist();
@@ -1145,6 +1160,7 @@ int main(void)
     test_tx_poll_does_nothing_without_hpd_or_when_running();
     test_tx_bringup_guard_refuses_wrong_chip();
     test_allowlist_r10_tx_edid_reads();
+    test_allowlist_t5_hdmi_audio();
     test_allowlist_g1_and_gl730_read_pattern();
     test_allowlist_accepts_audio_format_and_p9();
     test_allowlist_accepts_flush_opcode_14_only_as_single_byte();

@@ -69,7 +69,7 @@ Next agreed order (user, 2026-11-20): **audio** (in progress: receiver audio wor
 4. Remaining quality-bar tests: direct port, 720p60/1080p30 and mode changes, HDMI replug, USB hot-unplug, sleep/wake, 100 cycles with leak checks, latency, fuzzing.
 
 ## What the user must do
-- Pass-through audio (in progress): R10 done (Lenovo = HDMI sink, 2-ch LPCM 48 kHz). Approve (or refuse) T5: 6 writes for HDMI mode + audio. Test with headphones in the Lenovo's jack.
+- Pass-through audio (in progress): R10 done (Lenovo = HDMI sink, 2-ch LPCM 48 kHz). T5 sent (HDMI mode + audio packets; the TX measures a 48 kHz audio clock). Tell me whether you hear sound in the Lenovo's headphones.
 - To bring the card up after a replug: `scripts/ripsaw-up.sh` (video, audio mixer, pass-through, only what is missing).
 - Optional, any time: play audio from a phone into the card's 3.5 mm input while I capture (no cable handy right now).
 - Tell me whether the Lenovo on HDMI OUT shows anything now (G2 set the TX audio path).
