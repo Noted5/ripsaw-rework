@@ -955,10 +955,32 @@ static void test_allowlist_g3_volume_zero(void)
     CHECK(rs_allowlist_check(0x01, undo, 5, &id) && strcmp(id, "G2") == 0);
 }
 
+static void test_allowlist_r8_codec_bus1_reads(void)
+{
+    const char *id = NULL;
+    int ok = 1;
+    for (unsigned r = 0; r < 0x100; r++) {
+        const uint8_t pkt[] = {0x04, 0x18, 0x01, 0x01, (uint8_t)r};
+        int expect = r <= 0x6D;
+        int got = rs_allowlist_check(0x01, pkt, 5, &id);
+        if (got != expect || (got && strcmp(id, "R8") != 0)) ok = 0;
+    }
+    CHECK(ok);
+    const uint8_t other_addr[] = {0x04, 0x4A, 0x01, 0x01, 0x00}; /* bus 1, not the codec */
+    CHECK(!rs_allowlist_check(0x01, other_addr, 5, &id));
+    const uint8_t bus1_write[] = {0x03, 0x18, 0x01, 0x00, 0x00}; /* bus-1 write */
+    CHECK(!rs_allowlist_check(0x01, bus1_write, 5, &id));
+    uint8_t enc[8];
+    const uint8_t reg = 0x03;
+    CHECK(rs_encode_i2c_read(0x30, &reg, 1, 1, 1, enc, sizeof enc) == 5 && enc[0] == 0x04 && enc[1] == 0x18);
+    CHECK(rs_encode_i2c_read(0xA0, &reg, 1, 1, 1, enc, sizeof enc) < 0);
+}
+
 int main(void)
 {
     test_batch_g2_table_shape_and_allowlist();
     test_allowlist_g3_volume_zero();
+    test_allowlist_r8_codec_bus1_reads();
     test_allowlist_g1_and_gl730_read_pattern();
     test_allowlist_accepts_audio_format_and_p9();
     test_allowlist_accepts_flush_opcode_14_only_as_single_byte();

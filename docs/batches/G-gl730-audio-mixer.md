@@ -224,3 +224,9 @@ Driver checks against our state, `OBSERVED` in decompile:
 - Its I²C bus comes from field `+0x11c`. The constructor sets it to 1, and the code clears it to 0 only when DevConfig byte 0x12 = 0. The VX8897 already answers at 0x30 on bus 0, so a codec at the same address must be on bus 1. `INFERRED`
 - The codec is never initialised in our bring-up. It may supply the audio clocks or the "external" input. `GUESSED`
 - Proposed next step (read-only, needs approval as a new read pattern): **R8**: `04 18 01 01 RR`, bus-1 write-then-read at 0x30, RR = 0x00–0x6D (AIC3101 page 0). It tells us whether the codec exists and what state it is in. Then the TI3101 init would be emulated (like EmuGl) and proposed as an exact batch.
+
+## R8 and music test (2026-11-20)
+- R8, approved: the first bus-1 read `04 18 01 01 00` was accepted by EP 0x01, but **no reply came on EP 0x81 (timeout after about 1.1 s)**. I stopped after that one read. A bus-0 read straight afterwards (FPGA reg 0x00 = 0x64) worked, so the card was unaffected (`captures/transcripts/2026-11-20-040116-r8-codec.txt`, `-040121-after-r8.txt`). `OBSERVED`
+  - Meaning: either nothing answers at 0x30 on bus 1, or the FX3 does not serve bus 1 the way the driver's opcode table suggests. How a NAK looks on bus 0 is unknown too, so the two cannot be told apart yet. `INFERRED`, weak. Either way there is no sign of a reachable TI codec.
+- Music test: the user played Spotify to "Razer Ripsaw". 5 s capture, 299/299 frames OK: audio is still noise only, rms 1.0 LSB in every 0.5 s window, range -3..+4. L and R are independent (equal in only 33 % of samples), with a small DC offset (+0.5). This looks like two idle ADC channels. HDMI audio is not in the stream. `OBSERVED`
+- User observations: HDMI pass-through to the Lenovo is still dark after G2/G3. The card's LED stays solid red all the time. We have never written the driver's LED/PWM registers (FPGA 0x80–0x89, `HardwareInit`).

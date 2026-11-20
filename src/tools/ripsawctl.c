@@ -5,6 +5,7 @@
  *   ripsawctl rxreset   pulse the ADV7604 reset (W3-W5, guarded), wait 50 ms, read its id register
  *   ripsawctl rxstatus  read-only ADV7604 status (power, TMDS, cable, HDMI mode, size)
  *   ripsawctl i2cdump ADDR FROM COUNT   COUNT one-byte reads from FROM (hex); each must be on the allowlist
+ *   ripsawctl i2cdump1 ADDR FROM COUNT  the same on I2C bus 1 (opcode 0x04)
  *   ripsawctl edid --dry-run FILE   print batch E (EDID load) for review; sends reads only
  *   ripsawctl edid --send FILE      send batch E (approved 2026-11-19), then read the EDID RAM back
  *   ripsawctl rxpower --dry-run     read every register batch P touches and print the planned writes
@@ -134,7 +135,7 @@ static const char *speed_name(int s)
 
 static int usage(void)
 {
-    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send|capture FILE N|live --send FILE N|run SECONDS [FRAME_FILE]|audiofmt --send|glreset --send|glinit --send|glvol --send\n");
+    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|i2cdump1 ADDR FROM COUNT (bus 1)|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send|capture FILE N|live --send FILE N|run SECONDS [FRAME_FILE]|audiofmt --send|glreset --send|glinit --send|glvol --send\n");
     return 2;
 }
 
@@ -150,7 +151,8 @@ int main(int argc, char **argv)
     }
     if (!cmd) return usage();
     int is_get = strcmp(cmd, "i2cget") == 0;
-    int is_dump = strcmp(cmd, "i2cdump") == 0;
+    int is_dump1 = strcmp(cmd, "i2cdump1") == 0;
+    int is_dump = strcmp(cmd, "i2cdump") == 0 || is_dump1;
     int is_edid = strcmp(cmd, "edid") == 0;
     int is_rxpower = strcmp(cmd, "rxpower") == 0;
     int is_stream = strcmp(cmd, "stream") == 0;
@@ -789,7 +791,7 @@ int main(int argc, char **argv)
     if (is_dump) {
         for (unsigned long k = 0; k < gcount; k++) {
             uint8_t v = 0;
-            int r = rs_i2c_read8(t, (uint8_t)gaddr, (uint8_t)(greg + k), &v);
+            int r = rs_i2c_read8_bus(t, (uint8_t)gaddr, (uint8_t)(greg + k), is_dump1 ? 1u : 0u, &v);
             if ((k % 16) == 0) printf("%s%02lx:", k ? "\n" : "", greg + k);
             if (r == RS_OK) printf(" %02x", v);
             else { printf(" --\n%s at reg 0x%02lx, stopping\n", rs_status_name(r), greg + k); rc = 1; break; }

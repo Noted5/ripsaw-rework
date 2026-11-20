@@ -163,6 +163,13 @@ bool rs_allowlist_check(uint8_t ep, const uint8_t *pkt, size_t len, const char *
         if (id) *id = "R7";
         return true;
     }
+    /* R8: suspected TI TLV320AIC3101 codec (0x30 -> wire 0x18) on I2C bus 1 (opcode 0x04),
+     * one-byte reads of page-0 registers 0x00-0x6D. Approved by the user 2026-11-20. */
+    if (ep == 0x01 && len == 5 && pkt[0] == 0x04 && pkt[1] == 0x18 && pkt[2] == 0x01 && pkt[3] == 0x01 &&
+        pkt[4] <= 0x6D) {
+        if (id) *id = "R8";
+        return true;
+    }
     if (id) *id = "not on allowlist";
     return false;
 }

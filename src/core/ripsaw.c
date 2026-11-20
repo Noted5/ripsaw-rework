@@ -12,9 +12,14 @@
  * or the real transport refuses it. */
 int rs_i2c_read8(rs_transport *t, uint8_t addr8, uint8_t reg, uint8_t *value)
 {
+    return rs_i2c_read8_bus(t, addr8, reg, 0, value);
+}
+
+int rs_i2c_read8_bus(rs_transport *t, uint8_t addr8, uint8_t reg, unsigned bus, uint8_t *value)
+{
     if (t == NULL || value == NULL) return RS_ERR_ARG;
     uint8_t pkt[8], reply[RS_REPLY_CAP];
-    int n = rs_encode_i2c_read(addr8, &reg, 1, 1, 0, pkt, sizeof pkt);
+    int n = rs_encode_i2c_read(addr8, &reg, 1, 1, bus, pkt, sizeof pkt);
     if (n < 0) return RS_ERR_ARG;
     size_t got = 0;
     int r = t->bulk_out(t, RS_EP_CMD_OUT, pkt, (size_t)n, &got, RS_CMD_TIMEOUT_MS);

@@ -10,6 +10,8 @@
 /* One-byte register read on I2C bus 0 (opcode 0x02). The real transport
  * refuses the packet unless it is on the allowlist. */
 int rs_i2c_read8(rs_transport *t, uint8_t addr8, uint8_t reg, uint8_t *value);
+/* As rs_i2c_read8 on I2C bus 0 or 1 (opcode 0x02 or 0x04). */
+int rs_i2c_read8_bus(rs_transport *t, uint8_t addr8, uint8_t reg, unsigned bus, uint8_t *value);
 
 /* Reads FPGA register 0x00 (version) with allowlist entry P1. */
 int rs_fpga_read_version(rs_transport *t, uint8_t *version);
