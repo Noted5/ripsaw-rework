@@ -1,4 +1,6 @@
 /* Batch G2: GL730 audio mixer configuration (docs/batches/G-gl730-audio-mixer.md).
+ * "GL730" is the Windows driver's name for the chip at 0x94. The board photo marks it "42L73C"
+ * (most likely a Cirrus Logic CS42L73-family codec/mixer, spec §13); the name is kept for continuity.
  * The driver's init sequence (0x3bc68, recovered by emulation with the Ripsaw INF
  * registry values), as 117 exact I2C writes to the GL730 (0x94, wire 0x4A), in order.
  * Approved by the user 2026-11-20. Register settings only (protocol data). */
