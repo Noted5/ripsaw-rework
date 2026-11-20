@@ -1,6 +1,6 @@
 # STATUS
 
-_Last updated: 2026-11-20, video, audio and pass-through all working from a cold start; next: Phase 4._
+_Last updated: 2026-11-20, Phase 4: libripsaw + OBS plugin working (picture and audio in OBS)._
 
 ## Current phase
 **Phase 3 complete: Gate G2 PASSED** (2026-11-20, through the hub): 10 minutes of continuous 1080p60 capture, 35,999 complete frames at 60.00 fps, 0 lost, 0 USB errors, max frame interval 18.8 ms; 50/50 clean stop/start cycles; correct picture at start and end. Details: `docs/test-report.md`.
@@ -78,5 +78,5 @@ Next agreed order (user, 2026-11-20): **audio** (in progress: receiver audio wor
 - Later (Phase 3): move the card to a direct USB-C/USB 3 port on the Mac, without the hub. Keep the Mac's HDMI output connected.
 
 ## Next (2026-11-20)
-1. Phase 4 (in progress): **libripsaw done and tested on the card** (`rs_bringup`, `rs_session`: 8 s session, 60 fps, 0 rejected/dropped, audio 48 kHz with music, clean stop; `ripsawctl session`). Next: the OBS plugin. It needs the libobs headers for OBS 33.0.1, a download that waits for the user's permission (decision 009).
+1. Phase 4 (in progress): **libripsaw done and tested on the card** (`rs_bringup`, `rs_session`: 8 s session, 60 fps, 0 rejected/dropped, audio 48 kHz with music, clean stop; `ripsawctl session`). **OBS plugin works (2026-11-20):** `scripts/install-obs-plugin.sh` installs `obs-ripsaw.plugin`. OBS 33.0.1 shows the "Razer Ripsaw" source with picture and audio (user), streaming 0.3 s after the source is added. Downloads used: obs-studio `libobs/` 33.0.1 (4.9 MB) and SIMDe v0.8.2 headers (9.9 MB after trimming), both in `~/Code/ripsaw-build`. Next: latency measurement, long OBS session, test-pattern colour check, README.
 2. Quality-bar tests still open: direct USB port, other modes (720p60, 1080p30), HDMI replug, USB hot-unplug, sleep/wake, 100 cycles with leak checks, latency, fuzzing.
