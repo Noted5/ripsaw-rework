@@ -315,3 +315,21 @@ Source: a photo of a GC550 "Ver. A" board (`08big.jpg`, from ixbt.com's GC550 re
 | 2 × TI **CDCE913** clock synthesisers, several **LVC244A** buffers | not addressed by us | n/a |
 | Several small LEDs (D3–D6 area), two-colour | LED channel 1 = red, channel 2 = green (L2 test) | consistent |
 | JTAG header (TDI/TDO/TMS/TCK), UART header (GND/RX/TX/5V) | not used, and must not be | n/a |
+
+## 14. AVerMedia GC550/GC551 driver comparison (2026-11-20)
+Input: `GC551_Win10logo_Drv_x64_V3.2803.64.132_Install.exe` (supplied by the user; SHA-256 `84181f89…4cb4`). It is an NSIS 2.46 installer. I unpacked it by parsing its archive blocks (raw deflate) in Python; nothing was run. The kernel driver is `avmu3_x64.sys` (SHA-256 `84b2c6de…abd4e6`, 1,150,760 bytes, INF `DriverVer 05/27/2020, 3.2803.64.132`). Its INF covers `USB\VID_07CA&PID_4710` (the GC550) and `PID_0551` (GC551). It does **not** cover the Ripsaw's `1532:0D00`. Copies are in `re/input/gc551/` (git-ignored). The Ghidra project is `~/Code/ripsaw-build/ghidra-gc551`.
+
+Findings, compared with `Ripsawx64.sys` (`DriverVer 04/19/2017, 3.3007.64.78`; build path `gc550_razer`):
+- **Same code base.** 161 of the Ripsaw driver's named methods also exist in the GC551 driver (`CLFE3`, `CRXADV7604`, `CPCA9539A`, `CVX8897`, `CryptoAT88`, the TI3101 codec routines). Builds and struct offsets differ, so a literal diff is meaningless. `OBSERVED`
+- **Same FPGA register set.** Both write FPGA registers 0x01, 0x02, 0x05, 0x06, 0x07, 0x08, 0x22 and the LED block 0x80–0x87/0x89. Nothing new on the FPGA side. `OBSERVED`
+- **Same "FPGA workaround".** `CRXADV7604::FPGAWRIsr` has the same logic as in the Ripsaw driver (§9): when one of three counters reaches 4, re-initialise, wait 100 ms, re-initialise. It is a separate function in the GC551 build and inline in the Ripsaw build. `OBSERVED`
+- **New in GC551:**
+  - `CRXADV7604::CheckTheFrameRate` tells 60 Hz from 59.94 Hz using the CP-measured line count for 1080p, 720p and 480p. It only affects the reported rate.
+  - An `HDCPHandshake` registry option (default 1).
+  - A "fast-switching" receiver option (`ConfigureFastSwitchOpt`, logging only here).
+  - Extra debug output for drive strength and audio format.
+  - The IT6603 code paths that the Ripsaw build left out (other boards).
+  `OBSERVED`
+- **Not found:** anything aimed at sources that send badly framed or unstable HDMI. That means no extra equaliser, TMDS or sync-filter writes tied to errors, and no different stream-error handling we could adopt. `INFERRED` (named code checked; unnamed stream-pin code not compared line by line).
+
+Conclusion: the newer AVerMedia driver gives no new lever for the console-dock frame drops. They remain a known limitation (README). The practical lever is the USB hub the user found better.
