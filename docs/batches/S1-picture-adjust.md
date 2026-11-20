@@ -1,6 +1,6 @@
 # Batch S1: picture adjustment on the card (brightness, contrast, saturation), proposal
 
-Status: **approved by the user 2026-11-20; in code; register round trip verified on the card.** Visual check still to do.
+Status: **approved by the user 2026-11-20, in code, verified on the card** (register round trip, plus the visible effect in OBS).
 
 ## Why
 The Windows driver lets its app adjust brightness, contrast and saturation on the card. The registry keys are `HDMI_Brightness`, `HDMI_Contrast` and `HDMI_Saturation`, with INF defaults 0x00, 0x80 and 0x80. The ADV7604 does the adjustment in hardware (its CP block), before the picture reaches USB. The goal is to expose the same three sliders in the OBS source's properties.
@@ -36,4 +36,4 @@ Risk: low. These are image-processing registers that the shipping driver writes 
 
 ## Results (2026-11-20) `OBSERVED`
 - `ripsawctl cpadjust 30 150 160 --send`, then `cpadjust 0 128 128 --send` (`captures/transcripts/2026-11-20-234650-s1-cpadjust.txt`): CP 0x3A–0x3E went `80 80 00 00 00` → `96 A0 1E 00 80` → `80 80 00 00 00`. 8 S1 writes, all acknowledged, 0 refused, and every read-back matches.
-- Not yet checked: the visible effect in OBS, and that the HDMI OUT pass-through is unaffected.
+- OBS (log `2026-11-20 23-47-31.txt`): 31 slider changes were applied within about 100 ms each ("picture: brightness 0 contrast 128 saturation ..."), with 0 write errors. **The user confirmed the sliders change the OBS picture and leave the Lenovo pass-through unchanged** (answering "Sliders work" to that question).
