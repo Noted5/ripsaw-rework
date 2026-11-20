@@ -7,6 +7,7 @@ Native, userspace support for the Razer Ripsaw HD capture card (RZ20-0178, USB `
 - **Audio capture**: the HDMI source's audio, 16-bit stereo 48 kHz.
 - **HDMI pass-through** (HDMI OUT to a monitor): picture with correct colours and HDMI audio. It recovers by itself after the monitor is switched off and on.
 - **OBS Studio** (33.0.1): source "Razer Ripsaw" with picture and audio.
+- **Card LED shows the state** in OBS: red = idle, green blinking = waiting for signal, green = 1080p, yellow = 720p, red breathing = recording, red fast blinking = live streaming, red/green alternating = both, red blinking = HDCP-protected input.
 - **System-wide camera** through OBS Virtual Camera: picture verified in QuickTime Player and Photo Booth.
 - One-command bring-up from power-on in about 3.5 s.
 
