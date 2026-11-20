@@ -1,7 +1,8 @@
 # obs-ripsaw: OBS Studio source plugin (macOS arm64 .plugin bundle).
 # Build:  cmake -S plugins/obs-ripsaw -B ~/Code/ripsaw-build/obs-plugin -DOBS_SRC=~/Code/ripsaw-build/obs-studio
 #         cmake --build ~/Code/ripsaw-build/obs-plugin
-# Headers: libobs from obs-studio tag 33.0.1 (sparse clone, decision 009).
+# Headers: libobs from obs-studio tag 33.0.1 (sparse clone, decision 009); obs-frontend-api.h from the same
+#          tag (frontend/api/, downloaded 2026-11-20 with the user's approval) in ${OBS_SRC}/frontend-api.
 # Links:   the installed OBS.app's libobs.framework; libripsaw and libusb statically.
 cmake_minimum_required(VERSION 3.20)
 project(obs-ripsaw C)
@@ -40,11 +41,12 @@ set_target_properties(obs-ripsaw PROPERTIES
   MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/cmake/Info.plist.in"
   C_VISIBILITY_PRESET hidden)
 target_include_directories(obs-ripsaw PRIVATE
-  ${RS_ROOT}/src/core ${OBS_SRC}/libobs $ENV{HOME}/Code/ripsaw-build/simde "${CMAKE_CURRENT_BINARY_DIR}/gen" ${LIBUSB_INCLUDE_DIRS})
+  ${RS_ROOT}/src/core ${OBS_SRC}/libobs ${OBS_SRC}/frontend-api $ENV{HOME}/Code/ripsaw-build/simde "${CMAKE_CURRENT_BINARY_DIR}/gen" ${LIBUSB_INCLUDE_DIRS})
 target_compile_options(obs-ripsaw PRIVATE -Wall -Wextra -Werror -Wno-unused-parameter)
 target_link_libraries(obs-ripsaw PRIVATE
   "${LIBUSB_PREFIX}/lib/libusb-1.0.a"
   "-F${OBS_APP}/Contents/Frameworks" "-framework libobs"
+  "${OBS_APP}/Contents/Frameworks/obs-frontend-api.dylib"
   "-framework IOKit" "-framework CoreFoundation" "-framework Security")
 
 # data (locale) into Contents/Resources

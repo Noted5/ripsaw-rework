@@ -1,6 +1,7 @@
 /* obs-ripsaw: OBS Studio source "Razer Ripsaw" on top of libripsaw.
 ^ * Async video (UYVY, any supported progressive mode) + audio (int16 stereo 48 kHz), synced by timestamps.
  * Independent interoperability implementation; not affiliated with Razer or AVerMedia. */
+#include <obs-frontend-api.h>
 #include <obs-module.h>
 #include <util/platform.h>
 #include <util/threading.h>
@@ -11,6 +12,7 @@
 #include <sys/stat.h>
 #include <time.h>
 
+#include "led.h"
 #include "session.h"
 
 OBS_DECLARE_MODULE()
@@ -30,6 +32,53 @@ struct ripsaw_src {
     volatile long state; /* rs_state */
     uint64_t next_stats_ns; /* counters are logged once a minute */
 };
+
+/* Card LED follows OBS recording/streaming (batch L2 scheme). Sources register their session here;
+ * frontend events arrive on the UI thread. */
+static pthread_mutex_t g_mu = PTHREAD_MUTEX_INITIALIZER;
+static rs_session *g_sessions[4];
+static volatile long g_activity;
+
+static int frontend_activity(void)
+{
+    return (obs_frontend_recording_active() ? RS_ACT_RECORDING : 0) | (obs_frontend_streaming_active() ? RS_ACT_STREAMING : 0);
+}
+
+static void push_activity(int act)
+{
+    os_atomic_set_long(&g_activity, act);
+    pthread_mutex_lock(&g_mu);
+    for (size_t i = 0; i < sizeof g_sessions / sizeof g_sessions[0]; i++)
+        if (g_sessions[i]) rs_session_set_activity(g_sessions[i], act);
+    pthread_mutex_unlock(&g_mu);
+}
+
+static void on_frontend_event(enum obs_frontend_event ev, void *unused)
+{
+    (void)unused;
+    switch (ev) {
+    case OBS_FRONTEND_EVENT_RECORDING_STARTED:
+    case OBS_FRONTEND_EVENT_RECORDING_STOPPED:
+    case OBS_FRONTEND_EVENT_STREAMING_STARTED:
+    case OBS_FRONTEND_EVENT_STREAMING_STOPPED:
+    case OBS_FRONTEND_EVENT_FINISHED_LOADING:
+        push_activity(frontend_activity());
+        break;
+    default:
+        break;
+    }
+}
+
+static void register_session(rs_session *ss, int add)
+{
+    pthread_mutex_lock(&g_mu);
+    for (size_t i = 0; i < sizeof g_sessions / sizeof g_sessions[0]; i++) {
+        if (add && !g_sessions[i]) { g_sessions[i] = ss; break; }
+        if (!add && g_sessions[i] == ss) { g_sessions[i] = NULL; break; }
+    }
+    pthread_mutex_unlock(&g_mu);
+    if (add) rs_session_set_activity(ss, (int)os_atomic_load_long(&g_activity));
+}
 
 static const char *ripsaw_get_name(void *unused)
 {
@@ -138,7 +187,7 @@ static void *ripsaw_create(obs_data_t *settings, obs_source_t *source)
     }
     char tpath[1100];
     make_transcript_path(tpath, sizeof tpath);
-    rs_session_config cfg = {edid, tpath, 0, 0};
+    rs_session_config cfg = {edid, tpath, 0, 0, 0};
     rs_session_callbacks cb = {on_video, on_audio, on_state, on_log, s};
     s->session = rs_session_create(&cfg, &cb);
     bfree(edid);
@@ -147,6 +196,7 @@ static void *ripsaw_create(obs_data_t *settings, obs_source_t *source)
         return s;
     }
     blog(LOG_INFO, "[obs-ripsaw] USB transcript: %s", tpath);
+    register_session(s->session, 1);
     rs_session_start(s->session);
     return s;
 }
@@ -154,7 +204,10 @@ static void *ripsaw_create(obs_data_t *settings, obs_source_t *source)
 static void ripsaw_destroy(void *data)
 {
     struct ripsaw_src *s = data;
-    if (s->session) rs_session_destroy(s->session); /* stops streaming and joins threads */
+    if (s->session) {
+        register_session(s->session, 0);
+        rs_session_destroy(s->session); /* stops streaming (LED back to red) and joins threads */
+    }
     bfree(s);
 }
 
@@ -200,6 +253,12 @@ static struct obs_source_info ripsaw_source_info = {
 bool obs_module_load(void)
 {
     obs_register_source(&ripsaw_source_info);
+    obs_frontend_add_event_callback(on_frontend_event, NULL);
     blog(LOG_INFO, "[obs-ripsaw] loaded (libripsaw, arm64)");
     return true;
+}
+
+void obs_module_unload(void)
+{
+    obs_frontend_remove_event_callback(on_frontend_event, NULL);
 }

@@ -34,6 +34,15 @@ const rs_led_step *rs_led_steps(rs_led_preset p, size_t *count);
 /* True if (reg, val) occurs in the init or in any preset (allowlist rule L2). */
 int rs_led_pair_allowed(uint8_t reg, uint8_t val);
 
+/* OBS activity shown on top of the capture state. */
+enum { RS_ACT_RECORDING = 1, RS_ACT_STREAMING = 2 };
+typedef enum { RS_LEDSTATE_STOPPED = 0, RS_LEDSTATE_WAITING, RS_LEDSTATE_CAPTURING, RS_LEDSTATE_PROTECTED } rs_led_state;
+/* The LED scheme agreed with the user (2026-11-20): stopped = red steady (power-on look),
+ * waiting/recovering = green slow blink (driver's no-signal pattern), capturing >= 1080 lines =
+ * green, smaller = yellow, HDCP = red blink; while capturing, recording = red breathe, streaming =
+ * red fast blink, both = alternating. */
+rs_led_preset rs_led_choose(rs_led_state st, unsigned height, int activity);
+
 /* Writes 0x87 := 3, 0x89 := 3 (driver's HardwareInit PWM mode). */
 int rs_led_init(rs_transport *t);
 /* Writes one preset. Stops at the first failed write. */

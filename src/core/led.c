@@ -109,3 +109,18 @@ int rs_led_read(rs_transport *t, uint8_t out[10])
     }
     return 0;
 }
+
+rs_led_preset rs_led_choose(rs_led_state st, unsigned height, int activity)
+{
+    switch (st) {
+    case RS_LEDSTATE_STOPPED: return RS_LED_C1;
+    case RS_LEDSTATE_WAITING: return RS_LED_C2_SLOW;
+    case RS_LEDSTATE_PROTECTED: return RS_LED_C1_BLINK;
+    case RS_LEDSTATE_CAPTURING: break;
+    }
+    int rec = (activity & RS_ACT_RECORDING) != 0, str = (activity & RS_ACT_STREAMING) != 0;
+    if (rec && str) return RS_LED_ALT;
+    if (rec) return RS_LED_C1_BREATHE;
+    if (str) return RS_LED_C1_FAST;
+    return height >= 1080 ? RS_LED_C2 : RS_LED_BOTH;
+}

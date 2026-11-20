@@ -14,6 +14,7 @@
 #include "batch.h"
 #include "bringup.h"
 #include "capture.h"
+#include "led.h"
 #include "mode.h"
 #include "protect.h"
 #include "ripsaw.h"
@@ -47,6 +48,8 @@ struct rs_session {
     volatile int protected_flag; /* set as soon as encryption is seen: drop audio */
     uint8_t audio_tail[4];
     size_t audio_tail_n;
+    volatile int activity; /* RS_ACT_* from the host */
+    int led_cur;           /* preset applied in this attempt, -1 = none yet (card may have been replugged) */
 };
 
 const char *rs_state_name(rs_state s)
@@ -89,6 +92,19 @@ static void msleep_interruptible(rs_session *s, unsigned ms)
         struct timespec ts = {0, 50 * 1000000L};
         nanosleep(&ts, NULL);
     }
+}
+
+/* Card LED (batch L2): apply the scheme's preset when it changes. Needs the device open. */
+static void led_update(rs_session *s, rs_led_state st)
+{
+    if (s->cfg.no_led || !s->t) return;
+    rs_led_preset want = rs_led_choose(st, s->mode.height, s->activity);
+    if ((int)want == s->led_cur) return;
+    int r = RS_OK;
+    if (s->led_cur < 0) r = rs_led_init(s->t);
+    if (r == RS_OK) r = rs_led_apply(s->t, want);
+    if (r == RS_OK) s->led_cur = (int)want;
+    else slog(s, "LED %s: %s", rs_led_name(want), rs_status_name(r));
 }
 
 /* ---- audio: side-block bytes -> interleaved int16 stereo ---- */
@@ -167,6 +183,7 @@ static int protected_wait(rs_session *s, unsigned w, unsigned h)
     rs_make_protected_frame(f, w, h);
     int enc = 1, r = RS_OK;
     while (!s->stop_req && enc) {
+        led_update(s, RS_LEDSTATE_PROTECTED);
         if (s->cb.on_video) { rs_video_frame vf = {f, n, w, h, rs_monotonic_ns(), 0}; s->cb.on_video(s->cb.ctx, &vf); }
         msleep_interruptible(s, 500);
         if ((r = rs_rx_read_hdcp(s->t, &enc)) != RS_OK) break;
@@ -188,10 +205,13 @@ static int run_attempt(rs_session *s)
     const char *detail = NULL;
     rs_usb_info info;
     s->t = rs_usb_open(s->log, &info, &st, &detail);
+    s->led_cur = -1;
     if (!s->t) { slog(s, "open failed: %s %s", rs_status_name(st), detail ? detail : ""); return st ? st : RS_ERR_NO_DEVICE; }
     rs_bringup_report rep;
     int r = rs_bringup(s->t, s->edid, bu_log, s, &rep);
     if (r != RS_OK) { slog(s, "bring-up failed: %s", rs_status_name(r)); return r; }
+    memset(&s->mode, 0, sizeof s->mode);
+    led_update(s, RS_LEDSTATE_WAITING);
 
     /* guard as in `ripsawctl run`: FPGA idle, receiver locked at 1920 x 1080 */
     uint8_t ver = 0, r05 = 0, r06 = 0;
@@ -260,6 +280,7 @@ static int run_attempt(rs_session *s)
         char det[96];
         snprintf(det, sizeof det, "%ux%u UYVY %up, 48 kHz stereo", s->mode.width, s->mode.height, s->mode.fps);
         set_state(s, RS_STATE_STREAMING, RS_OK, det);
+        led_update(s, RS_LEDSTATE_CAPTURING);
     }
 
     uint8_t *frame = malloc(s->frame_bytes);
@@ -293,6 +314,7 @@ static int run_attempt(rs_session *s)
             next_hdcp = now + hdcp_poll_ns;
             int enc = 0;
             if (rs_rx_read_hdcp(s->t, &enc) == RS_OK && enc) { s->protected_flag = 1; went_protected = 1; break; }
+            led_update(s, RS_LEDSTATE_CAPTURING); /* follows recording/streaming within 100 ms; writes only on change */
         }
         if (now - last_frame > 500000000ull) { /* no complete frame for 0.5 s (>= 12 frame times even at 24p): stall, HDMI lost or mode changed */
             slog(s, "no frames for 0.5 s (stream stall, HDMI lost or changed): restarting");
@@ -334,6 +356,7 @@ static int run_attempt(rs_session *s)
         slog(s, "stop sequence (HDCP): %s", rs_status_name(sr));
         return protected_wait(s, s->mode.width, s->mode.height);
     }
+    if (!s->stop_req && s->io_status != RS_ERR_NO_DEVICE) led_update(s, RS_LEDSTATE_WAITING);
     int result = s->stop_req ? RS_OK : (stalled || mode_changed) ? RS_ERR_TIMEOUT : (s->io_status != RS_OK ? s->io_status : RS_ERR_IO);
     if (s->io_status != RS_ERR_NO_DEVICE) {
         int sr = rs_run_batch(s->t, &stop, &failed); /* approved stop: idle + flush */
@@ -354,6 +377,7 @@ static void *worker(void *ctx)
     while (!s->stop_req) {
         uint64_t starts_before = s->cnt.starts;
         int r = run_attempt(s);
+        if (s->stop_req) led_update(s, RS_LEDSTATE_STOPPED); /* red steady, like power-on */
         close_attempt(s);
         if (s->stop_req) break;
         fails = s->cnt.starts != starts_before ? 1 : fails + 1;
@@ -421,6 +445,11 @@ rs_state rs_session_state(rs_session *s)
     rs_state st = s->state;
     pthread_mutex_unlock(&s->mu);
     return st;
+}
+
+void rs_session_set_activity(rs_session *s, int activity)
+{
+    if (s) s->activity = activity & (RS_ACT_RECORDING | RS_ACT_STREAMING);
 }
 
 void rs_session_get_counters(rs_session *s, rs_session_counters *c)

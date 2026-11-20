@@ -1516,8 +1516,22 @@ static void test_led_presets_and_allowlist_l2_r12(void)
     CHECK(rs_led_from_name("nope") == -1);
 }
 
+static void test_led_scheme_choice(void)
+{
+    CHECK(rs_led_choose(RS_LEDSTATE_STOPPED, 1080, RS_ACT_RECORDING) == RS_LED_C1);
+    CHECK(rs_led_choose(RS_LEDSTATE_WAITING, 0, RS_ACT_STREAMING) == RS_LED_C2_SLOW);
+    CHECK(rs_led_choose(RS_LEDSTATE_PROTECTED, 1080, RS_ACT_RECORDING | RS_ACT_STREAMING) == RS_LED_C1_BLINK);
+    CHECK(rs_led_choose(RS_LEDSTATE_CAPTURING, 1080, 0) == RS_LED_C2);
+    CHECK(rs_led_choose(RS_LEDSTATE_CAPTURING, 720, 0) == RS_LED_BOTH);
+    CHECK(rs_led_choose(RS_LEDSTATE_CAPTURING, 480, 0) == RS_LED_BOTH);
+    CHECK(rs_led_choose(RS_LEDSTATE_CAPTURING, 720, RS_ACT_RECORDING) == RS_LED_C1_BREATHE);
+    CHECK(rs_led_choose(RS_LEDSTATE_CAPTURING, 1080, RS_ACT_STREAMING) == RS_LED_C1_FAST);
+    CHECK(rs_led_choose(RS_LEDSTATE_CAPTURING, 1080, RS_ACT_RECORDING | RS_ACT_STREAMING) == RS_LED_ALT);
+}
+
 int main(void)
 {
+    test_led_scheme_choice();
     test_led_presets_and_allowlist_l2_r12();
     test_batch_g2_table_shape_and_allowlist();
     test_allowlist_g3_volume_zero();

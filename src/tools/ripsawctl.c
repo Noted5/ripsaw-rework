@@ -212,7 +212,7 @@ static int cmd_session(int nargs, const char **args, const char *tpath)
         tpath = tdef;
     }
     const char *twe = getenv("RS_TX_WATCH");
-    rs_session_config cfg = {nargs == 2 ? args[1] : "re/extracted/edid_0x56e00.bin", tpath, 0, twe && strcmp(twe, "0") == 0};
+    rs_session_config cfg = {nargs == 2 ? args[1] : "re/extracted/edid_0x56e00.bin", tpath, 0, twe && strcmp(twe, "0") == 0, getenv("RS_LED") && strcmp(getenv("RS_LED"), "0") == 0};
     rs_session_callbacks cb = {sess_video, sess_audio, sess_state, sess_log, &ss};
     rs_session *s = rs_session_create(&cfg, &cb);
     if (!s) { fprintf(stderr, "session create failed (EDID file missing or not verified)\n"); return 1; }
@@ -281,7 +281,7 @@ static int cmd_latency(int nargs, const char **args, const char *tpath)
         strftime(tdef, sizeof tdef, "captures/transcripts/%Y-%m-%d-%H%M%S-latency.txt", &tmv);
         tpath = tdef;
     }
-    rs_session_config cfg = {"re/extracted/edid_0x56e00.bin", tpath, 0, 0};
+    rs_session_config cfg = {"re/extracted/edid_0x56e00.bin", tpath, 0, 0, 1};
     rs_session_callbacks cb = {lat_video, NULL, sess_state, NULL, &ls};
     rs_session *s = rs_session_create(&cfg, &cb);
     if (!s) { fprintf(stderr, "session create failed\n"); return 1; }
@@ -347,7 +347,7 @@ static int cmd_cycles(int nargs, const char **args, const char *tpath)
     uint64_t total_frames = 0;
     for (long k = 1; k <= n; k++) {
         uint64_t frames = 0;
-        rs_session_config cfg = {"re/extracted/edid_0x56e00.bin", tpath, 0, 0};
+        rs_session_config cfg = {"re/extracted/edid_0x56e00.bin", tpath, 0, 0, 1};
         rs_session_callbacks cb = {cyc_video, NULL, NULL, NULL, &frames};
         rs_session *s = rs_session_create(&cfg, &cb);
         if (!s) { printf("cycle %ld: create failed\n", k); return 1; }

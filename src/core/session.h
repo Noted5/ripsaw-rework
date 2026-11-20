@@ -49,6 +49,7 @@ typedef struct {
     const char *transcript_path; /* USB transcript file (NULL: a default under /tmp) */
     unsigned retry_ms;           /* delay between recovery attempts (0: 2000 ms) */
     int no_tx_watch;             /* 1: do not supervise the pass-through */
+    int no_led;                  /* 1: leave the card's LED alone (batch L2 scheme otherwise) */
 } rs_session_config;
 
 typedef struct {
@@ -69,5 +70,7 @@ void rs_session_stop(rs_session *s);
 void rs_session_destroy(rs_session *s);
 rs_state rs_session_state(rs_session *s);
 void rs_session_get_counters(rs_session *s, rs_session_counters *c);
+/* Host activity shown on the card's LED: RS_ACT_RECORDING | RS_ACT_STREAMING (led.h). Any thread. */
+void rs_session_set_activity(rs_session *s, int activity);
 
 #endif
