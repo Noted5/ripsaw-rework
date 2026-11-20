@@ -85,6 +85,9 @@ rs_input rs_session_input(rs_session *s, char *detail, size_t cap);
 /* Runtime options (any thread): LED status display on/off (off = LED dark), pass-through supervision on/off. */
 void rs_session_set_led_enabled(rs_session *s, int on);
 void rs_session_set_tx_watch(rs_session *s, int on);
+/* Card picture adjustment (batch S1): brightness -128..127 (0), contrast and saturation 0..255 (128).
+ * Applied by the worker within 100 ms and again after every bring-up. Any thread. */
+void rs_session_set_picture(rs_session *s, int brightness, int contrast, int saturation);
 /* Host activity shown on the card's LED: RS_ACT_RECORDING | RS_ACT_STREAMING (led.h). Any thread. */
 void rs_session_set_activity(rs_session *s, int activity);
 

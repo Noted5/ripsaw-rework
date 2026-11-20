@@ -136,3 +136,15 @@ int rs_rx_pll_gear(rs_transport *t, int locked)
     if (r == RS_OK && locked) r = i2c_write8(t, 0x68, 0x9D, 0x00);
     return r;
 }
+
+int rs_rx_cp_adjust(rs_transport *t, int brightness, int contrast, int saturation)
+{
+    if (!t || brightness < -128 || brightness > 127 || contrast < 0 || contrast > 255 || saturation < 0 || saturation > 255)
+        return RS_ERR_ARG;
+    int on = brightness != 0 || contrast != 128 || saturation != 128;
+    int r = i2c_write8(t, 0x44, 0x3A, (uint8_t)contrast);
+    if (r == RS_OK) r = i2c_write8(t, 0x44, 0x3B, (uint8_t)saturation);
+    if (r == RS_OK) r = i2c_write8(t, 0x44, 0x3C, (uint8_t)(int8_t)brightness);
+    if (r == RS_OK) r = i2c_write8(t, 0x44, 0x3E, on ? 0x80 : 0x00);
+    return r;
+}

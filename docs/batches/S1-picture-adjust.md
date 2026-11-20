@@ -1,6 +1,6 @@
 # Batch S1: picture adjustment on the card (brightness, contrast, saturation), proposal
 
-Status: **proposed, not approved.** Nothing in this batch is in code or has been sent.
+Status: **approved by the user 2026-11-20; in code; register round trip verified on the card.** Visual check still to do.
 
 ## Why
 The Windows driver lets its app adjust brightness, contrast and saturation on the card. The registry keys are `HDMI_Brightness`, `HDMI_Contrast` and `HDMI_Saturation`, with INF defaults 0x00, 0x80 and 0x80. The ADV7604 does the adjustment in hardware (its CP block), before the picture reaches USB. The goal is to expose the same three sliders in the OBS source's properties.
@@ -33,3 +33,7 @@ Risk: low. These are image-processing registers that the shipping driver writes 
 ## OBS integration after approval
 - The source properties get "Card brightness / contrast / saturation" sliders, neutral by default. The session worker applies a change between polls and re-applies it after every bring-up, because the chip resets on power-on.
 - When all three are neutral, the enable bit is switched off, so a default setup sends exactly what it sends today.
+
+## Results (2026-11-20) `OBSERVED`
+- `ripsawctl cpadjust 30 150 160 --send`, then `cpadjust 0 128 128 --send` (`captures/transcripts/2026-11-20-234650-s1-cpadjust.txt`): CP 0x3A–0x3E went `80 80 00 00 00` → `96 A0 1E 00 80` → `80 80 00 00 00`. 8 S1 writes, all acknowledged, 0 refused, and every read-back matches.
+- Not yet checked: the visible effect in OBS, and that the HDMI OUT pass-through is unaffected.

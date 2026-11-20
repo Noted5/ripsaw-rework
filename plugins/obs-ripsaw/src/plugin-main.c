@@ -299,6 +299,9 @@ static void apply_options(struct ripsaw_src *s, obs_data_t *settings)
     if (s->session) {
         rs_session_set_led_enabled(s->session, obs_data_get_bool(settings, "led_status"));
         rs_session_set_tx_watch(s->session, obs_data_get_bool(settings, "tx_watch"));
+        rs_session_set_picture(s->session, (int)obs_data_get_int(settings, "card_brightness"),
+                               (int)obs_data_get_int(settings, "card_contrast"),
+                               (int)obs_data_get_int(settings, "card_saturation"));
     }
 }
 
@@ -376,6 +379,9 @@ static void ripsaw_defaults(obs_data_t *settings)
     obs_data_set_default_bool(settings, "status_screens", true);
     obs_data_set_default_bool(settings, "hold_frame", true);
     obs_data_set_default_bool(settings, "tx_watch", true);
+    obs_data_set_default_int(settings, "card_brightness", 0);
+    obs_data_set_default_int(settings, "card_contrast", 128);
+    obs_data_set_default_int(settings, "card_saturation", 128);
 }
 
 static obs_properties_t *ripsaw_properties(void *data)
@@ -394,6 +400,9 @@ static obs_properties_t *ripsaw_properties(void *data)
     obs_properties_add_bool(props, "status_screens", obs_module_text("StatusScreens"));
     obs_properties_add_bool(props, "hold_frame", obs_module_text("HoldFrame"));
     obs_properties_add_bool(props, "tx_watch", obs_module_text("TxWatch"));
+    obs_properties_add_int_slider(props, "card_brightness", obs_module_text("CardBrightness"), -128, 127, 1);
+    obs_properties_add_int_slider(props, "card_contrast", obs_module_text("CardContrast"), 0, 255, 1);
+    obs_properties_add_int_slider(props, "card_saturation", obs_module_text("CardSaturation"), 0, 255, 1);
     return props;
 }
 

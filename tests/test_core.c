@@ -1553,8 +1553,28 @@ static void test_led_scheme_choice(void)
     CHECK(rs_led_choose(RS_LEDSTATE_CAPTURING, 1080, RS_ACT_RECORDING | RS_ACT_STREAMING) == RS_LED_ALT);
 }
 
+static void test_allowlist_s1_picture_adjust(void)
+{
+    const char *id = NULL;
+    for (int reg = 0x3A; reg <= 0x3C; reg++)
+        for (int v = 0; v < 256; v += 51) {
+            uint8_t w[5] = {0x01, 0x22, 0x01, (uint8_t)reg, (uint8_t)v};
+            CHECK(rs_allowlist_check(0x01, w, 5, &id) && strcmp(id, "S1") == 0);
+        }
+    uint8_t on[5] = {0x01, 0x22, 0x01, 0x3E, 0x80}, off[5] = {0x01, 0x22, 0x01, 0x3E, 0x00};
+    uint8_t bad3e[5] = {0x01, 0x22, 0x01, 0x3E, 0x81}, hue[5] = {0x01, 0x22, 0x01, 0x3D, 0x00};
+    uint8_t other[5] = {0x01, 0x22, 0x01, 0x39, 0x00}, wrongmap[5] = {0x01, 0x34, 0x01, 0x3A, 0x80};
+    CHECK(rs_allowlist_check(0x01, on, 5, &id) && rs_allowlist_check(0x01, off, 5, &id));
+    CHECK(!rs_allowlist_check(0x01, bad3e, 5, &id));
+    CHECK(!rs_allowlist_check(0x01, hue, 5, &id));
+    CHECK(!rs_allowlist_check(0x01, other, 5, &id));
+    CHECK(!rs_allowlist_check(0x01, wrongmap, 5, &id));
+    CHECK(rs_rx_cp_adjust(NULL, 0, 128, 128) != RS_OK);
+}
+
 int main(void)
 {
+    test_allowlist_s1_picture_adjust();
     test_status_screens();
     test_led_scheme_choice();
     test_led_presets_and_allowlist_l2_r12();

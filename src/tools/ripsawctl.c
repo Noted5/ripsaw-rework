@@ -157,7 +157,7 @@ static const char *speed_name(int s)
 
 static int usage(void)
 {
-    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|i2cdump1 ADDR FROM COUNT (bus 1)|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send|capture FILE N|live --send FILE N|run SECONDS [FRAME_FILE]|audiofmt --send|glreset --send|glinit --send|glvol --send|txinit --send|txunmute --send|txformat --send|txcsc --send|glset REG VAL --send|codecinit --send|audiomux --send|up [EDID_FILE]|session SECONDS [EDID_FILE]|latency SECONDS|cycles N|txaudio --send|txup --send|txwatch SECONDS|ledread|led PRESET --send|ledtour SECONDS --send\n");
+    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|i2cdump1 ADDR FROM COUNT (bus 1)|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send|capture FILE N|live --send FILE N|run SECONDS [FRAME_FILE]|audiofmt --send|glreset --send|glinit --send|glvol --send|txinit --send|txunmute --send|txformat --send|txcsc --send|glset REG VAL --send|codecinit --send|audiomux --send|up [EDID_FILE]|session SECONDS [EDID_FILE]|latency SECONDS|cycles N|txaudio --send|txup --send|txwatch SECONDS|ledread|led PRESET --send|ledtour SECONDS --send|cpadjust BRIGHTNESS CONTRAST SATURATION --send\n");
     return 2;
 }
 
@@ -371,12 +371,12 @@ static int cmd_cycles(int nargs, const char **args, const char *tpath)
 
 int main(int argc, char **argv)
 {
-    const char *tpath = NULL, *cmd = NULL, *args[3] = {NULL, NULL, NULL};
+    const char *tpath = NULL, *cmd = NULL, *args[4] = {NULL, NULL, NULL, NULL};
     int nargs = 0;
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--transcript") == 0 && i + 1 < argc) tpath = argv[++i];
         else if (!cmd) cmd = argv[i];
-        else if (nargs < 3) args[nargs++] = argv[i];
+        else if (nargs < 4) args[nargs++] = argv[i];
         else return usage();
     }
     if (!cmd) return usage();
@@ -415,13 +415,16 @@ int main(int argc, char **argv)
     int is_ledread = strcmp(cmd, "ledread") == 0;
     int is_led = strcmp(cmd, "led") == 0;
     int is_ledtour = strcmp(cmd, "ledtour") == 0;
+    int is_cpadjust = strcmp(cmd, "cpadjust") == 0;
     if (strcmp(cmd, "list") != 0 && strcmp(cmd, "probe") != 0 && !is_get && !is_release && !is_rxreset &&
-        !is_rxstatus && !is_dump && !is_edid && !is_rxpower && !is_stream && !is_v1 && !is_v2 && !is_capture && !is_live && !is_run && !is_afmt && !is_glreset && !is_glinit && !is_glvol && !is_txinit && !is_txunmute && !is_txformat && !is_txcsc && !is_txup && !is_txwatch && !is_txaudio && !is_glset && !is_codecinit && !is_audiomux && !is_up && !is_ledread && !is_led && !is_ledtour)
+        !is_rxstatus && !is_dump && !is_edid && !is_rxpower && !is_stream && !is_v1 && !is_v2 && !is_capture && !is_live && !is_run && !is_afmt && !is_glreset && !is_glinit && !is_glvol && !is_txinit && !is_txunmute && !is_txformat && !is_txcsc && !is_txup && !is_txwatch && !is_txaudio && !is_glset && !is_codecinit && !is_audiomux && !is_up && !is_ledread && !is_led && !is_ledtour && !is_cpadjust)
         return usage();
     unsigned long gaddr = 0, greg = 0, gcount = 1;
     static uint8_t edid[256];
     if (is_glreset || is_glinit || is_glvol || is_txinit || is_txunmute || is_txformat || is_txcsc || is_txup || is_txaudio || is_codecinit || is_audiomux) {
         if (nargs != 1 || strcmp(args[0], "--send") != 0) return usage();
+    } else if (is_cpadjust) {
+        if (nargs != 4 || strcmp(args[3], "--send") != 0) return usage();
     } else if (is_ledread) {
         if (nargs != 0) return usage();
     } else if (is_led) {
@@ -661,6 +664,17 @@ int main(int argc, char **argv)
             if (r != RS_OK) { printf("C1 STOPPED at step %zu: %s\n", failed, rs_status_name(r)); rc = 1; }
             else printf("C1 sent: reset pulse + %zu codec writes OK\n", sizeof cw / sizeof cw[0]);
         }
+    }
+    if (is_cpadjust) {
+        int b = atoi(args[0]), c = atoi(args[1]), sa = atoi(args[2]);
+        uint8_t before[5] = {0}, after[5] = {0};
+        int r = RS_OK;
+        for (int k = 0; k < 5 && r == RS_OK; k++) r = rs_i2c_read8(t, 0x44, (uint8_t)(0x3A + k), &before[k]);
+        if (r == RS_OK) r = rs_rx_cp_adjust(t, b, c, sa);
+        for (int k = 0; k < 5 && r == RS_OK; k++) r = rs_i2c_read8(t, 0x44, (uint8_t)(0x3A + k), &after[k]);
+        printf("S1 CP 0x3A..0x3E: %02X %02X %02X %02X %02X -> %02X %02X %02X %02X %02X (%s)\n", before[0], before[1], before[2],
+               before[3], before[4], after[0], after[1], after[2], after[3], after[4], rs_status_name(r));
+        if (r != RS_OK) rc = 1;
     }
     if (is_ledread || is_led || is_ledtour) {
         uint8_t ver = 0, regs[10] = {0};

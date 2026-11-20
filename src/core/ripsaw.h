@@ -17,6 +17,9 @@ int rs_i2c_read8_bus(rs_transport *t, uint8_t addr8, uint8_t reg, unsigned bus, 
 
 /* Reads FPGA register 0x00 (version) with allowlist entry P1. */
 int rs_fpga_read_version(rs_transport *t, uint8_t *version);
+/* Batch S1: ADV7604 CP picture adjustment. brightness -128..127 (0 neutral), contrast and saturation
+ * 0..255 (128 neutral). All neutral: neutral values are written and the adjustment is switched off. */
+int rs_rx_cp_adjust(rs_transport *t, int brightness, int contrast, int saturation);
 
 /* Reads ADV7604 IO-map register 0xFB (reset default 0x68 on an ADV7604)
  * with allowlist entry P2. */

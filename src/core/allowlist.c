@@ -269,6 +269,14 @@ bool rs_allowlist_check(uint8_t ep, const uint8_t *pkt, size_t len, const char *
         if (id) *id = "L2";
         return true;
     }
+    /* Batch S1 (docs/batches/S1-picture-adjust.md), approved by the user 2026-11-20: ADV7604 CP map
+     * (0x44 -> wire 0x22) contrast 0x3A, saturation 0x3B, brightness 0x3C (any value); video-adjust
+     * enable 0x3E only 0x80 (on) or 0x00 (off, the power-on value read). */
+    if (ep == 0x01 && len == 5 && pkt[0] == 0x01 && pkt[1] == 0x22 && pkt[2] == 0x01 &&
+        ((pkt[3] >= 0x3A && pkt[3] <= 0x3C) || (pkt[3] == 0x3E && (pkt[4] == 0x80 || pkt[4] == 0x00)))) {
+        if (id) *id = "S1";
+        return true;
+    }
     if (id) *id = "not on allowlist";
     return false;
 }

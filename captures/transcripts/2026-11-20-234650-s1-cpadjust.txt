@@ -1,0 +1,90 @@
+# ripsawctl cpadjust
+# 2026-11-20T23:46:50.470 open 1532:0D00: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T23:46:50.471 GET_DESCRIPTOR(string, serial): OK
+# 2026-11-20T23:46:50.471 kernel driver active on interface 0: no
+# 2026-11-20T23:46:50.471 claim interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T23:46:50.472 allowlist R5
+OUT ep=0x01 len=5 data=022201013a status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=80
+# 2026-11-20T23:46:50.472 allowlist R5
+OUT ep=0x01 len=5 data=022201013b status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=80
+# 2026-11-20T23:46:50.473 allowlist R5
+OUT ep=0x01 len=5 data=022201013c status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T23:46:50.474 allowlist R5
+OUT ep=0x01 len=5 data=022201013d status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T23:46:50.474 allowlist R5
+OUT ep=0x01 len=5 data=022201013e status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T23:46:50.475 allowlist S1
+OUT ep=0x01 len=5 data=0122013a96 status=OK transferred=5
+# 2026-11-20T23:46:50.475 allowlist S1
+OUT ep=0x01 len=5 data=0122013ba0 status=OK transferred=5
+# 2026-11-20T23:46:50.475 allowlist S1
+OUT ep=0x01 len=5 data=0122013c1e status=OK transferred=5
+# 2026-11-20T23:46:50.475 allowlist S1
+OUT ep=0x01 len=5 data=0122013e80 status=OK transferred=5
+# 2026-11-20T23:46:50.475 allowlist R5
+OUT ep=0x01 len=5 data=022201013a status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=96
+# 2026-11-20T23:46:50.477 allowlist R5
+OUT ep=0x01 len=5 data=022201013b status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=a0
+# 2026-11-20T23:46:50.477 allowlist R5
+OUT ep=0x01 len=5 data=022201013c status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=1e
+# 2026-11-20T23:46:50.478 allowlist R5
+OUT ep=0x01 len=5 data=022201013d status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T23:46:50.478 allowlist R5
+OUT ep=0x01 len=5 data=022201013e status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=80
+# 2026-11-20T23:46:50.479 release interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T23:46:50.480 closed
+# ripsawctl cpadjust
+# 2026-11-20T23:46:51.529 open 1532:0D00: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T23:46:51.530 GET_DESCRIPTOR(string, serial): OK
+# 2026-11-20T23:46:51.531 kernel driver active on interface 0: no
+# 2026-11-20T23:46:51.533 claim interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T23:46:51.533 allowlist R5
+OUT ep=0x01 len=5 data=022201013a status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=96
+# 2026-11-20T23:46:51.533 allowlist R5
+OUT ep=0x01 len=5 data=022201013b status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=a0
+# 2026-11-20T23:46:51.534 allowlist R5
+OUT ep=0x01 len=5 data=022201013c status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=1e
+# 2026-11-20T23:46:51.535 allowlist R5
+OUT ep=0x01 len=5 data=022201013d status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T23:46:51.535 allowlist R5
+OUT ep=0x01 len=5 data=022201013e status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=80
+# 2026-11-20T23:46:51.536 allowlist S1
+OUT ep=0x01 len=5 data=0122013a80 status=OK transferred=5
+# 2026-11-20T23:46:51.536 allowlist S1
+OUT ep=0x01 len=5 data=0122013b80 status=OK transferred=5
+# 2026-11-20T23:46:51.536 allowlist S1
+OUT ep=0x01 len=5 data=0122013c00 status=OK transferred=5
+# 2026-11-20T23:46:51.536 allowlist S1
+OUT ep=0x01 len=5 data=0122013e00 status=OK transferred=5
+# 2026-11-20T23:46:51.536 allowlist R5
+OUT ep=0x01 len=5 data=022201013a status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=80
+# 2026-11-20T23:46:51.538 allowlist R5
+OUT ep=0x01 len=5 data=022201013b status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=80
+# 2026-11-20T23:46:51.538 allowlist R5
+OUT ep=0x01 len=5 data=022201013c status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T23:46:51.539 allowlist R5
+OUT ep=0x01 len=5 data=022201013d status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T23:46:51.539 allowlist R5
+OUT ep=0x01 len=5 data=022201013e status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T23:46:51.541 release interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T23:46:51.543 closed

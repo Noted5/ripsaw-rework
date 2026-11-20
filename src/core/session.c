@@ -51,6 +51,9 @@ struct rs_session {
     volatile int activity; /* RS_ACT_* from the host */
     volatile int led_off;  /* host option: LED dark instead of the status scheme */
     volatile int tx_off;   /* host option: no pass-through supervision */
+    volatile int pic_b, pic_c, pic_s; /* picture adjustment requested by the host (S1) */
+    volatile unsigned pic_gen;        /* bumped on every change */
+    unsigned pic_applied;             /* pic_gen applied in this attempt; pic_gen + 1 = none yet */
     rs_input input;        /* guarded by mu */
     int16_t pcm[16384];    /* audio conversion buffer (worker thread) */
     char input_detail[64]; /* guarded by mu */
@@ -118,6 +121,24 @@ static void led_update(rs_session *s, rs_led_state st)
     if (r == RS_OK) r = rs_led_apply(s->t, want);
     if (r == RS_OK) s->led_cur = (int)want;
     else slog(s, "LED %s: %s", rs_led_name(want), rs_status_name(r));
+}
+
+/* Card picture adjustment (batch S1): write when changed; a fresh attempt re-applies non-neutral values. */
+static void pic_update(rs_session *s)
+{
+    if (!s->t) return;
+    unsigned gen = s->pic_gen;
+    if (gen == s->pic_applied) return;
+    int b = s->pic_b, c = s->pic_c, sat = s->pic_s;
+    int r = rs_rx_cp_adjust(s->t, b, c, sat);
+    if (r == RS_OK) {
+        s->pic_applied = gen;
+        slog(s, "picture: brightness %d contrast %d saturation %d (%s)", b, c, sat,
+             (b || c != 128 || sat != 128) ? "on" : "off");
+    } else {
+        slog(s, "picture adjust: %s", rs_status_name(r));
+        s->pic_applied = gen; /* do not retry every 100 ms; the next change or attempt tries again */
+    }
 }
 
 /* ---- audio: side-block bytes -> interleaved int16 stereo ---- */
@@ -230,6 +251,10 @@ static int run_attempt(rs_session *s)
     if (r != RS_OK) { slog(s, "bring-up failed: %s", rs_status_name(r)); return r; }
     memset(&s->mode, 0, sizeof s->mode);
     led_update(s, RS_LEDSTATE_WAITING);
+    /* the chip may have been power-cycled: re-apply only when the host asked for an adjustment */
+    if (s->pic_b || s->pic_c != 128 || s->pic_s != 128) s->pic_applied = s->pic_gen + 1;
+    else s->pic_applied = s->pic_gen;
+    pic_update(s);
 
     /* guard as in `ripsawctl run`: FPGA idle, receiver locked at 1920 x 1080 */
     uint8_t ver = 0, r05 = 0, r06 = 0;
@@ -346,6 +371,7 @@ static int run_attempt(rs_session *s)
             int enc = 0;
             if (rs_rx_read_hdcp(s->t, &enc) == RS_OK && enc) { s->protected_flag = 1; went_protected = 1; break; }
             led_update(s, RS_LEDSTATE_CAPTURING); /* follows recording/streaming within 100 ms; writes only on change */
+            pic_update(s);
         }
         if (now - last_frame > stall_ns) { /* no complete frame for 0.25 s (6 frame times even at 24p): stall, HDMI lost or mode changed */
             slog(s, "no frames for %llu ms (stream stall, HDMI lost or changed): restarting", (unsigned long long)(stall_ns / 1000000ull));
@@ -440,6 +466,8 @@ rs_session *rs_session_create(const rs_session_config *cfg, const rs_session_cal
     if (rs_edid_load(s->edid_path, s->edid) != RS_OK) { free(s); return NULL; }
     pthread_mutex_init(&s->mu, NULL);
     s->state = RS_STATE_IDLE;
+    s->pic_c = 128;
+    s->pic_s = 128;
     return s;
 }
 
@@ -496,6 +524,22 @@ void rs_session_set_led_enabled(rs_session *s, int on)
 void rs_session_set_tx_watch(rs_session *s, int on)
 {
     if (s) s->tx_off = !on;
+}
+
+void rs_session_set_picture(rs_session *s, int brightness, int contrast, int saturation)
+{
+    if (!s) return;
+    if (brightness < -128) brightness = -128;
+    if (brightness > 127) brightness = 127;
+    if (contrast < 0) contrast = 0;
+    if (contrast > 255) contrast = 255;
+    if (saturation < 0) saturation = 0;
+    if (saturation > 255) saturation = 255;
+    if (brightness == s->pic_b && contrast == s->pic_c && saturation == s->pic_s) return;
+    s->pic_b = brightness;
+    s->pic_c = contrast;
+    s->pic_s = saturation;
+    s->pic_gen++;
 }
 
 void rs_session_set_activity(rs_session *s, int activity)
