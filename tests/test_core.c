@@ -10,6 +10,7 @@
 #include "batch_g.h"
 #include "batch_t.h"
 #include "tx.h"
+#include "bringup.h"
 #include "cmd.h"
 #include "ripsaw.h"
 #include "transcript.h"
@@ -1273,6 +1274,55 @@ static void test_tx_enable_hdmi_audio_skips_dvi_sink(void)
     t->close(t);
 }
 
+static void rd_any(char *buf, size_t cap, uint8_t addr8, uint8_t reg, uint8_t val)
+{
+    size_t n = strlen(buf);
+    snprintf(buf + n, cap - n,
+             "OUT ep=0x01 len=5 data=02%02x0101%02x status=OK transferred=5\n"
+             "IN ep=0x81 cap=1024 status=OK transferred=1 data=%02x\n", addr8 >> 1, reg, val);
+}
+
+static void test_bringup_already_up_sends_nothing(void)
+{
+    static uint8_t edid[256]; /* not used on this path */
+    tx_buf[0] = 0;
+    rd_any(tx_buf, sizeof tx_buf, 0xE8, 0x02, 0x71); rd_any(tx_buf, sizeof tx_buf, 0xE8, 0x03, 0xCF);
+    rd_any(tx_buf, sizeof tx_buf, 0xE8, 0x07, 0x09);
+    rd_any(tx_buf, sizeof tx_buf, 0x64, 0x7D, 0x01); rd_any(tx_buf, sizeof tx_buf, 0x40, 0x0C, 0x42);
+    rd_any(tx_buf, sizeof tx_buf, 0x20, 0x07, 0x0F); rd_any(tx_buf, sizeof tx_buf, 0x94, 0x47, 0x00);
+    rd_any(tx_buf, sizeof tx_buf, 0x30, 0x03, 0x91); rd_any(tx_buf, sizeof tx_buf, 0xE8, 0x02, 0x71);
+    rd_any(tx_buf, sizeof tx_buf, 0xE8, 0x02, 0x71);
+    rd_any(tx_buf, sizeof tx_buf, 0x7A, 0x41, 0x10); rd_any(tx_buf, sizeof tx_buf, 0x7A, 0x42, 0x70);
+    rd_any(tx_buf, sizeof tx_buf, 0x7A, 0xAF, 0x06);
+    rs_transport *t = rs_replay_open_mem(tx_buf);
+    CHECK(t != NULL);
+    if (!t) return;
+    rs_bringup_report rep;
+    CHECK(rs_bringup(t, edid, NULL, NULL, &rep) == RS_OK);
+    CHECK(rep.video_steps == 0 && rep.audio_steps == 0 && rep.tx_up == 0 && rep.tx_hdmi_audio == 0);
+    t->close(t);
+}
+
+static void test_bringup_refuses_unknown_state(void)
+{
+    static uint8_t edid[256];
+    tx_buf[0] = 0;
+    rd_any(tx_buf, sizeof tx_buf, 0xE8, 0x02, 0x55); rd_any(tx_buf, sizeof tx_buf, 0xE8, 0x03, 0xCF);
+    rd_any(tx_buf, sizeof tx_buf, 0xE8, 0x07, 0x09);
+    rs_transport *t = rs_replay_open_mem(tx_buf);
+    CHECK(t != NULL);
+    if (!t) return;
+    CHECK(rs_bringup(t, edid, NULL, NULL, NULL) == RS_ERR_STATE);
+    t->close(t);
+}
+
+static void test_edid_verify_rejects_wrong_image(void)
+{
+    static uint8_t zero[256];
+    CHECK(rs_edid_verify(zero, 256) == RS_ERR_MISMATCH);
+    CHECK(rs_edid_verify(zero, 128) == RS_ERR_ARG);
+}
+
 int main(void)
 {
     test_batch_g2_table_shape_and_allowlist();
@@ -1295,6 +1345,9 @@ int main(void)
     test_edid_hdmi_vsdb_detection();
     test_tx_enable_hdmi_audio_for_hdmi_sink();
     test_tx_enable_hdmi_audio_skips_dvi_sink();
+    test_bringup_already_up_sends_nothing();
+    test_bringup_refuses_unknown_state();
+    test_edid_verify_rejects_wrong_image();
     test_allowlist_g1_and_gl730_read_pattern();
     test_allowlist_accepts_audio_format_and_p9();
     test_allowlist_accepts_flush_opcode_14_only_as_single_byte();

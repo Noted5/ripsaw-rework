@@ -1,0 +1,337 @@
+/* libripsaw session (see session.h). */
+#include "session.h"
+
+#include <pthread.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+#ifdef __APPLE__
+#include <IOKit/pwr_mgt/IOPMLib.h>
+#endif
+
+#include "batch.h"
+#include "bringup.h"
+#include "capture.h"
+#include "ripsaw.h"
+#include "transport.h"
+#include "tx.h"
+#include "usb.h"
+
+#define RS_W 1920u
+#define RS_H 1080u
+#define RS_FRAME_BYTES (RS_W * RS_H * 2u)
+
+struct rs_session {
+    rs_session_config cfg;
+    char edid_path[1024], transcript_path[1024];
+    rs_session_callbacks cb;
+    uint8_t edid[256];
+
+    pthread_mutex_t mu;
+    pthread_t worker;
+    int worker_running;
+    volatile int stop_req; /* set by rs_session_stop */
+    volatile int io_stop;  /* stream_run stop flag */
+    rs_state state;
+    rs_session_counters cnt;
+
+    /* per-attempt */
+    rs_transport *t;
+    FILE *log;
+    rs_ring *ring;
+    rs_assembler a;
+    int io_status;
+    uint8_t audio_tail[4];
+    size_t audio_tail_n;
+};
+
+const char *rs_state_name(rs_state s)
+{
+    switch (s) {
+    case RS_STATE_IDLE: return "idle";
+    case RS_STATE_INIT: return "init";
+    case RS_STATE_STREAMING: return "streaming";
+    case RS_STATE_ERROR: return "error";
+    case RS_STATE_RECOVERING: return "recovering";
+    }
+    return "?";
+}
+
+static void slog(rs_session *s, const char *fmt, ...)
+{
+    if (!s->cb.on_log) return;
+    char line[256];
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(line, sizeof line, fmt, ap);
+    va_end(ap);
+    s->cb.on_log(s->cb.ctx, line);
+}
+
+static void bu_log(void *ctx, const char *line) { slog((rs_session *)ctx, "bring-up: %s", line); }
+
+static void set_state(rs_session *s, rs_state st, int status, const char *detail)
+{
+    pthread_mutex_lock(&s->mu);
+    s->state = st;
+    pthread_mutex_unlock(&s->mu);
+    if (s->cb.on_state) s->cb.on_state(s->cb.ctx, st, status, detail);
+}
+
+static void msleep_interruptible(rs_session *s, unsigned ms)
+{
+    for (unsigned k = 0; k < ms && !s->stop_req; k += 50) {
+        struct timespec ts = {0, 50 * 1000000L};
+        nanosleep(&ts, NULL);
+    }
+}
+
+/* ---- audio: side-block bytes -> interleaved int16 stereo ---- */
+static void side_cb(void *ctx, const uint8_t *p, size_t n)
+{
+    rs_session *s = ctx;
+    if (!s->cb.on_audio || n == 0) return;
+    static int16_t pcm[16384];
+    size_t frames = 0;
+    while (n > 0) {
+        size_t take = 4 - s->audio_tail_n;
+        if (take > n) take = n;
+        memcpy(s->audio_tail + s->audio_tail_n, p, take);
+        s->audio_tail_n += take;
+        p += take;
+        n -= take;
+        if (s->audio_tail_n == 4) {
+            pcm[2 * frames] = (int16_t)(s->audio_tail[0] | (s->audio_tail[1] << 8));
+            pcm[2 * frames + 1] = (int16_t)(s->audio_tail[2] | (s->audio_tail[3] << 8));
+            s->audio_tail_n = 0;
+            if (++frames == sizeof pcm / sizeof pcm[0] / 2) {
+                rs_audio_buffer ab = {pcm, frames, 48000, 2, rs_monotonic_ns()};
+                s->cb.on_audio(s->cb.ctx, &ab);
+                s->cnt.audio_frames += frames;
+                frames = 0;
+            }
+        }
+    }
+    if (frames) {
+        rs_audio_buffer ab = {pcm, frames, 48000, 2, rs_monotonic_ns()};
+        s->cb.on_audio(s->cb.ctx, &ab);
+        s->cnt.audio_frames += frames;
+    }
+}
+
+static void io_sink(void *ctx, const uint8_t *data, size_t len, int status)
+{
+    rs_session *s = ctx;
+    if (status == RS_OK) s->cnt.usb_ok++;
+    else if (status == RS_ERR_TIMEOUT) s->cnt.usb_timeouts++;
+    else s->cnt.usb_errors++;
+    if (len) rs_asm_feed(&s->a, data, len);
+}
+
+static void *io_thread(void *ctx)
+{
+    rs_session *s = ctx;
+    pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
+    s->io_status = s->t->stream_run(s->t, 0x83, 65536, 1000, io_sink, s, &s->io_stop);
+    s->io_stop = 1;
+    return NULL;
+}
+
+static void close_attempt(rs_session *s)
+{
+    if (s->t) { s->t->close(s->t); s->t = NULL; }
+    if (s->log) { fclose(s->log); s->log = NULL; }
+    if (s->ring) { rs_ring_destroy(s->ring); s->ring = NULL; }
+}
+
+/* One attempt: open, bring up, stream until stop or failure. Returns the failure status
+ * (RS_OK when stopped on request). */
+static int run_attempt(rs_session *s)
+{
+    set_state(s, RS_STATE_INIT, RS_OK, "opening the card");
+    s->log = fopen(s->transcript_path, "a");
+    if (!s->log) return RS_ERR_ARG;
+    int st = RS_OK;
+    const char *detail = NULL;
+    rs_usb_info info;
+    s->t = rs_usb_open(s->log, &info, &st, &detail);
+    if (!s->t) { slog(s, "open failed: %s %s", rs_status_name(st), detail ? detail : ""); return st ? st : RS_ERR_NO_DEVICE; }
+    rs_bringup_report rep;
+    int r = rs_bringup(s->t, s->edid, bu_log, s, &rep);
+    if (r != RS_OK) { slog(s, "bring-up failed: %s", rs_status_name(r)); return r; }
+
+    /* guard as in `ripsawctl run`: FPGA idle, receiver locked at 1920 x 1080 */
+    uint8_t ver = 0, r05 = 0, r06 = 0;
+    rs_rx_status rx;
+    r = rs_fpga_read_version(s->t, &ver);
+    if (r == RS_OK) r = rs_i2c_read8(s->t, 0x20, 0x05, &r05);
+    if (r == RS_OK) r = rs_i2c_read8(s->t, 0x20, 0x06, &r06);
+    if (r == RS_OK) r = rs_rx_read_status(s->t, &rx);
+    if (r != RS_OK) return r;
+    unsigned w = ((unsigned)rx.hdmi_07 << 8 | rx.hdmi_08) & 0xFFFu, h = ((unsigned)rx.hdmi_09 << 8 | rx.hdmi_0a) & 0xFFFu;
+    int locked = (rx.io_6a & 0xE0) == 0xE0;
+    if (ver != 0x64 || r06 != 0x00 || !locked || w != RS_W || h != RS_H || !s->t->stream_run) {
+        slog(s, "not ready to stream: FPGA 0x%02X/0x%02X/0x%02X, receiver %s %u x %u", ver, r05, r06,
+             locked ? "locked" : "not locked", w, h);
+        return RS_ERR_STATE;
+    }
+    if (r05 != 0x00) { /* left in work mode by a previous run: approved stop first */
+        static rs_batch stop;
+        rs_build_run_stop(&stop);
+        size_t f = 0;
+        if ((r = rs_run_batch(s->t, &stop, &f)) != RS_OK) return r;
+    }
+
+    static rs_batch start, stop;
+    rs_build_run_start(&start);
+    rs_build_run_stop(&stop);
+    rs_batch pre = start, go = start;
+    pre.n = 7;
+    go.step[0] = start.step[7];
+    go.n = 1;
+    size_t failed = 0;
+    if ((r = rs_run_batch(s->t, &pre, &failed)) != RS_OK) return r;
+
+    s->ring = rs_ring_create(8, RS_FRAME_BYTES);
+    if (!s->ring) return RS_ERR_ARG;
+    rs_asm_init(&s->a, s->ring, RS_FRAME_BYTES, NULL);
+    s->a.side_cb = side_cb;
+    s->a.side_ctx = s;
+    s->audio_tail_n = 0;
+    s->io_stop = 0;
+    s->io_status = RS_OK;
+    pthread_t th;
+    pthread_create(&th, NULL, io_thread, s);
+    struct timespec qd = {0, 50 * 1000000L};
+    nanosleep(&qd, NULL);
+    r = rs_run_batch(s->t, &go, &failed);
+    if (r != RS_OK) s->io_stop = 1;
+    else {
+        s->cnt.starts++;
+        set_state(s, RS_STATE_STREAMING, RS_OK, "1920x1080 UYVY 60p, 48 kHz stereo");
+    }
+
+    uint8_t *frame = malloc(RS_FRAME_BYTES);
+    rs_frame_info fi;
+    rs_tx_watch txw = {0};
+    uint64_t next_poll = rs_monotonic_ns() + 1000000000ull;
+    int have_id = 0;
+    uint8_t last_id = 0;
+    while (!s->io_stop && !s->stop_req && frame) {
+        if (rs_ring_pop(s->ring, frame, RS_FRAME_BYTES, &fi, 100)) {
+            s->cnt.frames++;
+            if (have_id) s->cnt.id_gaps += rs_frame_id_gap(last_id, fi.id);
+            last_id = fi.id;
+            have_id = 1;
+            if (s->cb.on_video) {
+                rs_video_frame vf = {frame, fi.len, RS_W, RS_H, fi.t_ns, fi.id};
+                s->cb.on_video(s->cb.ctx, &vf);
+            }
+        }
+        uint64_t now = rs_monotonic_ns();
+        if (now >= next_poll) {
+            next_poll = now + 1000000000ull;
+            s->cnt.frames_rejected = s->a.st.frames_incomplete + s->a.st.frames_bad_trailer + s->a.st.frames_truncated +
+                                     s->a.st.frames_oversize;
+            s->cnt.ring_drops = rs_ring_dropped(s->ring);
+            if (!s->cfg.no_tx_watch) {
+                int did = 0, tr = rs_tx_poll(s->t, &txw, &did);
+                if (did) { s->cnt.tx_reinits++; slog(s, "pass-through re-init after monitor hot-plug: %s", rs_status_name(tr)); }
+            }
+        }
+    }
+    free(frame);
+    s->io_stop = 1;
+    pthread_join(th, NULL);
+    int result = s->stop_req ? RS_OK : (s->io_status != RS_OK ? s->io_status : RS_ERR_IO);
+    if (s->io_status != RS_ERR_NO_DEVICE) {
+        int sr = rs_run_batch(s->t, &stop, &failed); /* approved stop: idle + flush */
+        slog(s, "stop sequence: %s", rs_status_name(sr));
+    }
+    return result;
+}
+
+static void *worker(void *ctx)
+{
+    rs_session *s = ctx;
+#ifdef __APPLE__
+    IOPMAssertionID pm = 0;
+    IOPMAssertionCreateWithName(kIOPMAssertionTypePreventUserIdleSystemSleep, kIOPMAssertionLevelOn,
+                                CFSTR("Ripsaw capture"), &pm);
+#endif
+    while (!s->stop_req) {
+        int r = run_attempt(s);
+        close_attempt(s);
+        if (s->stop_req) break;
+        set_state(s, RS_STATE_ERROR, r, rs_status_name(r));
+        set_state(s, RS_STATE_RECOVERING, r, "retrying");
+        s->cnt.recoveries++;
+        msleep_interruptible(s, s->cfg.retry_ms ? s->cfg.retry_ms : 2000);
+    }
+#ifdef __APPLE__
+    if (pm) IOPMAssertionRelease(pm);
+#endif
+    set_state(s, RS_STATE_IDLE, RS_OK, "stopped");
+    return NULL;
+}
+
+rs_session *rs_session_create(const rs_session_config *cfg, const rs_session_callbacks *cb)
+{
+    if (!cfg || !cfg->edid_path) return NULL;
+    rs_session *s = calloc(1, sizeof *s);
+    if (!s) return NULL;
+    s->cfg = *cfg;
+    snprintf(s->edid_path, sizeof s->edid_path, "%s", cfg->edid_path);
+    snprintf(s->transcript_path, sizeof s->transcript_path, "%s",
+             cfg->transcript_path ? cfg->transcript_path : "/tmp/libripsaw-transcript.txt");
+    s->cfg.edid_path = s->edid_path;
+    s->cfg.transcript_path = s->transcript_path;
+    if (cb) s->cb = *cb;
+    if (rs_edid_load(s->edid_path, s->edid) != RS_OK) { free(s); return NULL; }
+    pthread_mutex_init(&s->mu, NULL);
+    s->state = RS_STATE_IDLE;
+    return s;
+}
+
+int rs_session_start(rs_session *s)
+{
+    if (!s) return RS_ERR_ARG;
+    if (s->worker_running) return RS_ERR_STATE;
+    s->stop_req = 0;
+    if (pthread_create(&s->worker, NULL, worker, s) != 0) return RS_ERR_IO;
+    s->worker_running = 1;
+    return RS_OK;
+}
+
+void rs_session_stop(rs_session *s)
+{
+    if (!s || !s->worker_running) return;
+    s->stop_req = 1;
+    s->io_stop = 1;
+    pthread_join(s->worker, NULL);
+    s->worker_running = 0;
+}
+
+void rs_session_destroy(rs_session *s)
+{
+    if (!s) return;
+    rs_session_stop(s);
+    pthread_mutex_destroy(&s->mu);
+    free(s);
+}
+
+rs_state rs_session_state(rs_session *s)
+{
+    pthread_mutex_lock(&s->mu);
+    rs_state st = s->state;
+    pthread_mutex_unlock(&s->mu);
+    return st;
+}
+
+void rs_session_get_counters(rs_session *s, rs_session_counters *c)
+{
+    if (!s || !c) return;
+    *c = s->cnt; /* plain counters; momentary inconsistency between fields is acceptable */
+}

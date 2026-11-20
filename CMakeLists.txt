@@ -28,14 +28,15 @@ add_library(ripsaw_core STATIC
   src/core/batch_g.c
   src/core/batch_t.c
   src/core/tx.c
+  src/core/bringup.c
   src/core/parser.c
   src/core/capture.c)
 target_include_directories(ripsaw_core PUBLIC src/core)
 target_compile_options(ripsaw_core PRIVATE ${RS_WARN} ${RS_SAN})
 
 # Real USB transport (libusb), kept separate so tests never need hardware.
-add_library(ripsaw_usb STATIC src/core/transport_libusb.c)
-target_link_libraries(ripsaw_usb PUBLIC ripsaw_core PkgConfig::LIBUSB)
+add_library(ripsaw_usb STATIC src/core/transport_libusb.c src/core/session.c)
+target_link_libraries(ripsaw_usb PUBLIC ripsaw_core PkgConfig::LIBUSB "-framework IOKit" "-framework CoreFoundation")
 target_compile_options(ripsaw_usb PRIVATE ${RS_WARN} ${RS_SAN})
 
 add_executable(ripsawctl src/tools/ripsawctl.c)

@@ -1,0 +1,69 @@
+/* libripsaw session: open the card, bring it up, stream, deliver video and audio through
+ * callbacks, supervise the HDMI pass-through, and recover after errors or an unplug.
+ *
+ * State machine: IDLE -> INIT -> STREAMING -> (ERROR -> RECOVERING -> INIT ...) ; stop -> IDLE.
+ * No UI dependencies. Callbacks run on library threads and must return quickly. */
+#ifndef RS_SESSION_H
+#define RS_SESSION_H
+#include <stddef.h>
+#include <stdint.h>
+
+typedef enum {
+    RS_STATE_IDLE = 0,
+    RS_STATE_INIT,       /* opening the device and running the bring-up */
+    RS_STATE_STREAMING,  /* frames are flowing */
+    RS_STATE_ERROR,      /* last attempt failed; see the status passed to on_state */
+    RS_STATE_RECOVERING, /* waiting before the next attempt */
+} rs_state;
+
+const char *rs_state_name(rs_state s);
+
+typedef struct {
+    const uint8_t *data; /* packed UYVY 4:2:2, width * 2 bytes per line, valid during the callback */
+    size_t len;
+    unsigned width, height;
+    uint64_t t_ns; /* monotonic time the frame was completed */
+    uint8_t id;    /* card frame id (1..255) */
+} rs_video_frame;
+
+typedef struct {
+    const int16_t *pcm; /* interleaved stereo, valid during the callback */
+    size_t frames;      /* sample frames (each = channels samples) */
+    unsigned rate, channels;
+    uint64_t t_ns; /* monotonic time of the last sample's arrival */
+} rs_audio_buffer;
+
+typedef struct {
+    void (*on_video)(void *ctx, const rs_video_frame *f);
+    void (*on_audio)(void *ctx, const rs_audio_buffer *a);
+    void (*on_state)(void *ctx, rs_state s, int status, const char *detail);
+    void (*on_log)(void *ctx, const char *line);
+    void *ctx;
+} rs_session_callbacks;
+
+typedef struct {
+    const char *edid_path;       /* verified Ripsaw EDID image (required) */
+    const char *transcript_path; /* USB transcript file (NULL: a default under /tmp) */
+    unsigned retry_ms;           /* delay between recovery attempts (0: 2000 ms) */
+    int no_tx_watch;             /* 1: do not supervise the pass-through */
+} rs_session_config;
+
+typedef struct {
+    uint64_t frames, frames_rejected, ring_drops, id_gaps;
+    uint64_t audio_frames;
+    uint64_t usb_ok, usb_timeouts, usb_errors;
+    uint64_t starts, recoveries, tx_reinits;
+} rs_session_counters;
+
+typedef struct rs_session rs_session;
+
+rs_session *rs_session_create(const rs_session_config *cfg, const rs_session_callbacks *cb);
+/* Starts the worker thread; returns at once. The state callback reports progress. */
+int rs_session_start(rs_session *s);
+/* Stops streaming (sends the approved stop sequence if the device is open) and joins threads. */
+void rs_session_stop(rs_session *s);
+void rs_session_destroy(rs_session *s);
+rs_state rs_session_state(rs_session *s);
+void rs_session_get_counters(rs_session *s, rs_session_counters *c);
+
+#endif

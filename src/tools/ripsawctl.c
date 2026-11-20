@@ -27,6 +27,7 @@
  *   ripsawctl glset REG VAL --send  one GL730 write (hex); must be on the allowlist (G2/G3/G4)
  *   ripsawctl codecinit --send      batch C1: TI AIC3101 codec start-up (reset pulse + 16 writes, guarded)
  *   ripsawctl audiomux --send       batch M1: PCA9539A P0 0x72 -> 0x71 (HDMI audio source, guarded)
+ *   ripsawctl up [EDID_FILE]        full bring-up (libripsaw rs_bringup): video, audio, pass-through; only missing steps
  *   ripsawctl txaudio --send        batch T5: HDMI mode + pass-through audio (guarded)
  *   ripsawctl txup --send           pass-through bring-up T1 -> T2 -> T3 if the transmitter is down and a monitor is present
  *   ripsawctl txwatch SECONDS       supervise the pass-through: re-run txup after a monitor hot-plug reset
@@ -34,6 +35,7 @@
  *   ripsawctl i2cget ADDR REG   one-byte I2C read (hex); refused unless on the allowlist
  * Every run writes a transcript to captures/transcripts/ (or --transcript FILE). */
 #include <libusb.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -51,6 +53,8 @@
 #include "batch_g.h"
 #include "batch_t.h"
 #include "tx.h"
+#include "bringup.h"
+#include "session.h"
 #include "batch_p.h"
 #include "ripsaw.h"
 #include "usb.h"
@@ -101,6 +105,8 @@ static void print_batch(const rs_batch *b)
 
 /* ---- continuous capture (run) ---- */
 #define RS_FRAME_BYTES (1920u * 1080u * 2u)
+static void up_log(void *ctx, const char *line) { (void)ctx; printf("  %s\n", line); fflush(stdout); }
+
 static volatile int g_stop = 0;
 static void on_sigint(int sig) { (void)sig; g_stop = 1; }
 
@@ -147,8 +153,74 @@ static const char *speed_name(int s)
 
 static int usage(void)
 {
-    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|i2cdump1 ADDR FROM COUNT (bus 1)|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send|capture FILE N|live --send FILE N|run SECONDS [FRAME_FILE]|audiofmt --send|glreset --send|glinit --send|glvol --send|txinit --send|txunmute --send|txformat --send|txcsc --send|glset REG VAL --send|codecinit --send|audiomux --send|txaudio --send|txup --send|txwatch SECONDS\n");
+    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|i2cdump1 ADDR FROM COUNT (bus 1)|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send|capture FILE N|live --send FILE N|run SECONDS [FRAME_FILE]|audiofmt --send|glreset --send|glinit --send|glvol --send|txinit --send|txunmute --send|txformat --send|txcsc --send|glset REG VAL --send|codecinit --send|audiomux --send|up [EDID_FILE]|session SECONDS [EDID_FILE]|txaudio --send|txup --send|txwatch SECONDS\n");
     return 2;
+}
+
+/* ---- libripsaw session demo: `ripsawctl session SECONDS [EDID_FILE]` ---- */
+typedef struct { uint64_t video, audio_frames; double audio_sq; uint64_t audio_n; } sess_stats;
+static void sess_video(void *ctx, const rs_video_frame *f) { (void)f; ((sess_stats *)ctx)->video++; }
+static void sess_audio(void *ctx, const rs_audio_buffer *a)
+{
+    sess_stats *ss = ctx;
+    ss->audio_frames += a->frames;
+    for (size_t i = 0; i < a->frames * a->channels; i++) { ss->audio_sq += (double)a->pcm[i] * a->pcm[i]; ss->audio_n++; }
+}
+static void sess_state(void *ctx, rs_state st, int status, const char *detail)
+{
+    (void)ctx;
+    printf("state: %s (%s) %s\n", rs_state_name(st), rs_status_name(status), detail ? detail : "");
+    fflush(stdout);
+}
+static void sess_log(void *ctx, const char *line) { (void)ctx; printf("  %s\n", line); fflush(stdout); }
+
+static int cmd_session(int nargs, const char **args, const char *tpath)
+{
+    if (nargs < 1 || nargs > 2) return usage();
+    long secs = strtol(args[0], NULL, 10);
+    if (secs <= 0 || secs > 86400) return usage();
+    sess_stats ss;
+    memset(&ss, 0, sizeof ss);
+    char tdef[256];
+    if (!tpath) {
+        time_t now = time(NULL);
+        struct tm tmv;
+        localtime_r(&now, &tmv);
+        strftime(tdef, sizeof tdef, "captures/transcripts/%Y-%m-%d-%H%M%S-session.txt", &tmv);
+        tpath = tdef;
+    }
+    rs_session_config cfg = {nargs == 2 ? args[1] : "re/extracted/edid_0x56e00.bin", tpath, 0, 0};
+    rs_session_callbacks cb = {sess_video, sess_audio, sess_state, sess_log, &ss};
+    rs_session *s = rs_session_create(&cfg, &cb);
+    if (!s) { fprintf(stderr, "session create failed (EDID file missing or not verified)\n"); return 1; }
+    signal(SIGINT, on_sigint);
+    g_stop = 0;
+    rs_session_start(s);
+    uint64_t t0 = rs_monotonic_ns();
+    uint64_t last_v = 0;
+    for (long k = 0; k < secs && !g_stop; k++) {
+        struct timespec one = {1, 0};
+        nanosleep(&one, NULL);
+        rs_session_counters c;
+        rs_session_get_counters(s, &c);
+        printf("%4ld s  %-10s fps %3llu  frames %7llu rejected %llu drops %llu id_gaps %llu  audio %8llu frames  usb to/err %llu/%llu  recov %llu tx %llu\n",
+               k + 1, rs_state_name(rs_session_state(s)), (unsigned long long)(ss.video - last_v), (unsigned long long)c.frames,
+               (unsigned long long)c.frames_rejected, (unsigned long long)c.ring_drops, (unsigned long long)c.id_gaps,
+               (unsigned long long)c.audio_frames, (unsigned long long)c.usb_timeouts, (unsigned long long)c.usb_errors,
+               (unsigned long long)c.recoveries, (unsigned long long)c.tx_reinits);
+        fflush(stdout);
+        last_v = ss.video;
+    }
+    rs_session_stop(s);
+    double secs_run = (double)(rs_monotonic_ns() - t0) / 1e9;
+    rs_session_counters c;
+    rs_session_get_counters(s, &c);
+    printf("session: %.1f s, %llu video frames delivered, %llu audio frames (%.0f/s), audio rms %.1f, starts %llu, recoveries %llu\n",
+           secs_run, (unsigned long long)ss.video, (unsigned long long)ss.audio_frames, (double)ss.audio_frames / secs_run,
+           ss.audio_n ? sqrt(ss.audio_sq / (double)ss.audio_n) : 0.0, (unsigned long long)c.starts, (unsigned long long)c.recoveries);
+    printf("transcript: %s\n", tpath);
+    rs_session_destroy(s);
+    return 0;
 }
 
 int main(int argc, char **argv)
@@ -162,6 +234,7 @@ int main(int argc, char **argv)
         else return usage();
     }
     if (!cmd) return usage();
+    if (strcmp(cmd, "session") == 0) return cmd_session(nargs, args, tpath);
     int is_get = strcmp(cmd, "i2cget") == 0;
     int is_dump1 = strcmp(cmd, "i2cdump1") == 0;
     int is_dump = strcmp(cmd, "i2cdump") == 0 || is_dump1;
@@ -186,12 +259,13 @@ int main(int argc, char **argv)
     int is_glset = strcmp(cmd, "glset") == 0;
     int is_codecinit = strcmp(cmd, "codecinit") == 0;
     int is_audiomux = strcmp(cmd, "audiomux") == 0;
+    int is_up = strcmp(cmd, "up") == 0;
     int is_txwatch = strcmp(cmd, "txwatch") == 0;
     int is_release = strcmp(cmd, "release") == 0;
     int is_rxreset = strcmp(cmd, "rxreset") == 0;
     int is_rxstatus = strcmp(cmd, "rxstatus") == 0;
     if (strcmp(cmd, "list") != 0 && strcmp(cmd, "probe") != 0 && !is_get && !is_release && !is_rxreset &&
-        !is_rxstatus && !is_dump && !is_edid && !is_rxpower && !is_stream && !is_v1 && !is_v2 && !is_capture && !is_live && !is_run && !is_afmt && !is_glreset && !is_glinit && !is_glvol && !is_txinit && !is_txunmute && !is_txformat && !is_txcsc && !is_txup && !is_txwatch && !is_txaudio && !is_glset && !is_codecinit && !is_audiomux)
+        !is_rxstatus && !is_dump && !is_edid && !is_rxpower && !is_stream && !is_v1 && !is_v2 && !is_capture && !is_live && !is_run && !is_afmt && !is_glreset && !is_glinit && !is_glvol && !is_txinit && !is_txunmute && !is_txformat && !is_txcsc && !is_txup && !is_txwatch && !is_txaudio && !is_glset && !is_codecinit && !is_audiomux && !is_up)
         return usage();
     unsigned long gaddr = 0, greg = 0, gcount = 1;
     static uint8_t edid[256];
@@ -203,6 +277,10 @@ int main(int argc, char **argv)
         greg = strtoul(args[0], &e1, 16);
         gaddr = strtoul(args[1], &e2, 16); /* value */
         if (*e1 || *e2 || greg > 0x7F || gaddr > 0xFF) return usage();
+    } else if (is_up) {
+        if (nargs > 1) return usage();
+        int er = rs_edid_load(nargs == 1 ? args[0] : "re/extracted/edid_0x56e00.bin", edid);
+        if (er != RS_OK) { fprintf(stderr, "EDID file missing or not the verified Ripsaw EDID (%s)\n", rs_status_name(er)); return 1; }
     } else if (is_txwatch) {
         char *e = NULL;
         if (nargs != 1) return usage();
@@ -366,6 +444,13 @@ int main(int argc, char **argv)
             for (int k = 0; k < 12; k++) printf(" %02X", rx.io_map_addr[k]);
             printf("\n");
         }
+    }
+    if (is_up) {
+        rs_bringup_report rep;
+        int r = rs_bringup(t, edid, up_log, NULL, &rep);
+        printf("up: %s (video steps %d, audio steps %d, pass-through %s%s)\n", rs_status_name(r), rep.video_steps,
+               rep.audio_steps, rep.tx_up ? "brought up" : "unchanged", rep.tx_hdmi_audio ? ", HDMI audio on" : "");
+        if (r != RS_OK) rc = 1;
     }
     if (is_audiomux) {
         uint8_t out0 = 0, cfg0 = 0xFF, after = 0;

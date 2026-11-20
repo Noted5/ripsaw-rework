@@ -53,6 +53,8 @@ static int i2c_write8(rs_transport *t, uint8_t addr8, uint8_t reg, uint8_t value
     return got == (size_t)n ? RS_OK : RS_ERR_IO;
 }
 
+int rs_i2c_write8(rs_transport *t, uint8_t addr8, uint8_t reg, uint8_t value) { return i2c_write8(t, addr8, reg, value); }
+
 #define RS_PCA9539A_ADDR 0xE8
 #define RS_PCA_OUT0 0x02
 #define RS_PCA_CFG0 0x06
