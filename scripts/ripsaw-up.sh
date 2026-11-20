@@ -3,8 +3,9 @@
 # state it is in, and do only the steps that are still missing.
 #   1. video   power-on state -> release, boardcfg, rxreset, edid, rxpower, vxmode
 #              (already up -> skip; anything else -> refuse: replug for a clean power-on)
-#   2. audio   FPGA audio format (A), GL730 reset release (G1), mixer set-up (G2), volumes (G3)
-#   3. HDMI OUT pass-through: txup (T1 -> T2 -> T3) when a monitor is connected
+#   2. audio   FPGA audio format (A), GL730 reset release (G1), mixer set-up (G2), volumes (G3),
+#              TI codec start-up (C1), audio source = HDMI (M1: PCA P0 0x72 -> 0x71)
+#   3. HDMI OUT pass-through: txup (T1 -> T2 -> T3, then T5 HDMI audio if the monitor is HDMI)
 # Every step is an approved ripsawctl command with its own guard; the script stops at
 # the first failure. Usage: scripts/ripsaw-up.sh [EDID_FILE]
 set -u
@@ -30,10 +31,11 @@ if [[ "$out0" == 0x31 && "$out1" == 0xCF && "$cfg1" == 0x89 ]]; then
   step rxpower --send || exit 1
   step vxmode --send || exit 1
   out0=$(get e8 02); out1=$(get e8 03); cfg1=$(get e8 07)
-elif [[ "$out0" == 0x72 && "$cfg1" == 0x09 && ( "$out1" == 0x4F || "$out1" == 0xCF ) ]]; then
-  rep=$(get 64 7d); pwr=$(get 40 0c); vx=$(get 30 8a)
-  if [[ "$rep" != 0x01 || "$pwr" != 0x42 || "$vx" != 0x02 ]]; then
-    echo "partly up (EDID $rep, receiver power $pwr, VX8897 $vx): replug the card for a clean power-on"; exit 2
+elif [[ ( "$out0" == 0x72 || "$out0" == 0x71 ) && "$cfg1" == 0x09 && ( "$out1" == 0x4F || "$out1" == 0xCF ) ]]; then
+  # (0x30 is the TI codec, not a VX8897: its reg 0x8A is no longer a valid "vxmode done" check)
+  rep=$(get 64 7d); pwr=$(get 40 0c)
+  if [[ "$rep" != 0x01 || "$pwr" != 0x42 ]]; then
+    echo "partly up (EDID $rep, receiver power $pwr): replug the card for a clean power-on"; exit 2
   fi
   echo "video: already up"
 else
@@ -51,6 +53,18 @@ case "$gl47" in
   0x01) step glvol --send || exit 1 ;;                                  # G2 done: G3
   0x00) echo "audio: mixer already set up" ;;
   *)    echo "audio: unexpected GL730 reg 0x47 = $gl47, mixer left alone" ;;
+esac
+
+codec3=$(get 30 03)
+if [[ "$codec3" == 0x10 ]]; then
+  if [[ "$(get e8 02)" == 0x72 ]]; then step codecinit --send || exit 1     # C1 (its reset pulse uses P0 0x72/0x52)
+  else echo "audio: codec at defaults but P0 is not 0x72; codec left alone"; fi
+elif [[ "$codec3" == 0x91 ]]; then echo "audio: codec already running"
+else echo "audio: unexpected codec reg 3 = $codec3, codec left alone"; fi
+case "$(get e8 02)" in
+  0x72) step audiomux --send || exit 1 ;;                               # M1: HDMI audio source
+  0x71) echo "audio: source already HDMI" ;;
+  *)    echo "audio: unexpected P0 = $(get e8 02), source left alone" ;;
 esac
 
 # ---- 3. HDMI OUT pass-through ----

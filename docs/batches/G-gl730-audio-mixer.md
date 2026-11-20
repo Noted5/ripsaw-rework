@@ -371,3 +371,6 @@ Test: capture with music, plus headphones on the Lenovo. If the music appears, t
 - WAV for listening: `captures/raw/2026-11-20-135608-afterM1.wav` (git-ignored, user's own audio).
 - **Root cause confirmed: PCA9539A P0 pins 0/1 are the audio-source mux, and HDMI is (pin 0, pin 1) = (1, 0).** `OBSERVED`
 - Format, as captured: 16-bit little-endian, stereo interleaved, 48 kHz, in the `58` side blocks. Peak level about −23 dBFS for this track (the Mac's HDMI output is fixed-level). Mixer volumes are those of G3 (0x00 = full).
+
+## Confirmed by the user (2026-11-20)
+The captured WAV is the user's Spotify track, and the music plays in the Lenovo's headphones (pass-through audio via T5). M1, C1 and T5 are now part of the bring-up (`scripts/ripsaw-up.sh`, `rs_tx_enable_hdmi_audio`).

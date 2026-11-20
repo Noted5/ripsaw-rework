@@ -452,12 +452,25 @@ int main(int argc, char **argv)
         int r = rs_tx_read_status(t, &st0);
         if (r != RS_OK) { printf("status read failed: %s\n", rs_status_name(r)); rc = 1; }
         else if (!rs_tx_hpd(&st0)) printf("no monitor on HDMI OUT (0x42 = 0x%02X): nothing to do\n", st0.status);
-        else if (!rs_tx_powered_down(&st0)) printf("pass-through already up (0x41 = 0x%02X): nothing to do\n", st0.power);
         else {
-            size_t failed = 0;
-            r = rs_tx_bringup(t, &failed);
-            if (r == RS_OK) printf("pass-through up: T1 -> T2 -> T3 sent (%zu writes)\n", rs_tx_bringup_len());
-            else { printf("pass-through bring-up STOPPED (write %zu): %s\n", failed, rs_status_name(r)); rc = 1; }
+            int need_audio = 0;
+            if (!rs_tx_powered_down(&st0)) {
+                uint8_t af = 0;
+                r = rs_i2c_read8(t, 0x7A, 0xAF, &af);
+                need_audio = r == RS_OK && !(af & 0x02);
+                printf("pass-through already up (0x41 = 0x%02X, %s mode)\n", st0.power, (af & 0x02) ? "HDMI" : "DVI");
+            } else {
+                size_t failed = 0;
+                r = rs_tx_bringup(t, &failed);
+                if (r == RS_OK) { printf("pass-through up: T1 -> T2 -> T3 sent (%zu writes)\n", rs_tx_bringup_len()); need_audio = 1; }
+                else { printf("pass-through bring-up STOPPED (write %zu): %s\n", failed, rs_status_name(r)); rc = 1; }
+            }
+            if (need_audio) {
+                int en = 0;
+                r = rs_tx_enable_hdmi_audio(t, &en);
+                if (r != RS_OK) { printf("pass-through audio step failed: %s\n", rs_status_name(r)); rc = 1; }
+                else printf("pass-through audio: %s\n", en ? "HDMI mode + audio on (T5)" : "sink is DVI-only or EDID not ready: stays DVI");
+            }
         }
     }
     if (is_txwatch) {
@@ -745,7 +758,7 @@ int main(int argc, char **argv)
                         next += 1000000000ull;
                         if (tx_watch_on) { /* pass-through: re-init after a monitor hot-plug reset */
                             int did = 0, tr = rs_tx_poll(t, &txw, &did);
-                            if (did) printf("      pass-through: monitor reconnected, transmitter re-init %s\n", rs_status_name(tr));
+                            if (did) printf("      pass-through: monitor reconnected, transmitter re-init (+ HDMI audio if supported) %s\n", rs_status_name(tr));
                         }
                     }
                     if (now >= end) g_stop = 1;

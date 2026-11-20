@@ -290,3 +290,11 @@ Stream start (§4.5) adds: reg 0x08 = 3, then `SetWorkMode` (reg 0x05 |= 2). Str
 
 ## 10. HDCP and no-signal
 _Not started. Strings: `HDCP authenticated`, `HDCP timer reach, reset !!`, `VSTATE_HDCPSet`. The `RXLIB_MvIsr` routine reads an ADV7604 map[5] (0x44) register and keeps its bit 7 as a status flag; to be decoded._
+
+## 12. Corrections and additions (2026-11-20, audio and pass-through work)
+- **Chip at 0x30 (bus 0) is a TI TLV320AIC3101 audio codec, not a VX8897.** `INFERRED`, strong (R11: page-0 reset values match the datasheet). It is the line-in ADC behind the GL730's "external" input. Its driver start-up for USB PID 0x0D00 is batch C1. The "VX8897 present" entry above is withdrawn. V2's writes to 0x30 (0x8A, 0x0D bit 7) were harmless to the codec.
+- **DevConfig byte 0x13** (flash hardware-info block) lists the optional parts: bit 0 = TI codec, bit 1 = VX8897, bit 2 = GL730 mixer, bit 3 = ADV7511 transmitter. Byte 0x12 = 0x30 puts the codec on bus 0. The probes fit bits 0, 2, 3 set and bit 1 clear. `OBSERVED` (code) / `INFERRED` (board)
+- **PCA9539A port 0 pins 0/1 are the audio-source mux**: (pin 0, pin 1) = (1, 0) HDMI, (0, 1) component. The driver picks it from the audio input pin (3 = HDMI, the default). `OBSERVED` (code), **confirmed by M1** (music captured). The HDMI bring-up must end with P0 = 0x71, not 0x72. Pins 3/4 (formerly "VX8897 mode/reset") have no known function on this board.
+- **GL730 gain registers: 0x3F = mute, 0x00 = full** (G4). Layout: 0x45–0x4C = PC (USB) output, 0x4D–0x54 = TX (pass-through) output, pairs = external, game, ?, ?.
+- **Audio in the stream**: `00 FF FF 58` side blocks carry 16-bit little-endian, stereo interleaved, 48 kHz PCM (about 3,200 bytes per frame at 60 fps). `OBSERVED`
+- **ADV7511 HDMI transmitter** at 0x7A (packet memory 0x70, EDID 0x7E, CEC 0x78) drives HDMI OUT: batches T1–T5, supervision `rs_tx_poll` (`docs/batches/T-hdmi-transmitter.md`). Its CSC coefficient pairs latch on the low-byte write.

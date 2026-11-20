@@ -27,6 +27,15 @@ size_t rs_tx_bringup_len(void);
  * Returns RS_ERR_STATE (nothing sent) if the guard fails. */
 int rs_tx_bringup(rs_transport *t, size_t *failed_write);
 
+/* HDMI mode + pass-through audio (batch T5), only for an HDMI sink: waits for the sink EDID
+ * (0x96 bit 2), reads the CEA extension from the TX EDID memory (R10) and looks for the HDMI
+ * vendor block (OUI 00-0C-03). *enabled (optional) = 1 if T5 was sent, 0 if the sink is DVI-only
+ * or its EDID is not ready. Call after rs_tx_bringup(). */
+int rs_tx_enable_hdmi_audio(rs_transport *t, int *enabled);
+
+/* Pure helper: does this 128-byte CEA extension block contain an HDMI vendor-specific block? */
+int rs_edid_cea_has_hdmi_vsdb(const uint8_t cea[128]);
+
 typedef struct {
     unsigned polls, reinits, failures;
     int last_status; /* status of the last bring-up attempt */

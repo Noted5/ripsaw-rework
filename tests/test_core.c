@@ -1079,6 +1079,12 @@ static void test_tx_poll_reinits_after_hotplug_reset(void)
     tx_rd(tx_buf, sizeof tx_buf, 0xF5, 0x75); tx_rd(tx_buf, sizeof tx_buf, 0xF6, 0x11);
     tx_rd(tx_buf, sizeof tx_buf, 0x41, 0x50); tx_rd(tx_buf, sizeof tx_buf, 0x42, 0x50); /* guard re-reads */
     tx_bringup_lines(tx_buf, sizeof tx_buf);
+    tx_rd(tx_buf, sizeof tx_buf, 0x96, 0x04); /* sink EDID ready; DVI-only sink: no T5 */
+    for (int i = 0; i < 128; i++) {
+        size_t n = strlen(tx_buf);
+        snprintf(tx_buf + n, sizeof tx_buf - n, "OUT ep=0x01 len=5 data=023f0101%02x status=OK transferred=5\n"
+                 "IN ep=0x81 cap=1024 status=OK transferred=1 data=00\n", 0x80 + i);
+    }
     rs_transport *t = rs_replay_open_mem(tx_buf);
     CHECK(t != NULL);
     if (!t) return;
@@ -1205,6 +1211,68 @@ static void test_allowlist_m1_hdmi_audio_mux(void)
     CHECK(!rs_allowlist_check(0x01, other, 5, &id));
 }
 
+static const uint8_t LENOVO_CEA[16] = {0x02, 0x03, 0x1e, 0xf1, 0x4b, 0x01, 0x02, 0x03, 0x04, 0x05, 0x14, 0x11, 0x12, 0x13, 0x10, 0x1f};
+
+static void make_cea(uint8_t cea[128], int hdmi)
+{
+    memset(cea, 0, 128);
+    memcpy(cea, LENOVO_CEA, sizeof LENOVO_CEA); /* tag, rev, dtd offset 0x1e, flags, video block (11 bytes) */
+    static const uint8_t rest[] = {0x23, 0x09, 0x07, 0x07, 0x83, 0x01, 0x00, 0x00, 0x65, 0x03, 0x0c, 0x00, 0x10, 0x00};
+    memcpy(cea + 16, rest, sizeof rest);
+    if (!hdmi) cea[16 + 9] = 0x04; /* break the OUI */
+}
+
+static void test_edid_hdmi_vsdb_detection(void)
+{
+    uint8_t cea[128];
+    make_cea(cea, 1);
+    CHECK(rs_edid_cea_has_hdmi_vsdb(cea) == 1);
+    make_cea(cea, 0);
+    CHECK(rs_edid_cea_has_hdmi_vsdb(cea) == 0);
+    cea[0] = 0x00; /* not a CEA block */
+    CHECK(rs_edid_cea_has_hdmi_vsdb(cea) == 0);
+}
+
+static void tx_rd_edid(char *buf, size_t cap, uint8_t reg, uint8_t val)
+{
+    size_t n = strlen(buf);
+    snprintf(buf + n, cap - n,
+             "OUT ep=0x01 len=5 data=023f0101%02x status=OK transferred=5\n"
+             "IN ep=0x81 cap=1024 status=OK transferred=1 data=%02x\n", reg, val);
+}
+
+static void test_tx_enable_hdmi_audio_for_hdmi_sink(void)
+{
+    uint8_t cea[128];
+    make_cea(cea, 1);
+    tx_buf[0] = 0;
+    tx_rd(tx_buf, sizeof tx_buf, 0x96, 0x24); /* EDID ready */
+    for (int i = 0; i < 128; i++) tx_rd_edid(tx_buf, sizeof tx_buf, (uint8_t)(0x80 + i), cea[i]);
+    static const uint8_t t5[6][2] = {{0xAF, 0x06}, {0x0B, 0x8E}, {0x0C, 0xC4}, {0x44, 0x09}, {0x44, 0x49}, {0x44, 0x69}};
+    for (int i = 0; i < 6; i++) tx_wr(tx_buf, sizeof tx_buf, t5[i][0], t5[i][1]);
+    rs_transport *t = rs_replay_open_mem(tx_buf);
+    CHECK(t != NULL);
+    if (!t) return;
+    int en = 0;
+    CHECK(rs_tx_enable_hdmi_audio(t, &en) == RS_OK && en == 1);
+    t->close(t);
+}
+
+static void test_tx_enable_hdmi_audio_skips_dvi_sink(void)
+{
+    uint8_t cea[128];
+    make_cea(cea, 0);
+    tx_buf[0] = 0;
+    tx_rd(tx_buf, sizeof tx_buf, 0x96, 0x04);
+    for (int i = 0; i < 128; i++) tx_rd_edid(tx_buf, sizeof tx_buf, (uint8_t)(0x80 + i), cea[i]);
+    rs_transport *t = rs_replay_open_mem(tx_buf); /* no writes recorded: any write is a mismatch */
+    CHECK(t != NULL);
+    if (!t) return;
+    int en = 1;
+    CHECK(rs_tx_enable_hdmi_audio(t, &en) == RS_OK && en == 0);
+    t->close(t);
+}
+
 int main(void)
 {
     test_batch_g2_table_shape_and_allowlist();
@@ -1224,6 +1292,9 @@ int main(void)
     test_allowlist_r11_chip30_reads();
     test_allowlist_c1_codec_init();
     test_allowlist_m1_hdmi_audio_mux();
+    test_edid_hdmi_vsdb_detection();
+    test_tx_enable_hdmi_audio_for_hdmi_sink();
+    test_tx_enable_hdmi_audio_skips_dvi_sink();
     test_allowlist_g1_and_gl730_read_pattern();
     test_allowlist_accepts_audio_format_and_p9();
     test_allowlist_accepts_flush_opcode_14_only_as_single_byte();
