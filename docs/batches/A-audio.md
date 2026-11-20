@@ -1,6 +1,6 @@
 # Batch A: FPGA audio input (proposal)
 
-Status: **proposal, waiting for the user's approval.** Nothing in this file has been sent.
+Status: **approved by the user 2026-11-20.**
 
 ## Finding
 - Live capture delivers every `58` side block with length 0, even with the Mac's audio routed to the "Razer Ripsaw" display (2026-11-20 02:42).

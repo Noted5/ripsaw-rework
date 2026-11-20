@@ -51,6 +51,8 @@ typedef struct {
     bool overflow;
     uint8_t id;
     uint64_t (*clock_ns)(void);
+    void (*side_cb)(void *ctx, const uint8_t *p, size_t n); /* optional: side-block (audio) bytes */
+    void *side_ctx;
     rs_parser parser;
     rs_asm_stats st;
 } rs_assembler;

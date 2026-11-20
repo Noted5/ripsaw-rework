@@ -664,7 +664,7 @@ static void test_allowlist_accepts_driver_observed_fpga_reads_only(void)
 {
     const uint8_t r05[] = {0x02, 0x10, 0x01, 0x01, 0x05};
     const uint8_t r06[] = {0x02, 0x10, 0x01, 0x01, 0x06};
-    const uint8_t r08[] = {0x02, 0x10, 0x01, 0x01, 0x07};
+    const uint8_t r08[] = {0x02, 0x10, 0x01, 0x01, 0x09};
     const char *id = NULL;
     CHECK(rs_allowlist_check(0x01, r05, 5, &id) && strcmp(id, "P4") == 0);
     CHECK(rs_allowlist_check(0x01, r06, 5, &id) && strcmp(id, "P5") == 0);
@@ -887,8 +887,20 @@ static void test_run_start_and_stop_follow_driver_restart_order(void)
     CHECK(memcmp(b.step[0].pkt, idle, 5) == 0 && b.step[1].len == 1 && b.step[1].pkt[0] == 0x14);
 }
 
+static void test_allowlist_accepts_audio_format_and_p9(void)
+{
+    const uint8_t afmt[] = {0x01, 0x10, 0x01, 0x07, 0x0f};
+    const uint8_t big[] = {0x01, 0x10, 0x01, 0x07, 0x00};
+    const uint8_t p9[] = {0x02, 0x10, 0x01, 0x01, 0x07};
+    const char *id = NULL;
+    CHECK(rs_allowlist_check(0x01, afmt, 5, &id) && strcmp(id, "A-FMT") == 0);
+    CHECK(rs_allowlist_check(0x01, p9, 5, &id) && strcmp(id, "P9") == 0);
+    CHECK(!rs_allowlist_check(0x01, big, 5, &id));
+}
+
 int main(void)
 {
+    test_allowlist_accepts_audio_format_and_p9();
     test_allowlist_accepts_flush_opcode_14_only_as_single_byte();
     test_run_start_and_stop_follow_driver_restart_order();
     test_allowlist_accepts_p8_and_live_idle();

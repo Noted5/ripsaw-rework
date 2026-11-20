@@ -28,6 +28,8 @@ Opcodes 0x05, 0x06, 0x07, 0x08, 0x09 (AT88 security chip), 0x0D, 0x15 (flash wri
 
 | P8 | `02 10 01 01 08` | 1 byte | FPGA reg 0x08 (test-stream switch), to record its power-on value | `docs/batches/L-live-capture.md` | Read of a register the driver never reads; no state change expected (`INFERRED`) | **allowed**, approved by the user 2026-11-20 |
 
+| P9 | `02 10 01 01 07` | 1 byte | FPGA reg 0x07 (audio input format) | `docs/batches/A-audio.md` | Read of a register the driver never reads; no state change expected (`INFERRED`) | **allowed**, approved by the user 2026-11-20 |
+
 ## Read patterns (decision 004)
 | ID | Pattern on EP 0x01 | Meaning | Evidence |
 |---|---|---|---|
@@ -52,6 +54,7 @@ Opcodes 0x05, 0x06, 0x07, 0x08, 0x09 (AT88 security chip), 0x0D, 0x15 (flash wri
 | Batch | Entries | Rule | Result on the card |
 |---|---|---|---|
 | V: board configuration (`docs/batches/V-board-config.md`) | V1-a `01 74 01 03 4F`, V1-b `01 74 01 07 09`, V2-a `01 74 01 02 62` (V2-b = W3/W5 bytes), V2-c `01 18 01 8A 02`, V2-d `01 18 01 0D 80` | `boardcfg --send` (guard: output P1 0xCF, config P1 0x89); `vxmode --send` (guard: output P0 0x72, config P0 0x00, VX8897 0x8A/0x0D = 0x00; re-checked after the reset pulse) | Approved by the user 2026-11-19. |
+| A: FPGA audio input (`docs/batches/A-audio.md`) | **A-FMT** `01 10 01 07 0F` | `ripsawctl audiofmt --send` | Approved by the user 2026-11-20. |
 | R: stream restart (`docs/batches/R-restart.md`) | **R-FLUSH** `14` (1 byte); start = F-FMT, F-RES, F-FR, `14`, 100 ms, L-IDLE, 100 ms, F-WORK; stop = L-IDLE, `14` | used by `ripsawctl run` for every start and stop | Approved by the user 2026-11-20. |
 | L: live capture (`docs/batches/L-live-capture.md`) | F-FMT, F-RES, F-FR, F-WORK (already approved) + **L-IDLE** `01 10 01 05 00`; no reg 0x08 write | `live --send` after a cold bring-up | Approved by the user 2026-11-20. |
 | F: FPGA format and stream (`docs/batches/F-fpga-stream.md`) | F-FMT `01 10 01 06 00`, F-RES `01 10 01 01 0C`, F-FR `01 10 01 02 00`, F-WORK `01 10 01 05 02`, F-START `01 10 01 08 03`, F-STOP `01 10 01 08 01` | Sent by `stream --send` after guard reads (FPGA 64/00/00, receiver locked at 1920 × 1080) | Approved by the user 2026-11-19. Sent once: 6/6 OK, 0 refused. 3.7 MB of correctly framed UYVY stream (colour bars). |

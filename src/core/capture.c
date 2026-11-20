@@ -179,9 +179,9 @@ static void asm_end(void *c, const rs_unit_trailer *t)
 
 static void asm_side(void *c, const uint8_t *p, size_t n)
 {
-    (void)p;
     rs_assembler *a = c;
     a->st.side_bytes += n;
+    if (a->side_cb) a->side_cb(a->side_ctx, p, n);
 }
 
 void rs_asm_init(rs_assembler *a, rs_ring *ring, size_t frame_size, uint64_t (*clock_ns)(void))

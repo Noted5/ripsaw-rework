@@ -15,6 +15,7 @@
  *   ripsawctl vxmode --dry-run|--send    batch V2 (VX8897 reset + SetAllOutputMode 1) from the values read now; reads only
  *   ripsawctl live --send FILE N   batch L (approved 2026-11-20): real capture start (no reg 0x08), N x 64 KiB to FILE, then idle
  *   ripsawctl run SECONDS [FRAME_FILE]  continuous capture (approved batches L/R), stats every second
+ *   ripsawctl audiofmt --send       batch A: FPGA reg 0x07 := 0x0F (audio input), read before/after
  *   ripsawctl capture FILE N   read N x 64 KiB from EP 0x83 into FILE; sends nothing to the card
  *   ripsawctl i2cget ADDR REG   one-byte I2C read (hex); refused unless on the allowlist
  * Every run writes a transcript to captures/transcripts/ (or --transcript FILE). */
@@ -102,6 +103,8 @@ static void io_sink(void *c, const uint8_t *data, size_t len, int status)
     if (len) { x->bytes += len; rs_asm_feed(x->a, data, len); }
 }
 
+static void side_to_file(void *ctx, const uint8_t *p, size_t n) { fwrite(p, 1, n, (FILE *)ctx); }
+
 static void *io_thread(void *c)
 {
     io_ctx *x = c;
@@ -127,7 +130,7 @@ static const char *speed_name(int s)
 
 static int usage(void)
 {
-    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send|capture FILE N|live --send FILE N|run SECONDS [FRAME_FILE]\n");
+    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send|capture FILE N|live --send FILE N|run SECONDS [FRAME_FILE]|audiofmt --send\n");
     return 2;
 }
 
@@ -152,15 +155,18 @@ int main(int argc, char **argv)
     int is_capture = strcmp(cmd, "capture") == 0;
     int is_live = strcmp(cmd, "live") == 0;
     int is_run = strcmp(cmd, "run") == 0;
+    int is_afmt = strcmp(cmd, "audiofmt") == 0;
     int is_release = strcmp(cmd, "release") == 0;
     int is_rxreset = strcmp(cmd, "rxreset") == 0;
     int is_rxstatus = strcmp(cmd, "rxstatus") == 0;
     if (strcmp(cmd, "list") != 0 && strcmp(cmd, "probe") != 0 && !is_get && !is_release && !is_rxreset &&
-        !is_rxstatus && !is_dump && !is_edid && !is_rxpower && !is_stream && !is_v1 && !is_v2 && !is_capture && !is_live && !is_run)
+        !is_rxstatus && !is_dump && !is_edid && !is_rxpower && !is_stream && !is_v1 && !is_v2 && !is_capture && !is_live && !is_run && !is_afmt)
         return usage();
     unsigned long gaddr = 0, greg = 0, gcount = 1;
     static uint8_t edid[256];
-    if (is_run) {
+    if (is_afmt) {
+        if (nargs != 1 || strcmp(args[0], "--send") != 0) return usage();
+    } else if (is_run) {
         char *e = NULL;
         if (nargs < 1 || nargs > 2) return usage();
         gcount = strtoul(args[0], &e, 10);
@@ -317,6 +323,20 @@ int main(int argc, char **argv)
             printf("\n");
         }
     }
+    if (is_afmt) {
+        uint8_t ver = 0, before = 0, after = 0;
+        int r = rs_fpga_read_version(t, &ver);
+        if (r == RS_OK) r = rs_i2c_read8(t, 0x20, 0x07, &before);
+        if (r != RS_OK || ver != 0x64) { printf("guard failed (FPGA version 0x%02X, %s). Nothing sent.\n", ver, rs_status_name(r)); rc = 1; }
+        else {
+            static const uint8_t afmt[5] = {0x01, 0x10, 0x01, 0x07, 0x0F};
+            size_t got = 0;
+            r = t->bulk_out(t, 0x01, afmt, sizeof afmt, &got, 1000);
+            if (r == RS_OK) r = rs_i2c_read8(t, 0x20, 0x07, &after);
+            printf("FPGA reg 0x07: before 0x%02X, write 0x0F: %s, after 0x%02X\n", before, rs_status_name(r), after);
+            if (r != RS_OK) rc = 1;
+        }
+    }
     if (is_run) {
         uint8_t ver = 0, r05 = 0, r06 = 0;
         rs_rx_status rx;
@@ -354,6 +374,9 @@ int main(int argc, char **argv)
                 rs_ring *ring = rs_ring_create(8, RS_FRAME_BYTES);
                 static rs_assembler a;
                 rs_asm_init(&a, ring, RS_FRAME_BYTES, NULL);
+                FILE *sidef = NULL;
+                const char *sidep = getenv("RS_SIDE_FILE"); /* optional: save side-block (audio) bytes */
+                if (sidep && (sidef = fopen(sidep, "wb"))) { a.side_cb = side_to_file; a.side_ctx = sidef; }
                 io_ctx x = {t, &a, RS_OK, 0, 0, 0, 0};
                 signal(SIGINT, on_sigint);
                 g_stop = 0;
@@ -416,6 +439,7 @@ int main(int argc, char **argv)
                        rs_status_name(x.status));
                 free(frame);
                 rs_ring_destroy(ring);
+                if (sidef) { fclose(sidef); printf("side-block bytes: %llu -> %s\n", (unsigned long long)a.st.side_bytes, sidep); }
                 if (x.status != RS_ERR_NO_DEVICE) {
                     r = rs_run_batch(t, &stop, &failed);
                     printf("stop (idle + flush 0x14): %s\n", rs_status_name(r));

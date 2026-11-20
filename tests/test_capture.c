@@ -152,8 +152,35 @@ static void test_frame_id_gap_skips_zero_on_wrap(void)
     CHECK(rs_frame_id_gap(0x05, 0x05) == 254); /* a full cycle minus one */
 }
 
+typedef struct { uint8_t buf[64]; size_t n; } side_rec;
+static void side_cb(void *c, const uint8_t *p, size_t n)
+{
+    side_rec *r = c;
+    for (size_t i = 0; i < n && r->n < sizeof r->buf; i++) r->buf[r->n++] = p[i];
+}
+
+static void test_assembler_passes_side_data_to_sink(void)
+{
+    enum { FS = 16 };
+    uint8_t pay[FS], s[256];
+    for (int i = 0; i < FS; i++) pay[i] = 0x40;
+    size_t n = unit(s, 1, pay, FS, 1);
+    rs_ring *r = rs_ring_create(2, FS);
+    CHECK(r != NULL);
+    if (!r) return;
+    rs_assembler a;
+    rs_asm_init(&a, r, FS, fake_clock);
+    side_rec rec = {{0}, 0};
+    a.side_cb = side_cb;
+    a.side_ctx = &rec;
+    rs_asm_feed(&a, s, n);
+    CHECK(rec.n == 2 && rec.buf[0] == 0x11 && rec.buf[1] == 0x22);
+    rs_ring_destroy(r);
+}
+
 int main(void)
 {
+    test_assembler_passes_side_data_to_sink();
     test_frame_id_gap_skips_zero_on_wrap();
     test_ring_commit_and_pop_in_order();
     test_ring_full_drops_oldest_and_counts();
