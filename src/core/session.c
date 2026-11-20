@@ -228,7 +228,7 @@ static int run_attempt(rs_session *s)
     rs_tx_watch txw = {0};
     uint64_t next_poll = rs_monotonic_ns() + 1000000000ull;
     uint64_t last_frame = rs_monotonic_ns();
-    int stalled = 0;
+    int stalled = 0, mode_changed = 0;
     int have_id = 0;
     uint8_t last_id = 0;
     while (!s->io_stop && !s->stop_req && frame) {
@@ -254,6 +254,16 @@ static int run_attempt(rs_session *s)
             s->cnt.frames_rejected = s->a.st.frames_incomplete + s->a.st.frames_bad_trailer + s->a.st.frames_truncated +
                                      s->a.st.frames_oversize;
             s->cnt.ring_drops = rs_ring_dropped(s->ring);
+            rs_mode now_mode; /* mode change without a stall (same size, other rate): restart in the new mode */
+            if (rs_rx_read_mode(s->t, &now_mode) == RS_OK && now_mode.tmds_mhz &&
+                (now_mode.width != s->mode.width || now_mode.height != s->mode.height || now_mode.fps != s->mode.fps ||
+                 now_mode.interlaced != s->mode.interlaced)) {
+                slog(s, "input mode changed: %ux%u%s %u fps -> %ux%u%s %u fps: restarting", s->mode.width, s->mode.height,
+                     s->mode.interlaced ? "i" : "p", s->mode.fps, now_mode.width, now_mode.height,
+                     now_mode.interlaced ? "i" : "p", now_mode.fps);
+                mode_changed = 1;
+                break;
+            }
             if (!s->cfg.no_tx_watch) {
                 int did = 0, tr = rs_tx_poll(s->t, &txw, &did);
                 if (did) { s->cnt.tx_reinits++; slog(s, "pass-through re-init after monitor hot-plug: %s", rs_status_name(tr)); }
@@ -263,7 +273,7 @@ static int run_attempt(rs_session *s)
     free(frame);
     s->io_stop = 1;
     pthread_join(th, NULL);
-    int result = s->stop_req ? RS_OK : stalled ? RS_ERR_TIMEOUT : (s->io_status != RS_OK ? s->io_status : RS_ERR_IO);
+    int result = s->stop_req ? RS_OK : (stalled || mode_changed) ? RS_ERR_TIMEOUT : (s->io_status != RS_OK ? s->io_status : RS_ERR_IO);
     if (s->io_status != RS_ERR_NO_DEVICE) {
         int sr = rs_run_batch(s->t, &stop, &failed); /* approved stop: idle + flush */
         slog(s, "stop sequence: %s", rs_status_name(sr));
@@ -279,14 +289,18 @@ static void *worker(void *ctx)
     IOPMAssertionCreateWithName(kIOPMAssertionTypePreventUserIdleSystemSleep, kIOPMAssertionLevelOn,
                                 CFSTR("Ripsaw capture"), &pm);
 #endif
+    unsigned fails = 0; /* consecutive attempts without streaming */
     while (!s->stop_req) {
+        uint64_t starts_before = s->cnt.starts;
         int r = run_attempt(s);
         close_attempt(s);
         if (s->stop_req) break;
+        fails = s->cnt.starts != starts_before ? 1 : fails + 1;
         set_state(s, RS_STATE_ERROR, r, rs_status_name(r));
         set_state(s, RS_STATE_RECOVERING, r, "retrying");
         s->cnt.recoveries++;
-        msleep_interruptible(s, s->cfg.retry_ms ? s->cfg.retry_ms : 2000);
+        /* first retry after a stream ended (mode change, signal loss): quick; then the normal pace */
+        msleep_interruptible(s, fails == 1 ? 300 : (s->cfg.retry_ms ? s->cfg.retry_ms : 2000));
     }
 #ifdef __APPLE__
     if (pm) IOPMAssertionRelease(pm);
