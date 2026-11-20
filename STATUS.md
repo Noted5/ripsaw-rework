@@ -86,3 +86,12 @@ Next agreed order (user, 2026-11-20): **audio** (in progress: receiver audio wor
 - **Hub comparison measured (2026-11-20 23:06–23:23):** the card is back on the first hub. Missing frames were 0.53/min there vs 7.61/min on the second hub (2.66/min in the earlier first-hub run); stalls were 0.12 vs 0.29/min. The user's observation is confirmed, and the earlier "hubs ruled out" is corrected. The card stays on the first hub. Still not zero.
 - **Card LED done (2026-11-20):** R12 + L2 approved and tested. Channel 1 = red, channel 2 = green, both = yellow. The OBS plugin drives the agreed scheme: red = idle, green blink = waiting, green = 1080p, yellow = 720p, red breathe = recording, red fast blink = streaming, alternating = both, red blink = HDCP. Verified by the user in OBS (all states matched; live streaming not tried). `docs/batches/L2-led.md`.
 - Board photo cross-check (spec §13): the transmitter is an ADV7513 and the "GL730" is a CS42L73-family part. The user's AVerMedia GC551 driver installer was analysed as data (unpacked by parsing, never run; spec §14). It is the same code base, with the same FPGA registers and the same recovery workaround. **It has no fix for the console-dock drops.** New in it: 59.94/60 Hz detection and an HDCP-handshake option.
+
+## Work block 2026-11-20 late evening: optimisation, settings, status screens
+- **Hide stalls** (`c684344`, not yet measured on the card): the last frame is held for up to 3 s, audio gaps are filled with silence (overlap trimmed), stall detection is 250 ms (was 500), and the quick retry is 100 ms (was 300). Before: each stall was about 1.3 s of black, and OBS added 21 ms of audio buffering after some restarts.
+- **Status screens** (own design, decision 012): NO SIGNAL, OUT OF RANGE (with mode), CONNECTING, PROTECTED, CARD NOT FOUND. Rendered and checked as images; tests on 5 sizes.
+- **Plugin settings:** LED status, status screens, hold frame, pass-through supervision. They take effect at runtime.
+- **Optimisation:** copy-free frame hand-off from the ring (saves one 4 MB memcpy per frame, about 250 MB/s at 1080p60); per-session audio buffer (was a shared static).
+- **Proposed, awaiting approval:** S1 card picture adjustment (CP 0x3A/0x3B/0x3C + 0x3E bit 7), `docs/batches/S1-picture-adjust.md`.
+- Tests: test_core 681, test_capture 40, test_parser 21, all pass.
+- **Not installed in OBS yet:** OBS was open. The new plugin needs OBS closed, then `scripts/install-obs-plugin.sh`. The user still has the 15-minute stall test to run with it.

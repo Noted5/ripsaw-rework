@@ -1,0 +1,35 @@
+# Batch S1: picture adjustment on the card (brightness, contrast, saturation), proposal
+
+Status: **proposed, not approved.** Nothing in this batch is in code or has been sent.
+
+## Why
+The Windows driver lets its app adjust brightness, contrast and saturation on the card. The registry keys are `HDMI_Brightness`, `HDMI_Contrast` and `HDMI_Saturation`, with INF defaults 0x00, 0x80 and 0x80. The ADV7604 does the adjustment in hardware (its CP block), before the picture reaches USB. The goal is to expose the same three sliders in the OBS source's properties.
+
+OBS can already do this in software with a Color Correction filter. The card-side version costs no GPU and also changes the picture the card sends over USB. It does **not** change the HDMI pass-through, because the transmitter takes the receiver's output before the CP adjustment. That last point is `INFERRED` and will be checked by looking at the Lenovo during the test.
+
+## Evidence (static, Ripsaw driver, Ghidra project `~/Code/ripsaw-build/ghidra`, written in my own words) `OBSERVED`
+All writes go to the ADV7604 **CP map** (I²C 0x44, wire address 0x22) through the driver's field-write helper (`0x4174c`: map, register, mask, shift, value):
+| function | register | field | value |
+|---|---|---|---|
+| `ADIAPI_RxCpSetContrast` (`0x3f1f4`) | CP **0x3A** | whole byte | contrast, 0x80 = neutral |
+| `ADIAPI_RxCpSetSaturation` (`0x3f298`) | CP **0x3B** | whole byte | saturation, 0x80 = neutral |
+| `ADIAPI_RxCpSetBrightness` (`0x3f3a8`) | CP **0x3C** | whole byte | brightness, 0x00 = neutral (signed) |
+| video-adjust enable (`0x3f1c4`) | CP **0x3E** | bit 7 (mask 0x80) | 1 = apply the three values above |
+The driver adds a small per-mode offset to brightness and contrast (`GetBrightnessOffset` / `GetContrastOffset`, tables by input format). Those offsets are **not** part of this proposal: the plugin's neutral position sends the neutral values. Hue is listed in the registry, but the Ripsaw build has no hue write, so it is left out.
+
+## Proposed steps (each needs approval before it goes on the allowlist)
+1. **Read first (already allowed, R5 = CP map reads):** CP 0x3A–0x3E, to record the current values. With OBS closed: `ripsawctl i2cdump 44 3a 5`.
+2. **S1-W, writes:**
+   - `01 22 01 3A VV`, `01 22 01 3B VV`, `01 22 01 3C VV` for any VV (the slider value).
+   - `01 22 01 3E VV`, where VV is exactly the value read in step 1 with bit 7 set, or that value as read (to switch it off). Both values are pinned in the allowlist after the read; no other 0x3E value is accepted.
+3. **Test:**
+   - Set brightness, contrast and saturation to visible values while the console shows a menu. The user compares the OBS preview and the Lenovo.
+   - Return to neutral, check the picture against the earlier colour test, then switch the enable bit off.
+
+Guard: the receiver is locked and the CP map answers the read. Stop at the first unacknowledged write.
+
+Risk: low. These are image-processing registers that the shipping driver writes whenever the user moves a slider. They don't touch the HDMI link, EDID, HDCP or any memory. A wrong value only changes the picture until it is set back, or until the next power-on resets the chip.
+
+## OBS integration after approval
+- The source properties get "Card brightness / contrast / saturation" sliders, neutral by default. The session worker applies a change between polls and re-applies it after every bring-up, because the chip resets on power-on.
+- When all three are neutral, the enable bit is switched off, so a default setup sends exactly what it sends today.
