@@ -47,3 +47,7 @@ Direct-port operation, other modes (720p60, 1080p30, mode changes), HDMI unplug/
 - OBS 33.0.1 log: `[obs-ripsaw] loaded (libripsaw, arm64)` at start-up. After the user added the "Razer Ripsaw" source: state init → bring-up ("video: already up") → **state streaming, 1920x1080 UYVY 60p, 48 kHz stereo, 0.3 s after adding the source**. USB transcript `~/Library/Logs/obs-ripsaw/transcript-2026-11-20-141801.txt`: 193 OUT transfers, 0 refused. `OBSERVED`
 - User: **picture and audio in OBS.** `OBSERVED` by the user.
 - Not yet measured: end-to-end latency in OBS, a long OBS session, colour range/space correctness against a test pattern.
+
+## Latency (2026-11-20)
+**Capture latency, automated** (`ripsawctl latency 20`, `tools/latency/clock.html` full screen on the Ripsaw display; transcript `captures/transcripts/2026-11-20-142257-latency.txt`): 1,184 frames in 20 s, **1,184 decoded** (0 torn or missing). Time from the page drawing a timestamp (`requestAnimationFrame`, wall clock) to the frame being complete in libripsaw: **min 31.0 ms, median 48.0 ms, mean 49.5 ms, p95 65.0 ms, max 66.1 ms**. `OBSERVED`
+This includes the Mac's own compositor and scan-out (the page draws before the frame is shown, typically 1–2 refreshes), the HDMI link, the card's whole-frame buffering and USB. Timestamps are whole milliseconds.
