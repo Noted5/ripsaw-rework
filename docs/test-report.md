@@ -54,3 +54,11 @@ This includes the Mac's own compositor and scan-out (the page draws before the f
 
 **End-to-end into OBS, screenshot** (user's Cmd-Shift-3 screenshot at 14:26:07, one sample): the clock on the Mac's main screen reads **14:26:07.297**, and OBS's preview of the Ripsaw source shows **14:26:07.210**. **End-to-end ≈ 87 ms**, under the 100 ms target. `OBSERVED` (one sample)
 Conditions: OBS 33.0.1 canvas running at **30 fps** (status bar "30.00 / 30.00 FPS"), which alone can add up to 33 ms. The main-screen clock and the OBS preview each have up to one refresh of display uncertainty (±16.7 ms at 60 Hz). Still to do: more samples, and OBS at 60 fps.
+
+**End-to-end into OBS at 60 fps** (OBS canvas 60.00 fps; three user screenshots at 14:28; main-screen clock vs OBS preview of the Ripsaw source), `OBSERVED`:
+| screenshot | main screen | OBS preview | latency |
+|---|---|---|---|
+| 1 | 14:28:42.010 | 14:28:41.926 | 84 ms |
+| 2 | 14:28:43.492 | 14:28:43.409 | 83 ms |
+| 3 | 14:28:44.822 | 14:28:44.760 | 62 ms |
+**Mean 76 ms, range 62–84 ms**, under the 100 ms target in every sample. Each reading has about ±17 ms of display-refresh uncertainty. For comparison, at 30 fps one sample read 87 ms.
