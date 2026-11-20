@@ -217,11 +217,14 @@ static int run_attempt(rs_session *s)
     rs_frame_info fi;
     rs_tx_watch txw = {0};
     uint64_t next_poll = rs_monotonic_ns() + 1000000000ull;
+    uint64_t last_frame = rs_monotonic_ns();
+    int stalled = 0;
     int have_id = 0;
     uint8_t last_id = 0;
     while (!s->io_stop && !s->stop_req && frame) {
         if (rs_ring_pop(s->ring, frame, RS_FRAME_BYTES, &fi, 100)) {
             s->cnt.frames++;
+            last_frame = fi.t_ns;
             if (have_id) s->cnt.id_gaps += rs_frame_id_gap(last_id, fi.id);
             last_id = fi.id;
             have_id = 1;
@@ -231,6 +234,11 @@ static int run_attempt(rs_session *s)
             }
         }
         uint64_t now = rs_monotonic_ns();
+        if (now - last_frame > 2000000000ull) { /* no complete frame for 2 s: HDMI lost or mode changed */
+            slog(s, "no frames for 2 s (HDMI signal lost or changed): restarting");
+            stalled = 1;
+            break;
+        }
         if (now >= next_poll) {
             next_poll = now + 1000000000ull;
             s->cnt.frames_rejected = s->a.st.frames_incomplete + s->a.st.frames_bad_trailer + s->a.st.frames_truncated +
@@ -245,7 +253,7 @@ static int run_attempt(rs_session *s)
     free(frame);
     s->io_stop = 1;
     pthread_join(th, NULL);
-    int result = s->stop_req ? RS_OK : (s->io_status != RS_OK ? s->io_status : RS_ERR_IO);
+    int result = s->stop_req ? RS_OK : stalled ? RS_ERR_TIMEOUT : (s->io_status != RS_OK ? s->io_status : RS_ERR_IO);
     if (s->io_status != RS_ERR_NO_DEVICE) {
         int sr = rs_run_batch(s->t, &stop, &failed); /* approved stop: idle + flush */
         slog(s, "stop sequence: %s", rs_status_name(sr));

@@ -170,7 +170,13 @@ static void sess_audio(void *ctx, const rs_audio_buffer *a)
 static void sess_state(void *ctx, rs_state st, int status, const char *detail)
 {
     (void)ctx;
-    printf("state: %s (%s) %s\n", rs_state_name(st), rs_status_name(status), detail ? detail : "");
+    struct timespec rt;
+    clock_gettime(CLOCK_REALTIME, &rt);
+    struct tm tmv;
+    localtime_r(&rt.tv_sec, &tmv);
+    char hms[16];
+    strftime(hms, sizeof hms, "%H:%M:%S", &tmv);
+    printf("%s.%03ld state: %s (%s) %s\n", hms, rt.tv_nsec / 1000000L, rs_state_name(st), rs_status_name(status), detail ? detail : "");
     fflush(stdout);
 }
 static void sess_log(void *ctx, const char *line) { (void)ctx; printf("  %s\n", line); fflush(stdout); }
