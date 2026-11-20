@@ -124,9 +124,12 @@ static void side_cb(void *ctx, const uint8_t *p, size_t n)
     }
 }
 
+static FILE *g_raw; /* debug: RS_RAW_FILE dumps the raw EP 0x83 stream (reads only) */
+
 static void io_sink(void *ctx, const uint8_t *data, size_t len, int status)
 {
     rs_session *s = ctx;
+    if (g_raw && len) fwrite(data, 1, len, g_raw);
     if (status == RS_OK) s->cnt.usb_ok++;
     else if (status == RS_ERR_TIMEOUT) s->cnt.usb_timeouts++;
     else s->cnt.usb_errors++;
@@ -241,6 +244,8 @@ static int run_attempt(rs_session *s)
     s->audio_tail_n = 0;
     s->io_stop = 0;
     s->io_status = RS_OK;
+    const char *rawp = getenv("RS_RAW_FILE");
+    if (rawp && !g_raw) g_raw = fopen(rawp, "wb");
     pthread_t th;
     pthread_create(&th, NULL, io_thread, s);
     struct timespec qd = {0, 50 * 1000000L};
@@ -315,6 +320,12 @@ static int run_attempt(rs_session *s)
     free(frame);
     s->io_stop = 1;
     pthread_join(th, NULL);
+    if (g_raw) { fclose(g_raw); g_raw = NULL; }
+    slog(s, "parser: units %llu ok %llu truncated %llu bad_trailer %llu stray_markers %llu side_blocks %llu bad_hdr %llu side_too_long %llu",
+         (unsigned long long)s->a.parser.st.units_begun, (unsigned long long)s->a.parser.st.units_ok,
+         (unsigned long long)s->a.parser.st.units_truncated, (unsigned long long)s->a.parser.st.units_bad_trailer,
+         (unsigned long long)s->a.parser.st.stray_markers, (unsigned long long)s->a.parser.st.side_blocks,
+         (unsigned long long)s->a.parser.st.bad_header_checksum, (unsigned long long)s->a.parser.st.side_too_long);
     if (went_protected && !s->stop_req && s->io_status != RS_ERR_NO_DEVICE) {
         int sr = rs_run_batch(s->t, &stop, &failed);
         slog(s, "stop sequence (HDCP): %s", rs_status_name(sr));
