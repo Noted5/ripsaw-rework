@@ -1,0 +1,40 @@
+# Razer Ripsaw on macOS (Apple silicon)
+
+Native, userspace support for the Razer Ripsaw HD capture card (RZ20-0178, USB `1532:0D00`) on Apple-silicon Macs. The card's Windows driver cannot run on macOS. This project re-implements the card's USB protocol in C over libusb, from static analysis of the driver. It is an independent interoperability implementation, not affiliated with Razer or AVerMedia (see `NOTICE`).
+
+## What works (tested on the real card, 2026-11-20)
+- **Video capture**: 1920×1080 at 60 fps, UYVY. 10-minute run: 0 dropped frames, 0 USB errors. 50/50 clean stop/start cycles.
+- **Audio capture**: the HDMI source's audio, 16-bit stereo 48 kHz.
+- **HDMI pass-through** (HDMI OUT to a monitor): picture with correct colours and HDMI audio. It recovers by itself after the monitor is switched off and on.
+- **OBS Studio** (33.0.1): source "Razer Ripsaw" with picture and audio.
+- One-command bring-up from power-on in about 3.5 s.
+
+## Not done / not tested yet
+- Modes other than 1080p60, and mode changes mid-stream.
+- Unplug/replug soak tests, sleep/wake, latency measurement, long OBS sessions, fuzzing.
+- System-wide camera (QuickTime, Zoom: Phase 5). HDCP-protected sources are refused by design.
+
+## Requirements
+- Apple-silicon Mac, Homebrew `libusb` and `cmake`.
+- The card's EDID image, extracted locally from the Razer driver package into `re/extracted/edid_0x56e00.bin`. It is never committed; its SHA-256 is pinned.
+- For OBS: OBS Studio 33.x, plus the libobs 33.0.1 headers and SIMDe v0.8.2 headers in `~/Code/ripsaw-build/` (see `docs/decisions/009-libripsaw-and-obs-plugin-build.md`).
+
+## Build and use
+```bash
+cmake -S . -B ~/Code/ripsaw-build/main && cmake --build ~/Code/ripsaw-build/main
+scripts/ripsaw-up.sh                         # bring the card up (video, audio, pass-through)
+~/Code/ripsaw-build/main/ripsawctl session 10  # stream 10 s through libripsaw, print counters
+```
+
+## OBS plugin
+```bash
+scripts/install-obs-plugin.sh    # quit OBS first; builds, installs, signs ad-hoc
+scripts/uninstall-obs-plugin.sh  # removes it again
+```
+Then in OBS: Sources → + → **Razer Ripsaw**. No `sudo` and no System Settings change are needed. Only one program can use the card at a time (OBS or `ripsawctl`).
+
+## Safety
+Every USB command the software can send is on a reviewed allowlist (`docs/write-allowlist.md`) and is checked before sending. Flash, EEPROM and security-chip commands are never sent. Every transfer is logged to a transcript (`captures/transcripts/`, or `~/Library/Logs/obs-ripsaw/` for OBS).
+
+## Docs
+`STATUS.md` (live state), `docs/protocol-spec.md`, `docs/test-report.md`, `docs/decisions/`, `docs/batches/`.
