@@ -16,6 +16,7 @@
  *   ripsawctl live --send FILE N   batch L (approved 2026-11-20): real capture start (no reg 0x08), N x 64 KiB to FILE, then idle
  *   ripsawctl run SECONDS [FRAME_FILE]  continuous capture (approved batches L/R), stats every second
  *   ripsawctl audiofmt --send       batch A: FPGA reg 0x07 := 0x0F (audio input), read before/after
+ *   ripsawctl glreset --send        batch G1: GL730 reset pulse on PCA9539A pin 1.7 (guarded)
  *   ripsawctl capture FILE N   read N x 64 KiB from EP 0x83 into FILE; sends nothing to the card
  *   ripsawctl i2cget ADDR REG   one-byte I2C read (hex); refused unless on the allowlist
  * Every run writes a transcript to captures/transcripts/ (or --transcript FILE). */
@@ -130,7 +131,7 @@ static const char *speed_name(int s)
 
 static int usage(void)
 {
-    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send|capture FILE N|live --send FILE N|run SECONDS [FRAME_FILE]|audiofmt --send\n");
+    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send|capture FILE N|live --send FILE N|run SECONDS [FRAME_FILE]|audiofmt --send|glreset --send\n");
     return 2;
 }
 
@@ -156,15 +157,18 @@ int main(int argc, char **argv)
     int is_live = strcmp(cmd, "live") == 0;
     int is_run = strcmp(cmd, "run") == 0;
     int is_afmt = strcmp(cmd, "audiofmt") == 0;
+    int is_glreset = strcmp(cmd, "glreset") == 0;
     int is_release = strcmp(cmd, "release") == 0;
     int is_rxreset = strcmp(cmd, "rxreset") == 0;
     int is_rxstatus = strcmp(cmd, "rxstatus") == 0;
     if (strcmp(cmd, "list") != 0 && strcmp(cmd, "probe") != 0 && !is_get && !is_release && !is_rxreset &&
-        !is_rxstatus && !is_dump && !is_edid && !is_rxpower && !is_stream && !is_v1 && !is_v2 && !is_capture && !is_live && !is_run && !is_afmt)
+        !is_rxstatus && !is_dump && !is_edid && !is_rxpower && !is_stream && !is_v1 && !is_v2 && !is_capture && !is_live && !is_run && !is_afmt && !is_glreset)
         return usage();
     unsigned long gaddr = 0, greg = 0, gcount = 1;
     static uint8_t edid[256];
-    if (is_afmt) {
+    if (is_glreset) {
+        if (nargs != 1 || strcmp(args[0], "--send") != 0) return usage();
+    } else if (is_afmt) {
         if (nargs != 1 || strcmp(args[0], "--send") != 0) return usage();
     } else if (is_run) {
         char *e = NULL;
@@ -321,6 +325,39 @@ int main(int argc, char **argv)
             printf("IO 0xF3..0xFE (sub-map addresses) =");
             for (int k = 0; k < 12; k++) printf(" %02X", rx.io_map_addr[k]);
             printf("\n");
+        }
+    }
+    if (is_glreset) {
+        uint8_t out1 = 0, cfg1 = 0, after = 0, probe = 0;
+        int r = rs_i2c_read8(t, 0xE8, 0x03, &out1);
+        if (r == RS_OK) r = rs_i2c_read8(t, 0xE8, 0x07, &cfg1);
+        if (r != RS_OK || out1 != 0x4F || cfg1 != 0x09) {
+            printf("guard failed (output P1 0x%02X, config P1 0x%02X, %s). Nothing sent.\n", out1, cfg1, rs_status_name(r));
+            rc = 1;
+        } else {
+            static rs_batch b;
+            static const uint8_t hi[5] = {0x01, 0x74, 0x01, 0x03, 0xCF}, lo[5] = {0x01, 0x74, 0x01, 0x03, 0x4F};
+            const uint8_t *seq[3] = {hi, lo, hi};
+            memset(&b, 0, sizeof b);
+            for (int k = 0; k < 3; k++) {
+                rs_step *sp = &b.step[b.n++];
+                sp->kind = RS_STEP_WRITE;
+                memcpy(sp->pkt, seq[k], 5);
+                sp->len = 5;
+                sp->note = k == 1 ? "GL730 reset: pin 1.7 := 0" : "pin 1.7 := 1";
+                if (k < 2) { rs_step *w = &b.step[b.n++]; w->kind = RS_STEP_SLEEP; w->ms = 5; w->note = "5 ms"; }
+            }
+            size_t failed = 0;
+            r = rs_run_batch(t, &b, &failed);
+            if (r == RS_OK) r = rs_i2c_read8(t, 0xE8, 0x03, &after);
+            printf("GL730 reset pulse (pin 1.7: 1, 0, 1): %s; output P1 now 0x%02X\n", rs_status_name(r), after);
+            if (r == RS_OK) {
+                struct timespec qd = {0, 10 * 1000000L};
+                nanosleep(&qd, NULL);
+                int pr = rs_i2c_read8(t, 0x94, 0x00, &probe);
+                printf("GL730 probe, reg 0x00: %s%s\n", rs_status_name(pr), pr == RS_OK ? "" : " (no answer)");
+                if (pr == RS_OK) printf("  value 0x%02X\n", probe);
+            } else rc = 1;
         }
     }
     if (is_afmt) {

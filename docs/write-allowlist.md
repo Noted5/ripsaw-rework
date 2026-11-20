@@ -39,6 +39,7 @@ Opcodes 0x05, 0x06, 0x07, 0x08, 0x09 (AT88 security chip), 0x0D, 0x15 (flash wri
 | R4 | `02 36 01 01 RR`, any RR | one-byte read of ADV7604 EDID map (0x6C) | IO 0xFA = 0x6C read on the card |
 | R5 | `02 22 01 01 RR`, any RR | one-byte read of ADV7604 CP map (0x44) | IO 0xFD = 0x44 read on the card |
 | R6 | `02 26 01 01 RR`, any RR | one-byte read of ADV7604 AFE map (0x4C) | IO 0xF8 = 0x4C read on the card |
+| R7 | `02 4A 01 01 RR`, RR in 0x00–0x7F except 0x04 and 0x62–0x7D | one-byte read of the GL730 audio mixer (0x94) | exactly the set the driver reads back (`0x3bc68`); approved by the user 2026-11-20 |
 
 ## Approved writes (in code)
 
@@ -54,6 +55,7 @@ Opcodes 0x05, 0x06, 0x07, 0x08, 0x09 (AT88 security chip), 0x0D, 0x15 (flash wri
 | Batch | Entries | Rule | Result on the card |
 |---|---|---|---|
 | V: board configuration (`docs/batches/V-board-config.md`) | V1-a `01 74 01 03 4F`, V1-b `01 74 01 07 09`, V2-a `01 74 01 02 62` (V2-b = W3/W5 bytes), V2-c `01 18 01 8A 02`, V2-d `01 18 01 0D 80` | `boardcfg --send` (guard: output P1 0xCF, config P1 0x89); `vxmode --send` (guard: output P0 0x72, config P0 0x00, VX8897 0x8A/0x0D = 0x00; re-checked after the reset pulse) | Approved by the user 2026-11-19. |
+| G1: GL730 reset release (`docs/batches/G-gl730-audio-mixer.md`) | **G1** `01 74 01 03 CF`, with V1-a `01 74 01 03 4F`: pulse CF, 5 ms, 4F, 5 ms, CF | `ripsawctl glreset --send` (guard: output P1 0x4F, config P1 0x09) | Approved by the user 2026-11-20. |
 | A: FPGA audio input (`docs/batches/A-audio.md`) | **A-FMT** `01 10 01 07 0F` | `ripsawctl audiofmt --send` | Approved by the user 2026-11-20. |
 | R: stream restart (`docs/batches/R-restart.md`) | **R-FLUSH** `14` (1 byte); start = F-FMT, F-RES, F-FR, `14`, 100 ms, L-IDLE, 100 ms, F-WORK; stop = L-IDLE, `14` | used by `ripsawctl run` for every start and stop | Approved by the user 2026-11-20. |
 | L: live capture (`docs/batches/L-live-capture.md`) | F-FMT, F-RES, F-FR, F-WORK (already approved) + **L-IDLE** `01 10 01 05 00`; no reg 0x08 write | `live --send` after a cold bring-up | Approved by the user 2026-11-20. |

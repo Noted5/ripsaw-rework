@@ -51,6 +51,9 @@ static const rs_allow_entry ALLOW[] = {
     {"V2-a", 0x01, 5, {0x01, 0x74, 0x01, 0x02, 0x62}}, /* VX8897 reset: pin 4 := 0 (V2-b = W3/W5 bytes) */
     {"V2-c", 0x01, 5, {0x01, 0x18, 0x01, 0x8A, 0x02}}, /* VX8897 0x8A := 0x02 */
     {"V2-d", 0x01, 5, {0x01, 0x18, 0x01, 0x0D, 0x80}}, /* VX8897 0x0D := 0x80 */
+    /* Batch G1 (docs/batches/G-gl730-audio-mixer.md), approved by the user 2026-11-20:
+     * GL730 reset pulse on PCA9539A pin 1.7 (CF, 4F = V1-a, CF). */
+    {"G1", 0x01, 5, {0x01, 0x74, 0x01, 0x03, 0xCF}},
     /* Batch A (docs/batches/A-audio.md), approved by the user 2026-11-20. */
     {"A-FMT", 0x01, 5, {0x01, 0x10, 0x01, 0x07, 0x0F}}, /* FPGA 0x07 := 0x0F (audio input, INF AUDIO_ENDIAN 0) */
     /* Batch R (docs/batches/R-restart.md), approved by the user 2026-11-20. */
@@ -134,6 +137,13 @@ bool rs_allowlist_check(uint8_t ep, const uint8_t *pkt, size_t len, const char *
                 return true;
             }
         }
+    }
+    /* R7: GL730 (0x94 -> wire 0x4A) one-byte reads of exactly the registers the
+     * driver reads back: 0x00-0x7F except 0x04 and 0x62-0x7D. Approved 2026-11-20. */
+    if (ep == 0x01 && len == 5 && pkt[0] == 0x02 && pkt[1] == 0x4A && pkt[2] == 0x01 && pkt[3] == 0x01 &&
+        pkt[4] <= 0x7F && pkt[4] != 0x04 && !(pkt[4] >= 0x62 && pkt[4] <= 0x7D)) {
+        if (id) *id = "R7";
+        return true;
     }
     if (id) *id = "not on allowlist";
     return false;

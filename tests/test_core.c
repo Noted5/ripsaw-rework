@@ -898,8 +898,26 @@ static void test_allowlist_accepts_audio_format_and_p9(void)
     CHECK(!rs_allowlist_check(0x01, big, 5, &id));
 }
 
+static void test_allowlist_g1_and_gl730_read_pattern(void)
+{
+    const uint8_t g1[] = {0x01, 0x74, 0x01, 0x03, 0xcf};
+    const char *id = NULL;
+    CHECK(rs_allowlist_check(0x01, g1, 5, &id) && strcmp(id, "G1") == 0);
+    int ok = 1;
+    for (unsigned r = 0; r < 0x100; r++) {
+        const uint8_t pkt[] = {0x02, 0x4a, 0x01, 0x01, (uint8_t)r};
+        int expect = r <= 0x7f && r != 0x04 && !(r >= 0x62 && r <= 0x7d);
+        int got = rs_allowlist_check(0x01, pkt, 5, &id);
+        if (got != expect || (got && strcmp(id, "R7") != 0)) ok = 0;
+    }
+    CHECK(ok);
+    const uint8_t gl_write[] = {0x01, 0x4a, 0x01, 0x06, 0xf1}; /* G2 not approved yet */
+    CHECK(!rs_allowlist_check(0x01, gl_write, 5, &id));
+}
+
 int main(void)
 {
+    test_allowlist_g1_and_gl730_read_pattern();
     test_allowlist_accepts_audio_format_and_p9();
     test_allowlist_accepts_flush_opcode_14_only_as_single_byte();
     test_run_start_and_stop_follow_driver_restart_order();
