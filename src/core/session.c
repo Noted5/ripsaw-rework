@@ -211,11 +211,14 @@ static int run_attempt(rs_session *s)
             slog(s, "not ready to stream: FPGA 0x%02X/0x%02X/0x%02X, input %ux%u%s total %ux%u, TMDS %u MHz, %u fps%s", ver, r05,
                  r06, s->mode.width, s->mode.height, s->mode.interlaced ? "i" : "p", s->mode.htotal, s->mode.vtotal,
                  s->mode.tmds_mhz, s->mode.fps, supported ? "" : " (unsupported mode)");
-        else
+        else {
             slog(s, "not ready to stream: FPGA 0x%02X/0x%02X/0x%02X, receiver not locked", ver, r05, r06);
+            rs_rx_pll_gear(s->t, 0); /* P2: back to the input-select gear while there is no lock */
+        }
         return RS_ERR_STATE;
     }
     s->frame_bytes = (size_t)s->mode.width * s->mode.height * 2u;
+    if ((r = rs_rx_pll_gear(s->t, 1)) != RS_OK) return r; /* P2: TMDS PLL gear for the locked clock */
     int enc0 = 0;
     if ((r = rs_rx_read_hdcp(s->t, &enc0)) != RS_OK) return r;
     if (enc0) return protected_wait(s, s->mode.width, s->mode.height);

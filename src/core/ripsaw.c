@@ -128,3 +128,11 @@ int rs_rx_read_status(rs_transport *t, rs_rx_status *st)
     }
     return RS_OK;
 }
+
+int rs_rx_pll_gear(rs_transport *t, int locked)
+{
+    if (t == NULL) return RS_ERR_ARG;
+    int r = i2c_write8(t, 0x68, 0x9D, 0x01);
+    if (r == RS_OK && locked) r = i2c_write8(t, 0x68, 0x9D, 0x00);
+    return r;
+}

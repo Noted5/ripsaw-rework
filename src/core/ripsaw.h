@@ -45,4 +45,8 @@ typedef struct {
  * read patterns R1/R2 only. */
 int rs_rx_read_status(rs_transport *t, rs_rx_status *st);
 
+/* TMDS PLL gear selection (ADI Recommendations 1.2.9; driver 0x41a64 / 0x3e73c): locked = 1 writes
+ * HDMI 0x9D := 0x01 then := 0x00 (re-select the gear for the current clock); locked = 0 writes 0x01. */
+int rs_rx_pll_gear(rs_transport *t, int locked);
+
 #endif

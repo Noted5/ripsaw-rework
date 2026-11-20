@@ -1450,6 +1450,26 @@ static void test_hdcp_detection_and_frame(void)
     CHECK(f[1] == 24); /* corner is background */
 }
 
+static void test_p2_pll_gear(void)
+{
+    const char *id = NULL;
+    const uint8_t p2[] = {0x01, 0x34, 0x01, 0x9D, 0x00};
+    CHECK(rs_allowlist_check(0x01, p2, 5, &id) && strcmp(id, "P2") == 0);
+    tx_buf[0] = 0; /* locked: 1 then 0 */
+    size_t n = strlen(tx_buf);
+    snprintf(tx_buf + n, sizeof tx_buf - n,
+             "OUT ep=0x01 len=5 data=0134019d01 status=OK transferred=5\n"
+             "OUT ep=0x01 len=5 data=0134019d00 status=OK transferred=5\n");
+    rs_transport *t = rs_replay_open_mem(tx_buf);
+    CHECK(t && rs_rx_pll_gear(t, 1) == RS_OK);
+    if (t) t->close(t);
+    tx_buf[0] = 0; /* not locked: back to the input-select value */
+    snprintf(tx_buf, sizeof tx_buf, "OUT ep=0x01 len=5 data=0134019d01 status=OK transferred=5\n");
+    t = rs_replay_open_mem(tx_buf);
+    CHECK(t && rs_rx_pll_gear(t, 0) == RS_OK);
+    if (t) t->close(t);
+}
+
 int main(void)
 {
     test_batch_g2_table_shape_and_allowlist();
@@ -1481,6 +1501,7 @@ int main(void)
     test_run_start_mode_batch();
     test_rx_read_mode_live_registers();
     test_hdcp_detection_and_frame();
+    test_p2_pll_gear();
     test_allowlist_g1_and_gl730_read_pattern();
     test_allowlist_accepts_audio_format_and_p9();
     test_allowlist_accepts_flush_opcode_14_only_as_single_byte();
