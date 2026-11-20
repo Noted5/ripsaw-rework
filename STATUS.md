@@ -78,5 +78,5 @@ Next agreed order (user, 2026-11-20): **audio** (in progress: receiver audio wor
 - Later (Phase 3): move the card to a direct USB-C/USB 3 port on the Mac, without the hub. Keep the Mac's HDMI output connected.
 
 ## Next (2026-11-20)
-1. Phase 4: `libripsaw` session API (bring-up, start/stop, video frames + audio, hot-plug, pass-through supervision) and the OBS source plugin.
+1. Phase 4 (in progress): **libripsaw done and tested on the card** (`rs_bringup`, `rs_session`: 8 s session, 60 fps, 0 rejected/dropped, audio 48 kHz with music, clean stop; `ripsawctl session`). Next: the OBS plugin. It needs the libobs headers for OBS 33.0.1, a download that waits for the user's permission (decision 009).
 2. Quality-bar tests still open: direct USB port, other modes (720p60, 1080p30), HDMI replug, USB hot-unplug, sleep/wake, 100 cycles with leak checks, latency, fuzzing.
