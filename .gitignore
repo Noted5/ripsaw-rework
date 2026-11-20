@@ -22,3 +22,6 @@ re/extracted/
 
 # Raw captures and frames rendered from them (can show the user's screen): never commit
 captures/raw/
+
+# Third-party datasheets (reference only, not ours to redistribute)
+*.pdf
