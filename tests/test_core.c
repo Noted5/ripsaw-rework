@@ -763,11 +763,11 @@ static void test_allowlist_accepts_approved_vx8897_reads_only(void)
 {
     const uint8_t r8a[] = {0x02, 0x18, 0x01, 0x01, 0x8a};
     const uint8_t r0d[] = {0x02, 0x18, 0x01, 0x01, 0x0d};
-    const uint8_t r00[] = {0x02, 0x18, 0x01, 0x01, 0x00};
+    const uint8_t r6e[] = {0x02, 0x18, 0x01, 0x01, 0x6e}; /* above R11's range (0x00-0x6D) */
     const char *id = NULL;
     CHECK(rs_allowlist_check(0x01, r8a, 5, &id) && strcmp(id, "P6") == 0);
     CHECK(rs_allowlist_check(0x01, r0d, 5, &id) && strcmp(id, "P7") == 0);
-    CHECK(!rs_allowlist_check(0x01, r00, 5, &id));
+    CHECK(!rs_allowlist_check(0x01, r6e, 5, &id));
 }
 
 static void test_v1_batch_from_power_on_values(void)
@@ -1162,6 +1162,20 @@ static void test_allowlist_g4_diagnostic(void)
     CHECK(!rs_allowlist_check(0x01, other, 5, &id));
 }
 
+static void test_allowlist_r11_chip30_reads(void)
+{
+    const char *id = NULL;
+    int ok = 1;
+    for (unsigned r = 0; r < 0x100; r++) {
+        const uint8_t pkt[] = {0x02, 0x18, 0x01, 0x01, (uint8_t)r};
+        int expect = r <= 0x6D || r == 0x8A;
+        int got = rs_allowlist_check(0x01, pkt, 5, &id);
+        if (got != expect) ok = 0;
+        if (got && r <= 0x6D && r != 0x0D && strcmp(id, "R11") != 0) ok = 0;
+    }
+    CHECK(ok);
+}
+
 int main(void)
 {
     test_batch_g2_table_shape_and_allowlist();
@@ -1178,6 +1192,7 @@ int main(void)
     test_allowlist_r10_tx_edid_reads();
     test_allowlist_t5_hdmi_audio();
     test_allowlist_g4_diagnostic();
+    test_allowlist_r11_chip30_reads();
     test_allowlist_g1_and_gl730_read_pattern();
     test_allowlist_accepts_audio_format_and_p9();
     test_allowlist_accepts_flush_opcode_14_only_as_single_byte();

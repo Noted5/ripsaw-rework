@@ -298,3 +298,45 @@ Remaining suspects for the break (none confirmed):
 - No writes. Reads have no side effects on an AIC3101. For an unknown VX8897 that is assumed, as for every other chip so far.
 - Fingerprint to compare (TLV320AIC3101 page-0 reset values, recalled from TI's public datasheet, **to be checked against the datasheet before any conclusion**): reg 3 (PLL A) = 0x10, reg 4 (PLL B) = 0x04, reg 0x0B = 0x01, regs 0x0F/0x10 (ADC PGA) = 0x80 (muted), regs 0x11/0x12 = 0xFF (MIC3 not routed), 0x13–0x18 line-input routing ≈ 0x78, DAC volumes 0x2B/0x2C = 0x80 (muted). The driver's own `TI3101Init` writes 0x15 = 0x78 and 0x18 = 0x78, which fits this map.
 - Outcome A: the values match → the chip at 0x30 is (also) the codec, never initialised by us; its start-up becomes the next proposal. Outcome B: they do not → the VX8897 owns 0x30, and the codec lead closes.
+
+## R11 result (approved by the user 2026-11-20, `captures/transcripts/2026-11-20-134457-r11-chip30.txt`)
+Chip at 0x30, bus 0, regs 0x00–0x6D (`OBSERVED`):
+```
+00: 00 00 00 10 04 00 00 00 00 00 02 01 00 c0 30 80
+10: 80 ff ff 78 78 78 78 78 78 06 00 fe 00 00 fe 00
+20: 00 00 00 00 11 00 00 00 00 00 00 80 80 00 00 00
+30: 00 00 00 04 00 00 00 00 00 00 04 00 00 00 00 00
+40: 00 04 00 00 00 00 00 00 04 00 00 00 00 00 00 00
+60: 0c 04 00 00 00 00 02 00 00 00 00 00 00 00        (0x50-0x5F all 00)
+```
+Compared with the TLV320AIC3101 page-0 reset values (TI SLAS520E; HTML datasheet via a fetch agent, table partly model-extracted):
+- **Exact matches on every distinctive register:** 3 = 0x10, 4 = 0x04, 11 = 0x01, 15/16 = 0x80, 17/18 = 0xFF, 19–24 = 0x78, 27/30 = 0xFE, 43/44 = 0x80, 102 = 0x02.
+- Differences: output-level registers 51/58/65/72 read 0x04 (datasheet 0x06), 79/86/93 read 0x00 (0x02). Both are bit 1, a read-only status bit in these registers. Also 36 (ADC flags), 96/97 (interrupt flags): status. 10 = 0x02, 14 = 0x30, 25 = 0x06 are unexplained (possibly status or extraction errors). 13 = 0xC0: bit 7 is our V2 write.
+- **Conclusion: the chip at 0x30 on bus 0 is a TI TLV320AIC3101, at power-on defaults (PLL off, ADC and DAC powered down).** `INFERRED`, strong. The "VX8897 at 0x30" label was wrong: either the board has no VX8897, or it is not at that address. V2's two writes (0x8A, 0x0D bit 7 = headset-detect enable) went to the codec. They are harmless, and the codec's reset clears them.
+
+## Driver's codec start-up for the Ripsaw (emulated `TI3101Init` `0x40d58` with USB PID 0x0D00, bus 0; `out/emu_ti3101.txt`)
+```
+PCA9539A P0 pin 5: 1, 10 ms, 0, 10 ms, 1, 10 ms           codec reset pulse
+0x03 = 0x91   PLL enable, Q/P            0x0B = 0x01   PLL R = 1
+0x04 = 0x10   PLL J = 4                  0x08 = 0xC0   BCLK + WCLK outputs: codec is I2S master
+0x05 = 0x00, 0x06 = 0x00   PLL D = 0     0x09 = 0x30   I2S, 32-bit words
+0x0C = 0x00   digital filter off         0x15 = 0x78, 0x18 = 0x78   MIC1 paths disconnected
+0x0F = 0x0D, 0x10 = 0x0D   ADC PGA +6.5 dB, unmuted
+0x16 = 0x1C, 0x13 = 0x1C   LINE1R → right ADC, LINE1L → left ADC, 0 dB, ADC powered
+0x0F = 0x0D, 0x10 = 0x0D   (repeated by the driver)
+```
+Bit meanings come from the datasheet summary. The values are the driver's, from the branch for this exact USB product ID. `OBSERVED` (code) / `INFERRED` (meaning).
+Reading: the codec is the **line-in ADC** ("external" input of the GL730) and the **master of that I2S port's bit and word clocks**. Its DAC (headphone output) is left powered down. Whether its clocks also pace the GL730's other ports (and so the HDMI "game" path) is not known. `GUESSED`
+
+## C1 (proposed): the driver's Ripsaw codec start-up, exact
+```
+01 74 01 02 52   PCA9539A output P0 := 0x52 (pin 5 low; other pins unchanged from 0x72)
+(10 ms)
+01 74 01 02 72   pin 5 high again
+(10 ms)
+01 18 01 03 91 | 01 18 01 04 10 | 01 18 01 05 00 | 01 18 01 06 00 | 01 18 01 0b 01
+01 18 01 08 c0 | 01 18 01 09 30 | 01 18 01 0c 00 | 01 18 01 15 78 | 01 18 01 18 78
+01 18 01 0f 0d | 01 18 01 16 1c | 01 18 01 10 0d | 01 18 01 13 1c | 01 18 01 0f 0d | 01 18 01 10 0d
+```
+Guard: PCA output P0 = 0x72, codec reg 3 = 0x10 (still at defaults). Undo: the reset pulse alone returns the codec to defaults.
+Test: capture with music. The external (line-in) path may now show the codec's ADC idle noise instead of today's noise. The decisive check is whether the HDMI music appears in the capture or in the Lenovo's headphones.
