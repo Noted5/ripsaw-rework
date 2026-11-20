@@ -174,3 +174,14 @@ Route: OBS's own Camera Extension, fed by the obs-ripsaw source (decision 011). 
 - **QuickTime Player / Photo Booth show the console picture through OBS Virtual Camera** (user-confirmed).
 - Not tested: Zoom and Safari (WebRTC). They use the same macOS camera API, so they are expected to work, but this is `INFERRED`. My own ffmpeg recording from the camera stalled, likely on a camera-permission prompt for the terminal, so there is no frame-rate measurement through the virtual camera.
 - Video only: audio stays in OBS.
+
+## Hub comparison with the console dock (2026-11-20, OBS, 1080p60) `OBSERVED`
+The user reported fewer audio stutters and frame drops on the first USB hub. Counters from OBS's once-a-minute stats lines are below. A "streaming minute" is a stats interval with at least 3,000 new frames. Missing frames are counted as frame-ID gaps.
+| run | hub | streaming min | missing frames | per min | stalls (restart) | per min |
+|---|---|---|---|---|---|---|
+| 18:27–19:09 (30-min run) | 1st (GenesysLogic, shared with Ethernet) | 41 | 109 | 2.66 | 8 | 0.20 |
+| 19:52–20:27 | 2nd (its own hub, nothing else attached) | 31 | 236 | **7.61** | 9 | 0.29 |
+| 23:06–23:23 | 1st, back again | 17 | 9 | **0.53** | 2 (one 4 s after start) | 0.12 |
+- **The hub matters.** The second hub had about 3–14 times more missing frames per minute than the first hub. This confirms the user's observation, and corrects the earlier "hubs ruled out" note, which compared only the kind of loss, not the rate.
+- Caveats: the 18:27 run used the older 2 s stall threshold and came before P2. The console and its content differed between runs (menus vs gameplay). The newest run is short (17 min). The ordering hub 1 < hub 2 holds in both hub-1 runs.
+- Not yet at zero, even on the first hub (0.5 missing frames per minute, a stall every ~8 min). A direct USB 3 port would be the next comparison; this Mac only has USB 2.0 direct, which is too slow.

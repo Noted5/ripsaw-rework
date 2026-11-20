@@ -14,7 +14,7 @@ Native, userspace support for the Razer Ripsaw HD capture card (RZ20-0178, USB `
 ## Known limitations
 - **HDCP:** protected input is never captured. libripsaw shows a "PROTECTED CONTENT / HDCP" frame instead. macOS HDCP-encrypts its output to this card on every connect, so a Mac cannot be a capture source. Pass-through to a monitor is unaffected.
 - **Some sources:** with a Nintendo-console dock as source (same cable as the clean Mac tests), the card mis-frames a few frames per minute (it flags them; they are dropped) and stalls about every few minutes (automatic recovery in about 1.2 s). Use HDMI pass-through for playing. It is unaffected and adds no delay.
-- **USB hub matters:** the user saw fewer audio stutters and video frame drops on the first USB hub than on the second (the card is currently on the second one). Use the hub that works best for you.
+- **USB hub matters:** with the console dock, one hub lost 7.6 frames per minute and another 0.5 (measured, `docs/test-report.md`). If you see stutters, try another USB 3 hub or port.
 - 720p, 1080p50/30/24 tested; 480p/576p not tested (no source available); interlaced modes are refused.
 
 ## Not done / not tested yet
