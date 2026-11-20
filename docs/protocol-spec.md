@@ -333,3 +333,9 @@ Findings, compared with `Ripsawx64.sys` (`DriverVer 04/19/2017, 3.3007.64.78`; b
 - **Not found:** anything aimed at sources that send badly framed or unstable HDMI. That means no extra equaliser, TMDS or sync-filter writes tied to errors, and no different stream-error handling we could adopt. `INFERRED` (named code checked; unnamed stream-pin code not compared line by line).
 
 Conclusion: the newer AVerMedia driver gives no new lever for the console-dock frame drops. They remain a known limitation (README). The practical lever is the USB hub the user found better.
+
+Additional notes from the iXBT review (ixbt.com/divideo/avermedia-gc550.shtml, 10 July 2015, AVerMedia Live Gamer Extreme = GC550), as reported by the reviewer:
+- The GC550 has one two-colour LED: blue = standby, red = recording. The Ripsaw's LED channels are red and green (L2 test), so the rebrand uses a different LED. Channel 1 = red matches the review's "recording" colour. `OBSERVED` (review) / `INFERRED` (comparison)
+- HDMI pass-through works only while the card is powered over USB and running. Measured pass-through delay: 6 frames at 250 fps = **24 ms**. We haven't measured the Ripsaw's pass-through delay.
+- Inputs listed: 1080p60/50/30/25/24, 1080i60/50, 720p60/50, plus lower modes; capture up to 1080p60. HDCP-protected recording is not supported (spec table). Both agree with our findings (interlaced modes are refused by libripsaw).
+- The review has nothing on USB controller or hub compatibility, or on dropped frames.
