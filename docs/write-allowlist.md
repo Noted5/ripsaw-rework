@@ -61,6 +61,7 @@ Opcodes 0x05, 0x06, 0x07, 0x08, 0x09 (AT88 security chip), 0x0D, 0x15 (flash wri
 | R8: suspected TI AIC3101 codec reads (bus 1) | **R8**: `04 18 01 01 RR`, RR = 0x00–0x6D (read-only) | `ripsawctl i2cdump1 30 RR N` | Approved by the user 2026-11-20. |
 | R9: ADV7511 HDMI transmitter main-map reads | **R9**: `02 3D 01 01 RR`, RR = 0x00–0xFF (read-only) | `ripsawctl i2cdump 7a RR N` | Approved by the user 2026-11-20. |
 | T1: ADV7511 power-up (`docs/batches/T-hdmi-transmitter.md`) | **T1**: `01 3D 01 RR VV` where (RR, VV) is in `RS_BATCH_T1` (`src/core/batch_t.c`, 106 entries) | `ripsawctl txinit --send` (guard: ID 75 11, 0x41 bit 6 set) | Approved by the user 2026-11-20. |
+| T2: ADV7511 unmute | **T2**: `01 3D 01 D5 00` | `ripsawctl txunmute --send` (guard: ID 75 11, powered, 0xD5 = 0x01) | Approved by the user 2026-11-20. |
 | A: FPGA audio input (`docs/batches/A-audio.md`) | **A-FMT** `01 10 01 07 0F` | `ripsawctl audiofmt --send` | Approved by the user 2026-11-20. |
 | R: stream restart (`docs/batches/R-restart.md`) | **R-FLUSH** `14` (1 byte); start = F-FMT, F-RES, F-FR, `14`, 100 ms, L-IDLE, 100 ms, F-WORK; stop = L-IDLE, `14` | used by `ripsawctl run` for every start and stop | Approved by the user 2026-11-20. |
 | L: live capture (`docs/batches/L-live-capture.md`) | F-FMT, F-RES, F-FR, F-WORK (already approved) + **L-IDLE** `01 10 01 05 00`; no reg 0x08 write | `live --send` after a cold bring-up | Approved by the user 2026-11-20. |

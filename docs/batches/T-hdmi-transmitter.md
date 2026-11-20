@@ -163,3 +163,10 @@ After: R9 dump (0x41, 0x42, 0x9E, 0xD5) and look at the Lenovo.
 ## T2 (proposed): unmute, one write
 `01 3D 01 D5 00` (0xD5 := 0x00). This is the driver's unmute path (`TXAPI_MuteOutput` → `0x52f1c(0)` clears bit 0 when the mute flags are clear, after PLL lock), and it is the chip's reset default. `INFERRED`. Undo: `01 3D 01 D5 01` (already in T1).
 Expected: the Lenovo shows the Mac's picture (DVI, no audio yet). HDMI mode and audio on the pass-through are later steps (0xAF bit 1, the audio packet enables in 0x44, N/CTS), still to be traced.
+
+## After T1: the Lenovo shows solid bright green (user, 2026-11-20)
+First light on the pass-through: the monitor now gets a signal. `OBSERVED` by the user.
+Why green: 0x18 = 0xAA (bit 7 set) turns the transmitter's colour-space converter on, with YCbCr → RGB coefficients (0x18–0x2F from T1). The "black image" (0xD5 bit 0) feeds the converter zero-valued samples. Y = Cb = Cr = 0 through a YCbCr → RGB matrix gives R and B below zero, clipped to 0, and a large positive G, so the screen is green. `INFERRED`. It also means the real video into the transmitter is expected as YCbCr, which matches the receiver's UYVY output.
+
+## T2 result (approved by the user 2026-11-20, sent)
+- Guard passed (ID 75 11, powered, 0xD5 = 0x01). Write acknowledged (`captures/transcripts/2026-11-20-041811-txunmute.txt`). Read-back: **0xD5 = 0x00**. Everything else is unchanged from after T1: powered, PLL locked (0x9E = 0x16), HPD + monitor sense (0x42 = 0x70). `OBSERVED` (`-041811-tx-after-t2.txt`)

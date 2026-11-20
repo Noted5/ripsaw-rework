@@ -56,6 +56,9 @@ static const rs_allow_entry ALLOW[] = {
     /* Batch G1 (docs/batches/G-gl730-audio-mixer.md), approved by the user 2026-11-20:
      * GL730 reset pulse on PCA9539A pin 1.7 (CF, 4F = V1-a, CF). */
     {"G1", 0x01, 5, {0x01, 0x74, 0x01, 0x03, 0xCF}},
+    /* Batch T2 (docs/batches/T-hdmi-transmitter.md), approved by the user 2026-11-20:
+     * ADV7511 0xD5 := 0x00 (clear black image, the driver's unmute). */
+    {"T2", 0x01, 5, {0x01, 0x3D, 0x01, 0xD5, 0x00}},
     /* Batch A (docs/batches/A-audio.md), approved by the user 2026-11-20. */
     {"A-FMT", 0x01, 5, {0x01, 0x10, 0x01, 0x07, 0x0F}}, /* FPGA 0x07 := 0x0F (audio input, INF AUDIO_ENDIAN 0) */
     /* Batch R (docs/batches/R-restart.md), approved by the user 2026-11-20. */

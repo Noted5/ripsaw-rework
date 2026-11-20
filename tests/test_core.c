@@ -1012,6 +1012,15 @@ static void test_batch_t1_table_and_allowlist(void)
     CHECK(!rs_allowlist_check(0x01, pktmem, 5, &id));
 }
 
+static void test_allowlist_t2_unmute(void)
+{
+    const char *id = NULL;
+    const uint8_t t2[] = {0x01, 0x3D, 0x01, 0xD5, 0x00};
+    CHECK(rs_allowlist_check(0x01, t2, 5, &id) && strcmp(id, "T2") == 0);
+    const uint8_t other[] = {0x01, 0x3D, 0x01, 0xD5, 0x02};
+    CHECK(!rs_allowlist_check(0x01, other, 5, &id));
+}
+
 int main(void)
 {
     test_batch_g2_table_shape_and_allowlist();
@@ -1019,6 +1028,7 @@ int main(void)
     test_allowlist_r8_codec_bus1_reads();
     test_allowlist_r9_tx_main_map_reads();
     test_batch_t1_table_and_allowlist();
+    test_allowlist_t2_unmute();
     test_allowlist_g1_and_gl730_read_pattern();
     test_allowlist_accepts_audio_format_and_p9();
     test_allowlist_accepts_flush_opcode_14_only_as_single_byte();

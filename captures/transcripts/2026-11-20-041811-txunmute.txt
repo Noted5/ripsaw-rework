@@ -1,0 +1,21 @@
+# ripsawctl txunmute
+# 2026-11-20T04:18:11.416 open 1532:0D00: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T04:18:11.417 GET_DESCRIPTOR(string, serial): OK
+# 2026-11-20T04:18:11.417 kernel driver active on interface 0: no
+# 2026-11-20T04:18:11.418 claim interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T04:18:11.418 allowlist R9
+OUT ep=0x01 len=5 data=023d0101f5 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=75
+# 2026-11-20T04:18:11.418 allowlist R9
+OUT ep=0x01 len=5 data=023d0101f6 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=11
+# 2026-11-20T04:18:11.419 allowlist R9
+OUT ep=0x01 len=5 data=023d010141 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=10
+# 2026-11-20T04:18:11.420 allowlist R9
+OUT ep=0x01 len=5 data=023d0101d5 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=01
+# 2026-11-20T04:18:11.420 allowlist T2
+OUT ep=0x01 len=5 data=013d01d500 status=OK transferred=5
+# 2026-11-20T04:18:11.421 release interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T04:18:11.421 closed
