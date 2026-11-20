@@ -928,7 +928,7 @@ static void test_batch_g2_table_shape_and_allowlist(void)
     for (size_t i = 0; i < RS_BATCH_G2_COUNT; i++) {
         const uint8_t pkt[] = {0x01, 0x4A, 0x01, RS_BATCH_G2[i][0], RS_BATCH_G2[i][1]};
         const char *id = NULL;
-        all &= rs_allowlist_check(0x01, pkt, 5, &id) && strcmp(id, "G2") == 0;
+        all &= rs_allowlist_check(0x01, pkt, 5, &id) && (strcmp(id, "G2") == 0 || strncmp(id, "G4-", 3) == 0);
         uint8_t r = RS_BATCH_G2[i][0];
         if (r == 0x04 || (r >= 0x62 && r <= 0x7D)) avoided = 0;
     }
@@ -951,7 +951,7 @@ static void test_allowlist_g3_volume_zero(void)
     CHECK(all);
     CHECK(RS_BATCH_G3_COUNT == 8);
     const char *id = NULL;
-    const uint8_t not_vol[] = {0x01, 0x4A, 0x01, 0x49, 0x00}; /* 0x49 is not a volume register */
+    const uint8_t not_vol[] = {0x01, 0x4A, 0x01, 0x51, 0x00}; /* 0x51 is not a named volume register */
     CHECK(!rs_allowlist_check(0x01, not_vol, 5, &id));
     const uint8_t undo[] = {0x01, 0x4A, 0x01, 0x47, 0x01}; /* undo path stays G2 */
     CHECK(rs_allowlist_check(0x01, undo, 5, &id) && strcmp(id, "G2") == 0);
@@ -1146,6 +1146,22 @@ static void test_allowlist_t5_hdmi_audio(void)
     CHECK(!rs_allowlist_check(0x01, hdcp, 5, &id));
 }
 
+static void test_allowlist_g4_diagnostic(void)
+{
+    static const uint8_t g4[][2] = {{0x45, 0x3F}, {0x46, 0x3F}, {0x49, 0x00}, {0x4A, 0x00}, {0x4B, 0x00}, {0x4C, 0x00}};
+    static const uint8_t restore[][2] = {{0x45, 0x00}, {0x46, 0x00}, {0x49, 0x3F}, {0x4A, 0x3F}, {0x4B, 0x3F}, {0x4C, 0x3F}};
+    int all = 1;
+    for (int i = 0; i < 6; i++) {
+        const uint8_t a[] = {0x01, 0x4A, 0x01, g4[i][0], g4[i][1]}, b[] = {0x01, 0x4A, 0x01, restore[i][0], restore[i][1]};
+        const char *id = NULL;
+        all &= rs_allowlist_check(0x01, a, 5, &id) && rs_allowlist_check(0x01, b, 5, &id);
+    }
+    CHECK(all);
+    const char *id = NULL;
+    const uint8_t other[] = {0x01, 0x4A, 0x01, 0x51, 0x00}; /* TX unnamed input: not in G4 */
+    CHECK(!rs_allowlist_check(0x01, other, 5, &id));
+}
+
 int main(void)
 {
     test_batch_g2_table_shape_and_allowlist();
@@ -1161,6 +1177,7 @@ int main(void)
     test_tx_bringup_guard_refuses_wrong_chip();
     test_allowlist_r10_tx_edid_reads();
     test_allowlist_t5_hdmi_audio();
+    test_allowlist_g4_diagnostic();
     test_allowlist_g1_and_gl730_read_pattern();
     test_allowlist_accepts_audio_format_and_p9();
     test_allowlist_accepts_flush_opcode_14_only_as_single_byte();

@@ -261,3 +261,24 @@ step 3  (unnamed input)  01 4a 01 4b 00, 01 4a 01 4c 00    PC input 4 := 0x00
 - Step 1: if the noise disappears, 0x3F = mute, reading (a). If it grows, 0x3F = more gain, reading (b).
 - Steps 2/3: if either brings the music into the capture, that input is the HDMI path. If 0x00 there turns out to mean mute (reading b), the restore puts it back at once.
 - Label: steps 2/3 write values the driver never writes to those registers (`GUESSED` experiment). It is volatile mixer state, no flash, restored within seconds. A GL730 reset (G1) also clears it.
+
+## G4 result (approved by the user 2026-11-20, sent; `captures/transcripts/2026-11-20-133615-g4-*.txt`)
+All 12 writes acknowledged, 0 refused. Every probe was restored and read back. Music played to "Razer Ripsaw" throughout. Video was 179/179 frames in every capture. Capture audio (16-bit LE stereo, 3 s each), `OBSERVED`:
+| step | change | L rms | range | mean |
+|---|---|---|---|---|
+| baseline | (G3 state) | 1.0 | −3..+4 | +0.44 |
+| 1 | PC external 0x45/46 := 0x3F | **0.0** | **0..0** | 0.00 |
+| 2 | PC input 3 0x49/4A := 0x00 | 1.0 | −3..+4 | +0.44 |
+| 3 | PC input 4 0x4B/4C := 0x00 | 1.0 | −3..+4 | +0.44 |
+
+Conclusions:
+- **0x3F = mute, 0x00 = full level** (reading a). `OBSERVED`, step 1.
+- **The faint noise is the analog "external" input** (the 3.5 mm line/mic ADC, nothing plugged in). `OBSERVED`
+- With external muted, the output is **exact digital zero**, although "game" (0x47/48 = 0x00, full) was open. In steps 2/3 inputs 3 and 4 were opened at full level and added nothing either. **Every digital input of the GL730 receives zeros.** `OBSERVED`
+- So the HDMI audio does not reach the GL730 as non-zero samples. The receiver decodes it (sample packets detected, unmuted, N/CTS valid) and the I2S bus is clocked (the ADV7511 measures CTS 148,501). The samples on the GL730 inputs are zero. The break is between the ADV7604's audio output and the GL730's digital input. `INFERRED`, strong
+- Side note: INF `ENABLE_AUDIO_CAP` = 0 only skips creating a separate audio-capture filter factory (`0x11724`). It does not touch hardware. `OBSERVED`
+
+Remaining suspects for the break (none confirmed):
+1. The **VX8897** sits in the audio path (A/V delay for frame-rate conversion) and passes zeros until its `SetParam` tables are loaded. We only send `SetAllOutputMode`.
+2. An ADV7604 audio-output setting we do not match (which AP pin carries I2S data, MCLK ratio; AFE 0xB5 = 0x00 = 128 fs, which matches the ADV7511's 0x0A ratio set by the driver).
+3. The GL730 game-input interface format (regs 0x0E–0x12) does not match the ADV7604's 24-bit I2S.

@@ -1,0 +1,180 @@
+# ripsawctl glset
+# 2026-11-20T13:36:18.864 open 1532:0D00: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T13:36:18.864 GET_DESCRIPTOR(string, serial): OK
+# 2026-11-20T13:36:18.864 kernel driver active on interface 0: no
+# 2026-11-20T13:36:18.865 claim interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T13:36:18.865 allowlist R7
+OUT ep=0x01 len=5 data=024a010145 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T13:36:18.865 allowlist G4-1
+OUT ep=0x01 len=5 data=014a01453f status=OK transferred=5
+# 2026-11-20T13:36:18.866 allowlist R7
+OUT ep=0x01 len=5 data=024a010145 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=3f
+# 2026-11-20T13:36:18.866 release interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T13:36:18.867 closed
+# ripsawctl glset
+# 2026-11-20T13:36:18.903 open 1532:0D00: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T13:36:18.904 GET_DESCRIPTOR(string, serial): OK
+# 2026-11-20T13:36:18.904 kernel driver active on interface 0: no
+# 2026-11-20T13:36:18.904 claim interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T13:36:18.904 allowlist R7
+OUT ep=0x01 len=5 data=024a010146 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T13:36:18.905 allowlist G4-2
+OUT ep=0x01 len=5 data=014a01463f status=OK transferred=5
+# 2026-11-20T13:36:18.905 allowlist R7
+OUT ep=0x01 len=5 data=024a010146 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=3f
+# 2026-11-20T13:36:18.906 release interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T13:36:18.907 closed
+# ripsawctl glset
+# 2026-11-20T13:36:22.281 open 1532:0D00: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T13:36:22.282 GET_DESCRIPTOR(string, serial): OK
+# 2026-11-20T13:36:22.282 kernel driver active on interface 0: no
+# 2026-11-20T13:36:22.282 claim interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T13:36:22.282 allowlist R7
+OUT ep=0x01 len=5 data=024a010145 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=3f
+# 2026-11-20T13:36:22.283 allowlist G3
+OUT ep=0x01 len=5 data=014a014500 status=OK transferred=5
+# 2026-11-20T13:36:22.283 allowlist R7
+OUT ep=0x01 len=5 data=024a010145 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T13:36:22.284 release interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T13:36:22.284 closed
+# ripsawctl glset
+# 2026-11-20T13:36:22.319 open 1532:0D00: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T13:36:22.320 GET_DESCRIPTOR(string, serial): OK
+# 2026-11-20T13:36:22.320 kernel driver active on interface 0: no
+# 2026-11-20T13:36:22.320 claim interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T13:36:22.320 allowlist R7
+OUT ep=0x01 len=5 data=024a010146 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=3f
+# 2026-11-20T13:36:22.321 allowlist G3
+OUT ep=0x01 len=5 data=014a014600 status=OK transferred=5
+# 2026-11-20T13:36:22.321 allowlist R7
+OUT ep=0x01 len=5 data=024a010146 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T13:36:22.322 release interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T13:36:22.322 closed
+# ripsawctl glset
+# 2026-11-20T13:36:22.355 open 1532:0D00: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T13:36:22.356 GET_DESCRIPTOR(string, serial): OK
+# 2026-11-20T13:36:22.356 kernel driver active on interface 0: no
+# 2026-11-20T13:36:22.357 claim interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T13:36:22.357 allowlist R7
+OUT ep=0x01 len=5 data=024a010149 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=3f
+# 2026-11-20T13:36:22.357 allowlist G4-3
+OUT ep=0x01 len=5 data=014a014900 status=OK transferred=5
+# 2026-11-20T13:36:22.357 allowlist R7
+OUT ep=0x01 len=5 data=024a010149 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T13:36:22.358 release interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T13:36:22.359 closed
+# ripsawctl glset
+# 2026-11-20T13:36:22.393 open 1532:0D00: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T13:36:22.394 GET_DESCRIPTOR(string, serial): OK
+# 2026-11-20T13:36:22.394 kernel driver active on interface 0: no
+# 2026-11-20T13:36:22.394 claim interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T13:36:22.395 allowlist R7
+OUT ep=0x01 len=5 data=024a01014a status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=3f
+# 2026-11-20T13:36:22.395 allowlist G4-4
+OUT ep=0x01 len=5 data=014a014a00 status=OK transferred=5
+# 2026-11-20T13:36:22.395 allowlist R7
+OUT ep=0x01 len=5 data=024a01014a status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T13:36:22.396 release interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T13:36:22.397 closed
+# ripsawctl glset
+# 2026-11-20T13:36:25.767 open 1532:0D00: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T13:36:25.768 GET_DESCRIPTOR(string, serial): OK
+# 2026-11-20T13:36:25.768 kernel driver active on interface 0: no
+# 2026-11-20T13:36:25.768 claim interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T13:36:25.768 allowlist R7
+OUT ep=0x01 len=5 data=024a010149 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T13:36:25.769 allowlist G2
+OUT ep=0x01 len=5 data=014a01493f status=OK transferred=5
+# 2026-11-20T13:36:25.769 allowlist R7
+OUT ep=0x01 len=5 data=024a010149 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=3f
+# 2026-11-20T13:36:25.770 release interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T13:36:25.771 closed
+# ripsawctl glset
+# 2026-11-20T13:36:25.808 open 1532:0D00: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T13:36:25.808 GET_DESCRIPTOR(string, serial): OK
+# 2026-11-20T13:36:25.808 kernel driver active on interface 0: no
+# 2026-11-20T13:36:25.809 claim interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T13:36:25.809 allowlist R7
+OUT ep=0x01 len=5 data=024a01014a status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T13:36:25.809 allowlist G2
+OUT ep=0x01 len=5 data=014a014a3f status=OK transferred=5
+# 2026-11-20T13:36:25.809 allowlist R7
+OUT ep=0x01 len=5 data=024a01014a status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=3f
+# 2026-11-20T13:36:25.810 release interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T13:36:25.811 closed
+# ripsawctl glset
+# 2026-11-20T13:36:25.845 open 1532:0D00: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T13:36:25.846 GET_DESCRIPTOR(string, serial): OK
+# 2026-11-20T13:36:25.846 kernel driver active on interface 0: no
+# 2026-11-20T13:36:25.846 claim interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T13:36:25.846 allowlist R7
+OUT ep=0x01 len=5 data=024a01014b status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=3f
+# 2026-11-20T13:36:25.847 allowlist G4-5
+OUT ep=0x01 len=5 data=014a014b00 status=OK transferred=5
+# 2026-11-20T13:36:25.847 allowlist R7
+OUT ep=0x01 len=5 data=024a01014b status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T13:36:25.848 release interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T13:36:25.848 closed
+# ripsawctl glset
+# 2026-11-20T13:36:25.883 open 1532:0D00: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T13:36:25.884 GET_DESCRIPTOR(string, serial): OK
+# 2026-11-20T13:36:25.884 kernel driver active on interface 0: no
+# 2026-11-20T13:36:25.884 claim interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T13:36:25.884 allowlist R7
+OUT ep=0x01 len=5 data=024a01014c status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=3f
+# 2026-11-20T13:36:25.885 allowlist G4-6
+OUT ep=0x01 len=5 data=014a014c00 status=OK transferred=5
+# 2026-11-20T13:36:25.885 allowlist R7
+OUT ep=0x01 len=5 data=024a01014c status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T13:36:25.886 release interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T13:36:25.886 closed
+# ripsawctl glset
+# 2026-11-20T13:36:29.265 open 1532:0D00: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T13:36:29.266 GET_DESCRIPTOR(string, serial): OK
+# 2026-11-20T13:36:29.266 kernel driver active on interface 0: no
+# 2026-11-20T13:36:29.266 claim interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T13:36:29.267 allowlist R7
+OUT ep=0x01 len=5 data=024a01014b status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T13:36:29.267 allowlist G2
+OUT ep=0x01 len=5 data=014a014b3f status=OK transferred=5
+# 2026-11-20T13:36:29.267 allowlist R7
+OUT ep=0x01 len=5 data=024a01014b status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=3f
+# 2026-11-20T13:36:29.268 release interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T13:36:29.269 closed
+# ripsawctl glset
+# 2026-11-20T13:36:29.303 open 1532:0D00: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T13:36:29.304 GET_DESCRIPTOR(string, serial): OK
+# 2026-11-20T13:36:29.304 kernel driver active on interface 0: no
+# 2026-11-20T13:36:29.304 claim interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T13:36:29.304 allowlist R7
+OUT ep=0x01 len=5 data=024a01014c status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-20T13:36:29.305 allowlist G2
+OUT ep=0x01 len=5 data=014a014c3f status=OK transferred=5
+# 2026-11-20T13:36:29.305 allowlist R7
+OUT ep=0x01 len=5 data=024a01014c status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=3f
+# 2026-11-20T13:36:29.306 release interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-20T13:36:29.307 closed

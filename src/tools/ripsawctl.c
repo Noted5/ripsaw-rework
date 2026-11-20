@@ -24,6 +24,7 @@
  *   ripsawctl txunmute --send       batch T2: ADV7511 0xD5 := 0x00 (guarded)
  *   ripsawctl txformat --send       batch T3: ADV7511 input format 4:2:2 (guarded)
  *   ripsawctl txcsc --send          batch T4: latch CSC red offset 0x1E/0x1F (guarded)
+ *   ripsawctl glset REG VAL --send  one GL730 write (hex); must be on the allowlist (G2/G3/G4)
  *   ripsawctl txaudio --send        batch T5: HDMI mode + pass-through audio (guarded)
  *   ripsawctl txup --send           pass-through bring-up T1 -> T2 -> T3 if the transmitter is down and a monitor is present
  *   ripsawctl txwatch SECONDS       supervise the pass-through: re-run txup after a monitor hot-plug reset
@@ -144,7 +145,7 @@ static const char *speed_name(int s)
 
 static int usage(void)
 {
-    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|i2cdump1 ADDR FROM COUNT (bus 1)|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send|capture FILE N|live --send FILE N|run SECONDS [FRAME_FILE]|audiofmt --send|glreset --send|glinit --send|glvol --send|txinit --send|txunmute --send|txformat --send|txcsc --send|txaudio --send|txup --send|txwatch SECONDS\n");
+    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|i2cdump1 ADDR FROM COUNT (bus 1)|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send|capture FILE N|live --send FILE N|run SECONDS [FRAME_FILE]|audiofmt --send|glreset --send|glinit --send|glvol --send|txinit --send|txunmute --send|txformat --send|txcsc --send|glset REG VAL --send|txaudio --send|txup --send|txwatch SECONDS\n");
     return 2;
 }
 
@@ -180,17 +181,24 @@ int main(int argc, char **argv)
     int is_txcsc = strcmp(cmd, "txcsc") == 0;
     int is_txup = strcmp(cmd, "txup") == 0;
     int is_txaudio = strcmp(cmd, "txaudio") == 0;
+    int is_glset = strcmp(cmd, "glset") == 0;
     int is_txwatch = strcmp(cmd, "txwatch") == 0;
     int is_release = strcmp(cmd, "release") == 0;
     int is_rxreset = strcmp(cmd, "rxreset") == 0;
     int is_rxstatus = strcmp(cmd, "rxstatus") == 0;
     if (strcmp(cmd, "list") != 0 && strcmp(cmd, "probe") != 0 && !is_get && !is_release && !is_rxreset &&
-        !is_rxstatus && !is_dump && !is_edid && !is_rxpower && !is_stream && !is_v1 && !is_v2 && !is_capture && !is_live && !is_run && !is_afmt && !is_glreset && !is_glinit && !is_glvol && !is_txinit && !is_txunmute && !is_txformat && !is_txcsc && !is_txup && !is_txwatch && !is_txaudio)
+        !is_rxstatus && !is_dump && !is_edid && !is_rxpower && !is_stream && !is_v1 && !is_v2 && !is_capture && !is_live && !is_run && !is_afmt && !is_glreset && !is_glinit && !is_glvol && !is_txinit && !is_txunmute && !is_txformat && !is_txcsc && !is_txup && !is_txwatch && !is_txaudio && !is_glset)
         return usage();
     unsigned long gaddr = 0, greg = 0, gcount = 1;
     static uint8_t edid[256];
     if (is_glreset || is_glinit || is_glvol || is_txinit || is_txunmute || is_txformat || is_txcsc || is_txup || is_txaudio) {
         if (nargs != 1 || strcmp(args[0], "--send") != 0) return usage();
+    } else if (is_glset) {
+        char *e1 = NULL, *e2 = NULL;
+        if (nargs != 3 || strcmp(args[2], "--send") != 0) return usage();
+        greg = strtoul(args[0], &e1, 16);
+        gaddr = strtoul(args[1], &e2, 16); /* value */
+        if (*e1 || *e2 || greg > 0x7F || gaddr > 0xFF) return usage();
     } else if (is_txwatch) {
         char *e = NULL;
         if (nargs != 1) return usage();
@@ -354,6 +362,18 @@ int main(int argc, char **argv)
             for (int k = 0; k < 12; k++) printf(" %02X", rx.io_map_addr[k]);
             printf("\n");
         }
+    }
+    if (is_glset) {
+        uint8_t before = 0, after = 0;
+        int r = rs_i2c_read8(t, 0x94, (uint8_t)greg, &before);
+        if (r == RS_OK) {
+            const uint8_t pkt[5] = {0x01, 0x4A, 0x01, (uint8_t)greg, (uint8_t)gaddr};
+            size_t got = 0;
+            r = t->bulk_out(t, 0x01, pkt, sizeof pkt, &got, 1000);
+            if (r == RS_OK) r = rs_i2c_read8(t, 0x94, (uint8_t)greg, &after);
+        }
+        printf("GL730 reg 0x%02lX: 0x%02X -> write 0x%02lX: %s, now 0x%02X\n", greg, before, gaddr, rs_status_name(r), after);
+        if (r != RS_OK) rc = 1;
     }
     if (is_txaudio) {
         static const uint8_t gr[6] = {0x41, 0x42, 0xAF, 0x0B, 0x0C, 0x44}, want[6] = {0x10, 0x70, 0x04, 0x0E, 0xC0, 0x01};
