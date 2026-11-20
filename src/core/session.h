@@ -2,6 +2,8 @@
  * callbacks, supervise the HDMI pass-through, and recover after errors or an unplug.
  *
  * State machine: IDLE -> INIT -> STREAMING -> (ERROR -> RECOVERING -> INIT ...) ; stop -> IDLE.
+ * HDCP-encrypted input -> PROTECTED: the card's pictures and audio are never delivered, only a
+ * generated "protected content" frame (project rule). Checked before streaming and every 100 ms.
  * No UI dependencies. Callbacks run on library threads and must return quickly. */
 #ifndef RS_SESSION_H
 #define RS_SESSION_H
@@ -14,6 +16,7 @@ typedef enum {
     RS_STATE_STREAMING,  /* frames are flowing */
     RS_STATE_ERROR,      /* last attempt failed; see the status passed to on_state */
     RS_STATE_RECOVERING, /* waiting before the next attempt */
+    RS_STATE_PROTECTED,  /* input is HDCP-encrypted: only a "protected content" frame is delivered */
 } rs_state;
 
 const char *rs_state_name(rs_state s);
@@ -53,6 +56,7 @@ typedef struct {
     uint64_t audio_frames;
     uint64_t usb_ok, usb_timeouts, usb_errors;
     uint64_t starts, recoveries, tx_reinits;
+    uint64_t protected_events;
 } rs_session_counters;
 
 typedef struct rs_session rs_session;

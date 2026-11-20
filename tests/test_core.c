@@ -13,6 +13,7 @@
 #include "bringup.h"
 #include "latency.h"
 #include "mode.h"
+#include "protect.h"
 #include "cmd.h"
 #include "ripsaw.h"
 #include "transcript.h"
@@ -1426,6 +1427,29 @@ static void test_rx_read_mode_live_registers(void)
     t->close(t);
 }
 
+static void test_hdcp_detection_and_frame(void)
+{
+    struct { uint8_t io6f, h05; int enc; } cases[] = {{0x10, 0xB0, 0}, {0x11, 0xB0, 1}, {0x10, 0xF0, 1}, {0x11, 0xF0, 1}};
+    int all = 1;
+    for (int i = 0; i < 4; i++) {
+        tx_buf[0] = 0;
+        rd_any(tx_buf, sizeof tx_buf, 0x40, 0x6F, cases[i].io6f);
+        rd_any(tx_buf, sizeof tx_buf, 0x68, 0x05, cases[i].h05);
+        rs_transport *t = rs_replay_open_mem(tx_buf);
+        int enc = -1;
+        all &= t && rs_rx_read_hdcp(t, &enc) == RS_OK && enc == cases[i].enc;
+        if (t) t->close(t);
+    }
+    CHECK(all);
+    static uint8_t f[1280 * 720 * 2];
+    rs_make_protected_frame(f, 1280, 720);
+    size_t bright = 0, chroma_ok = 1;
+    for (size_t i = 0; i < 1280u * 720u; i++) { if (f[2 * i + 1] > 200) bright++; if (f[2 * i] != 128) chroma_ok = 0; }
+    CHECK(bright > 5000 && bright < 1280u * 720u / 4); /* text present, background dark */
+    CHECK(chroma_ok);
+    CHECK(f[1] == 24); /* corner is background */
+}
+
 int main(void)
 {
     test_batch_g2_table_shape_and_allowlist();
@@ -1456,6 +1480,7 @@ int main(void)
     test_allowlist_f2_mode_codes();
     test_run_start_mode_batch();
     test_rx_read_mode_live_registers();
+    test_hdcp_detection_and_frame();
     test_allowlist_g1_and_gl730_read_pattern();
     test_allowlist_accepts_audio_format_and_p9();
     test_allowlist_accepts_flush_opcode_14_only_as_single_byte();

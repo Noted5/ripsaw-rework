@@ -25,7 +25,7 @@ set(RS_CORE_SRC
   ${RS_ROOT}/src/core/allowlist.c ${RS_ROOT}/src/core/cmd.c ${RS_ROOT}/src/core/transcript.c
   ${RS_ROOT}/src/core/transport_replay.c ${RS_ROOT}/src/core/ripsaw.c ${RS_ROOT}/src/core/batch.c
   ${RS_ROOT}/src/core/batch_p.c ${RS_ROOT}/src/core/batch_g.c ${RS_ROOT}/src/core/batch_t.c
-  ${RS_ROOT}/src/core/tx.c ${RS_ROOT}/src/core/mode.c ${RS_ROOT}/src/core/bringup.c ${RS_ROOT}/src/core/parser.c
+  ${RS_ROOT}/src/core/tx.c ${RS_ROOT}/src/core/mode.c ${RS_ROOT}/src/core/protect.c ${RS_ROOT}/src/core/bringup.c ${RS_ROOT}/src/core/parser.c
   ${RS_ROOT}/src/core/capture.c ${RS_ROOT}/src/core/transport_libusb.c ${RS_ROOT}/src/core/session.c)
 
 find_package(PkgConfig REQUIRED)

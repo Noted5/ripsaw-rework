@@ -15,6 +15,7 @@
 #include "bringup.h"
 #include "capture.h"
 #include "mode.h"
+#include "protect.h"
 #include "ripsaw.h"
 #include "transport.h"
 #include "tx.h"
@@ -43,6 +44,7 @@ struct rs_session {
     int io_status;
     rs_mode mode;
     size_t frame_bytes;
+    volatile int protected_flag; /* set as soon as encryption is seen: drop audio */
     uint8_t audio_tail[4];
     size_t audio_tail_n;
 };
@@ -55,6 +57,7 @@ const char *rs_state_name(rs_state s)
     case RS_STATE_STREAMING: return "streaming";
     case RS_STATE_ERROR: return "error";
     case RS_STATE_RECOVERING: return "recovering";
+    case RS_STATE_PROTECTED: return "protected";
     }
     return "?";
 }
@@ -92,7 +95,7 @@ static void msleep_interruptible(rs_session *s, unsigned ms)
 static void side_cb(void *ctx, const uint8_t *p, size_t n)
 {
     rs_session *s = ctx;
-    if (!s->cb.on_audio || n == 0) return;
+    if (!s->cb.on_audio || n == 0 || s->protected_flag) return;
     static int16_t pcm[16384];
     size_t frames = 0;
     while (n > 0) {
@@ -146,6 +149,31 @@ static void close_attempt(rs_session *s)
     if (s->ring) { rs_ring_destroy(s->ring); s->ring = NULL; }
 }
 
+/* HDCP-encrypted input: deliver only the generated frame (twice a second) until the encryption
+ * ends or a stop is requested. Never streams from the card meanwhile. */
+static int protected_wait(rs_session *s, unsigned w, unsigned h)
+{
+    s->protected_flag = 1;
+    s->cnt.protected_events++;
+    set_state(s, RS_STATE_PROTECTED, RS_ERR_STATE, "HDCP-encrypted input: not captured");
+    slog(s, "input is HDCP-encrypted: showing the protected-content frame");
+    if (w == 0 || h == 0) { w = 1920; h = 1080; }
+    size_t n = (size_t)w * h * 2u;
+    uint8_t *f = malloc(n);
+    if (!f) return RS_ERR_ARG;
+    rs_make_protected_frame(f, w, h);
+    int enc = 1, r = RS_OK;
+    while (!s->stop_req && enc) {
+        if (s->cb.on_video) { rs_video_frame vf = {f, n, w, h, rs_monotonic_ns(), 0}; s->cb.on_video(s->cb.ctx, &vf); }
+        msleep_interruptible(s, 500);
+        if ((r = rs_rx_read_hdcp(s->t, &enc)) != RS_OK) break;
+    }
+    free(f);
+    s->protected_flag = 0;
+    if (!enc) slog(s, "HDCP encryption ended: resuming");
+    return r == RS_OK ? RS_ERR_STATE : r;
+}
+
 /* One attempt: open, bring up, stream until stop or failure. Returns the failure status
  * (RS_OK when stopped on request). */
 static int run_attempt(rs_session *s)
@@ -185,6 +213,9 @@ static int run_attempt(rs_session *s)
         return RS_ERR_STATE;
     }
     s->frame_bytes = (size_t)s->mode.width * s->mode.height * 2u;
+    int enc0 = 0;
+    if ((r = rs_rx_read_hdcp(s->t, &enc0)) != RS_OK) return r;
+    if (enc0) return protected_wait(s, s->mode.width, s->mode.height);
     if (r05 != 0x00) { /* left in work mode by a previous run: approved stop first */
         static rs_batch stop;
         rs_build_run_stop(&stop);
@@ -228,7 +259,8 @@ static int run_attempt(rs_session *s)
     rs_tx_watch txw = {0};
     uint64_t next_poll = rs_monotonic_ns() + 1000000000ull;
     uint64_t last_frame = rs_monotonic_ns();
-    int stalled = 0, mode_changed = 0;
+    int stalled = 0, mode_changed = 0, went_protected = 0;
+    uint64_t next_hdcp = 0;
     int have_id = 0;
     uint8_t last_id = 0;
     while (!s->io_stop && !s->stop_req && frame) {
@@ -238,12 +270,17 @@ static int run_attempt(rs_session *s)
             if (have_id) s->cnt.id_gaps += rs_frame_id_gap(last_id, fi.id);
             last_id = fi.id;
             have_id = 1;
-            if (s->cb.on_video) {
+            if (s->cb.on_video && !s->protected_flag) {
                 rs_video_frame vf = {frame, fi.len, s->mode.width, s->mode.height, fi.t_ns, fi.id};
                 s->cb.on_video(s->cb.ctx, &vf);
             }
         }
         uint64_t now = rs_monotonic_ns();
+        if (now >= next_hdcp) { /* every 100 ms: encrypted input ends the stream at once */
+            next_hdcp = now + 100000000ull;
+            int enc = 0;
+            if (rs_rx_read_hdcp(s->t, &enc) == RS_OK && enc) { s->protected_flag = 1; went_protected = 1; break; }
+        }
         if (now - last_frame > 2000000000ull) { /* no complete frame for 2 s: HDMI lost or mode changed */
             slog(s, "no frames for 2 s (HDMI signal lost or changed): restarting");
             stalled = 1;
@@ -273,6 +310,11 @@ static int run_attempt(rs_session *s)
     free(frame);
     s->io_stop = 1;
     pthread_join(th, NULL);
+    if (went_protected && !s->stop_req && s->io_status != RS_ERR_NO_DEVICE) {
+        int sr = rs_run_batch(s->t, &stop, &failed);
+        slog(s, "stop sequence (HDCP): %s", rs_status_name(sr));
+        return protected_wait(s, s->mode.width, s->mode.height);
+    }
     int result = s->stop_req ? RS_OK : (stalled || mode_changed) ? RS_ERR_TIMEOUT : (s->io_status != RS_OK ? s->io_status : RS_ERR_IO);
     if (s->io_status != RS_ERR_NO_DEVICE) {
         int sr = rs_run_batch(s->t, &stop, &failed); /* approved stop: idle + flush */
