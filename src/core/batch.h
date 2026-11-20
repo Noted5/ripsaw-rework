@@ -77,6 +77,8 @@ int rs_build_live_batch(uint8_t reg05, unsigned transfers, size_t size, rs_batch
  * FPGA format (1920x1080 60p UYVY), FX3 flush (opcode 0x14), 100 ms, idle,
  * 100 ms, work mode, 100 ms. No stream step (the caller streams). */
 int rs_build_run_start(rs_batch *b);
+/* The same start sequence for another mode: res/fr must be F-RES/F2-RES and F-FR/F2-FR codes. */
+int rs_build_run_start_mode(rs_batch *b, uint8_t res, uint8_t fr);
 /* Stream stop as the driver's recovery: idle, then FX3 flush (opcode 0x14). */
 int rs_build_run_stop(rs_batch *b);
 

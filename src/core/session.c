@@ -14,14 +14,12 @@
 #include "batch.h"
 #include "bringup.h"
 #include "capture.h"
+#include "mode.h"
 #include "ripsaw.h"
 #include "transport.h"
 #include "tx.h"
 #include "usb.h"
 
-#define RS_W 1920u
-#define RS_H 1080u
-#define RS_FRAME_BYTES (RS_W * RS_H * 2u)
 
 struct rs_session {
     rs_session_config cfg;
@@ -43,6 +41,8 @@ struct rs_session {
     rs_ring *ring;
     rs_assembler a;
     int io_status;
+    rs_mode mode;
+    size_t frame_bytes;
     uint8_t audio_tail[4];
     size_t audio_tail_n;
 };
@@ -170,13 +170,21 @@ static int run_attempt(rs_session *s)
     if (r == RS_OK) r = rs_i2c_read8(s->t, 0x20, 0x06, &r06);
     if (r == RS_OK) r = rs_rx_read_status(s->t, &rx);
     if (r != RS_OK) return r;
-    unsigned w = ((unsigned)rx.hdmi_07 << 8 | rx.hdmi_08) & 0xFFFu, h = ((unsigned)rx.hdmi_09 << 8 | rx.hdmi_0a) & 0xFFFu;
     int locked = (rx.io_6a & 0xE0) == 0xE0;
-    if (ver != 0x64 || r06 != 0x00 || !locked || w != RS_W || h != RS_H || !s->t->stream_run) {
-        slog(s, "not ready to stream: FPGA 0x%02X/0x%02X/0x%02X, receiver %s %u x %u", ver, r05, r06,
-             locked ? "locked" : "not locked", w, h);
+    if (r == RS_OK && locked) r = rs_rx_read_mode(s->t, &s->mode);
+    if (r != RS_OK) return r;
+    uint8_t res = 0, fr = 0;
+    int supported = locked && rs_mode_fpga_codes(&s->mode, &res, &fr) == 0;
+    if (ver != 0x64 || r06 != 0x00 || !supported || !s->t->stream_run) {
+        if (locked)
+            slog(s, "not ready to stream: FPGA 0x%02X/0x%02X/0x%02X, input %ux%u%s total %ux%u, TMDS %u MHz, %u fps%s", ver, r05,
+                 r06, s->mode.width, s->mode.height, s->mode.interlaced ? "i" : "p", s->mode.htotal, s->mode.vtotal,
+                 s->mode.tmds_mhz, s->mode.fps, supported ? "" : " (unsupported mode)");
+        else
+            slog(s, "not ready to stream: FPGA 0x%02X/0x%02X/0x%02X, receiver not locked", ver, r05, r06);
         return RS_ERR_STATE;
     }
+    s->frame_bytes = (size_t)s->mode.width * s->mode.height * 2u;
     if (r05 != 0x00) { /* left in work mode by a previous run: approved stop first */
         static rs_batch stop;
         rs_build_run_stop(&stop);
@@ -185,7 +193,7 @@ static int run_attempt(rs_session *s)
     }
 
     static rs_batch start, stop;
-    rs_build_run_start(&start);
+    if (rs_build_run_start_mode(&start, res, fr) != 0) return RS_ERR_ARG;
     rs_build_run_stop(&stop);
     rs_batch pre = start, go = start;
     pre.n = 7;
@@ -194,9 +202,9 @@ static int run_attempt(rs_session *s)
     size_t failed = 0;
     if ((r = rs_run_batch(s->t, &pre, &failed)) != RS_OK) return r;
 
-    s->ring = rs_ring_create(8, RS_FRAME_BYTES);
+    s->ring = rs_ring_create(8, s->frame_bytes);
     if (!s->ring) return RS_ERR_ARG;
-    rs_asm_init(&s->a, s->ring, RS_FRAME_BYTES, NULL);
+    rs_asm_init(&s->a, s->ring, s->frame_bytes, NULL);
     s->a.side_cb = side_cb;
     s->a.side_ctx = s;
     s->audio_tail_n = 0;
@@ -210,10 +218,12 @@ static int run_attempt(rs_session *s)
     if (r != RS_OK) s->io_stop = 1;
     else {
         s->cnt.starts++;
-        set_state(s, RS_STATE_STREAMING, RS_OK, "1920x1080 UYVY 60p, 48 kHz stereo");
+        char det[96];
+        snprintf(det, sizeof det, "%ux%u UYVY %up, 48 kHz stereo", s->mode.width, s->mode.height, s->mode.fps);
+        set_state(s, RS_STATE_STREAMING, RS_OK, det);
     }
 
-    uint8_t *frame = malloc(RS_FRAME_BYTES);
+    uint8_t *frame = malloc(s->frame_bytes);
     rs_frame_info fi;
     rs_tx_watch txw = {0};
     uint64_t next_poll = rs_monotonic_ns() + 1000000000ull;
@@ -222,14 +232,14 @@ static int run_attempt(rs_session *s)
     int have_id = 0;
     uint8_t last_id = 0;
     while (!s->io_stop && !s->stop_req && frame) {
-        if (rs_ring_pop(s->ring, frame, RS_FRAME_BYTES, &fi, 100)) {
+        if (rs_ring_pop(s->ring, frame, s->frame_bytes, &fi, 100)) {
             s->cnt.frames++;
             last_frame = fi.t_ns;
             if (have_id) s->cnt.id_gaps += rs_frame_id_gap(last_id, fi.id);
             last_id = fi.id;
             have_id = 1;
             if (s->cb.on_video) {
-                rs_video_frame vf = {frame, fi.len, RS_W, RS_H, fi.t_ns, fi.id};
+                rs_video_frame vf = {frame, fi.len, s->mode.width, s->mode.height, fi.t_ns, fi.id};
                 s->cb.on_video(s->cb.ctx, &vf);
             }
         }

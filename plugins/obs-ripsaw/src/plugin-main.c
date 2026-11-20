@@ -1,5 +1,5 @@
 /* obs-ripsaw: OBS Studio source "Razer Ripsaw" on top of libripsaw.
- * Async video (UYVY 1920x1080) + audio (int16 stereo 48 kHz), synced by timestamps.
+^ * Async video (UYVY, any supported progressive mode) + audio (int16 stereo 48 kHz), synced by timestamps.
  * Independent interoperability implementation; not affiliated with Razer or AVerMedia. */
 #include <obs-module.h>
 #include <util/platform.h>

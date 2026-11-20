@@ -12,6 +12,7 @@
 #include "tx.h"
 #include "bringup.h"
 #include "latency.h"
+#include "mode.h"
 #include "cmd.h"
 #include "ripsaw.h"
 #include "transcript.h"
@@ -1352,6 +1353,79 @@ static void test_latency_decode(void)
     CHECK(rs_latency_decode(f, 1920, 1080, &code) == 0);
 }
 
+static void test_mode_fps_and_fpga_codes(void)
+{
+    CHECK(rs_mode_fps(148, 2200, 1125) == 60);
+    CHECK(rs_mode_fps(74, 2200, 1125) == 30);
+    CHECK(rs_mode_fps(74, 2750, 1125) == 24);
+    CHECK(rs_mode_fps(74, 2640, 1125) == 25);
+    CHECK(rs_mode_fps(148, 2640, 1125) == 50);
+    CHECK(rs_mode_fps(74, 1650, 750) == 60);
+    CHECK(rs_mode_fps(74, 1980, 750) == 50);
+    CHECK(rs_mode_fps(27, 858, 525) == 60);
+    CHECK(rs_mode_fps(27, 864, 625) == 50);
+    CHECK(rs_mode_fps(100, 2200, 1125) == 0); /* 40 fps: not standard */
+    CHECK(rs_mode_fps(148, 0, 1125) == 0);
+    struct { unsigned w, h, fps; uint8_t res, fr; } ok[] = {
+        {1920, 1080, 60, 12, 0}, {1920, 1080, 50, 12, 3}, {1920, 1080, 30, 12, 2}, {1920, 1080, 25, 12, 5},
+        {1920, 1080, 24, 12, 6}, {1280, 720, 60, 5, 0}, {1280, 720, 50, 5, 3}, {720, 480, 60, 1, 0},
+        {720, 576, 50, 2, 3}, {640, 480, 60, 0, 0}};
+    int all = 1;
+    for (size_t i = 0; i < sizeof ok / sizeof ok[0]; i++) {
+        rs_mode m = {ok[i].w, ok[i].h, 0, 0, 0, 0, ok[i].fps};
+        uint8_t res = 99, fr = 99;
+        all &= rs_mode_fpga_codes(&m, &res, &fr) == 0 && res == ok[i].res && fr == ok[i].fr;
+    }
+    CHECK(all);
+    uint8_t r, f;
+    rs_mode il = {1920, 540, 0, 0, 0, 1, 60};
+    CHECK(rs_mode_fpga_codes(&il, &r, &f) == -1);
+    rs_mode odd = {1366, 768, 0, 0, 0, 0, 60};
+    CHECK(rs_mode_fpga_codes(&odd, &r, &f) == -1);
+    rs_mode nofps = {1920, 1080, 0, 0, 0, 0, 0};
+    CHECK(rs_mode_fpga_codes(&nofps, &r, &f) == -1);
+}
+
+static void test_allowlist_f2_mode_codes(void)
+{
+    const char *id = NULL;
+    static const uint8_t res[] = {0x00, 0x01, 0x02, 0x05, 0x0C}, fr[] = {0x00, 0x02, 0x03, 0x05, 0x06};
+    int all = 1;
+    for (size_t i = 0; i < 5; i++) {
+        const uint8_t a[] = {0x01, 0x10, 0x01, 0x01, res[i]}, b[] = {0x01, 0x10, 0x01, 0x02, fr[i]};
+        all &= rs_allowlist_check(0x01, a, 5, &id) && rs_allowlist_check(0x01, b, 5, &id);
+    }
+    CHECK(all);
+    const uint8_t bad1[] = {0x01, 0x10, 0x01, 0x01, 0x03}, bad2[] = {0x01, 0x10, 0x01, 0x02, 0x01};
+    CHECK(!rs_allowlist_check(0x01, bad1, 5, &id)); /* 800x600: not offered by the EDID */
+    CHECK(!rs_allowlist_check(0x01, bad2, 5, &id)); /* 60i: interlaced not supported */
+}
+
+static void test_run_start_mode_batch(void)
+{
+    static rs_batch b;
+    CHECK(rs_build_run_start_mode(&b, 5, 3) == 0);
+    CHECK(b.n >= 3 && b.step[1].pkt[3] == 0x01 && b.step[1].pkt[4] == 5 && b.step[2].pkt[3] == 0x02 && b.step[2].pkt[4] == 3);
+    CHECK(rs_build_run_start_mode(&b, 3, 0) == -1); /* code not in the F2 set */
+    static rs_batch d;
+    CHECK(rs_build_run_start(&d) == 0 && d.step[1].pkt[4] == 0x0C && d.step[2].pkt[4] == 0x00);
+}
+
+static void test_rx_read_mode_live_registers(void)
+{
+    tx_buf[0] = 0; /* HDMI map values read live at 1080p60, 2026-11-20 */
+    static const uint8_t regs[] = {0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x1E, 0x1F, 0x26, 0x27, 0x06};
+    static const uint8_t vals[] = {0x94, 0x57, 0x80, 0x04, 0x38, 0x04, 0x08, 0x98, 0x08, 0xCA, 0x94};
+    for (int i = 0; i < 11; i++) rd_any(tx_buf, sizeof tx_buf, 0x68, regs[i], vals[i]);
+    rs_transport *t = rs_replay_open_mem(tx_buf);
+    CHECK(t != NULL);
+    if (!t) return;
+    rs_mode m;
+    CHECK(rs_rx_read_mode(t, &m) == RS_OK);
+    CHECK(m.width == 1920 && m.height == 1080 && !m.interlaced && m.htotal == 2200 && m.vtotal == 1125 && m.fps == 60);
+    t->close(t);
+}
+
 int main(void)
 {
     test_batch_g2_table_shape_and_allowlist();
@@ -1378,6 +1452,10 @@ int main(void)
     test_bringup_refuses_unknown_state();
     test_edid_verify_rejects_wrong_image();
     test_latency_decode();
+    test_mode_fps_and_fpga_codes();
+    test_allowlist_f2_mode_codes();
+    test_run_start_mode_batch();
+    test_rx_read_mode_live_registers();
     test_allowlist_g1_and_gl730_read_pattern();
     test_allowlist_accepts_audio_format_and_p9();
     test_allowlist_accepts_flush_opcode_14_only_as_single_byte();

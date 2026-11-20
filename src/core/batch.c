@@ -328,13 +328,17 @@ static int add_raw(rs_batch *b, const uint8_t *pkt, uint8_t len, const char *not
 
 static const uint8_t RS_FX3_FLUSH[1] = {0x14};
 
-int rs_build_run_start(rs_batch *b)
+int rs_build_run_start(rs_batch *b) { return rs_build_run_start_mode(b, 0x0C, 0x00); }
+
+int rs_build_run_start_mode(rs_batch *b, uint8_t res, uint8_t fr)
 {
     if (b == NULL) return -1;
+    if (!(res == 0 || res == 1 || res == 2 || res == 5 || res == 12)) return -1; /* F-RES / F2-RES */
+    if (!(fr == 0 || fr == 2 || fr == 3 || fr == 5 || fr == 6)) return -1;      /* F-FR / F2-FR */
     b->n = 0;
     int r = add_write(b, FPGA, 0x06, 0x00, "FPGA 0x06 VI_CLR_FMT := UYVY (0)");
-    if (r == 0) r = add_write(b, FPGA, 0x01, 0x0C, "FPGA 0x01 VI_RES := 1920x1080 (12)");
-    if (r == 0) r = add_write(b, FPGA, 0x02, 0x00, "FPGA 0x02 VI_FR := 60p (0)");
+    if (r == 0) r = add_write(b, FPGA, 0x01, res, "FPGA 0x01 VI_RES := mode code");
+    if (r == 0) r = add_write(b, FPGA, 0x02, fr, "FPGA 0x02 VI_FR := rate code");
     if (r == 0) r = add_raw(b, RS_FX3_FLUSH, 1, "FX3 stream flush (opcode 0x14)");
     if (r == 0) r = add_sleep(b, 100, "100 ms");
     if (r == 0) r = add_write(b, FPGA, 0x05, 0x00, "FPGA 0x05 := 0x00 (idle)");
