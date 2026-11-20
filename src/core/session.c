@@ -155,7 +155,7 @@ static int protected_wait(rs_session *s, unsigned w, unsigned h)
 {
     s->protected_flag = 1;
     s->cnt.protected_events++;
-    set_state(s, RS_STATE_PROTECTED, RS_ERR_STATE, "HDCP-encrypted input: not captured");
+    set_state(s, RS_STATE_PROTECTED, RS_OK, "HDCP-encrypted input: not captured");
     slog(s, "input is HDCP-encrypted: showing the protected-content frame");
     if (w == 0 || h == 0) { w = 1920; h = 1080; }
     size_t n = (size_t)w * h * 2u;
