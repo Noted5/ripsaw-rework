@@ -230,3 +230,34 @@ Driver checks against our state, `OBSERVED` in decompile:
   - Meaning: the FX3 answers a NAKed I²C read with no reply at all (seen on bus 0 before the receiver reset, protocol spec §2). So most likely **nothing answers at 0x30 on bus 1**, and the Ripsaw has no TI3101 there (or bus 1 is not wired). `INFERRED`
 - Music test: the user played Spotify to "Razer Ripsaw". 5 s capture, 299/299 frames OK: audio is still noise only, rms 1.0 LSB in every 0.5 s window, range -3..+4. L and R are independent (equal in only 33 % of samples), with a small DC offset (+0.5). This looks like two idle ADC channels. HDMI audio is not in the stream. `OBSERVED`
 - User observations: HDMI pass-through to the Lenovo is still dark after G2/G3. The card's LED stays solid red all the time. We have never written the driver's LED/PWM registers (FPGA 0x80–0x89, `HardwareInit`).
+
+## After T5: pass-through audio silent too (user, 2026-11-20)
+- With the ADV7511 in HDMI mode and audio packets on (T5), the Lenovo's headphones stay silent while Spotify plays to "Razer Ripsaw". `OBSERVED`. The TX does measure a valid 48 kHz audio clock (CTS 148,501). So the board's I2S bus is clocked, but the samples carry no music. Both GL730 outputs, "PC" (USB) and "TX" (pass-through), are silent. `OBSERVED` + `INFERRED`
+- Three GL730 dumps taken while the music played are identical (`captures/transcripts/2026-11-20-13*-gl730-play*.txt`). There is no level meter or status register in the readable range. `OBSERVED`
+
+### Gain-register layout and an open question about its meaning
+GL730 0x3D–0x5D look like an output × input gain matrix of L/R pairs. `INFERRED` from the driver's names and the layout:
+| block | pairs | driver names |
+|---|---|---|
+| 0x3D–0x44 | 4 pairs | (none; all 0x3F) |
+| **0x45–0x4C** | 45/46, 47/48, 49/4A, 4B/4C | PC external, PC game, ?, ? |
+| **0x4D–0x54** | 4D/4E, 4F/50, 51/52, 53/54 | TX external, TX game, ?, ? |
+| 0x56–0x5D | 4 pairs | (none; all 0x3F) |
+The driver writes only the four named pairs. The init table first sets **every** pair to 0x3F. Two readings fit what we have seen:
+- (a) **0x3F = mute**, 0x00 = full: then only "external" and "game" can sound, and "game" (HDMI?) is silent for another reason.
+- (b) **0x3F = full**, 0x00 = mute: then G3 muted the named paths, and the unnamed inputs (49/4A, 4B/4C) sit at full level. The HDMI audio could be on one of those and still not arrive.
+The noise rose only slightly after G3 (rms 0.7 → 1.0), which does not settle it. The decisive measurement is cheap: change one pair and measure the capture noise.
+
+## G4 (proposed): diagnostic, PC path only, measured from the USB capture (no listening needed)
+Each step: write → `ripsawctl run 3` with `RS_SIDE_FILE` while music plays → RMS and spectrum → next step. Everything returns to the current state at the end.
+```
+step 1  (gain meaning)   01 4a 01 45 3f, 01 4a 01 46 3f    PC external := 0x3F   (value the driver writes in its init)
+        restore          01 4a 01 45 00, 01 4a 01 46 00    (G3 values, already approved)
+step 2  (unnamed input)  01 4a 01 49 00, 01 4a 01 4a 00    PC input 3 := 0x00
+        restore          01 4a 01 49 3f, 01 4a 01 4a 3f    (G2 values, already approved)
+step 3  (unnamed input)  01 4a 01 4b 00, 01 4a 01 4c 00    PC input 4 := 0x00
+        restore          01 4a 01 4b 3f, 01 4a 01 4c 3f    (G2 values, already approved)
+```
+- Step 1: if the noise disappears, 0x3F = mute, reading (a). If it grows, 0x3F = more gain, reading (b).
+- Steps 2/3: if either brings the music into the capture, that input is the HDMI path. If 0x00 there turns out to mean mute (reading b), the restore puts it back at once.
+- Label: steps 2/3 write values the driver never writes to those registers (`GUESSED` experiment). It is volatile mixer state, no flash, restored within seconds. A GL730 reset (G1) also clears it.
