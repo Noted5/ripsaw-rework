@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ripsaw Latency Clock</title>
+<style>
+  :root { --bg: #000; --fg: #fff; }
+  html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+/* Latency clock for the Ripsaw capture tests.
+ * Two identical rows of 40 cells across the full width encode the current wall-clock time
+ * (Date-based epoch ms, low 32 bits): cell 0 white, cell 1 black (markers), cells 2..33 =
+ * bits 31..0 (white = 1), cells 34..39 black. Rows sit at 40-50 % and 55-65 % of the height.
+ * Below them, the same time in large digits (ms) for photographs. Redrawn every frame. */
+const c = document.getElementById('c');
+const g = c.getContext('2d');
+function resize() { c.width = Math.round(innerWidth * devicePixelRatio); c.height = Math.round(innerHeight * devicePixelRatio); }
+addEventListener('resize', resize); resize();
+function row(t, y0, y1) {
+  const cw = c.width / 40;
+  for (let i = 0; i < 40; i++) {
+    let white = false;
+    if (i === 0) white = true;
+    else if (i >= 2 && i <= 33) white = ((t >>> (33 - i)) & 1) === 1;
+    g.fillStyle = white ? '#fff' : '#000';
+    g.fillRect(Math.floor(i * cw), y0, Math.ceil(cw), y1 - y0);
+  }
+}
+function draw() {
+  const now = performance.timeOrigin + performance.now();
+  const t = Math.floor(now) >>> 0;
+  g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height);
+  row(t, Math.round(c.height * 0.40), Math.round(c.height * 0.50));
+  row(t, Math.round(c.height * 0.55), Math.round(c.height * 0.65));
+  g.fillStyle = '#fff';
+  g.font = `${Math.round(c.height * 0.12)}px ui-monospace, Menlo, monospace`;
+  g.textAlign = 'center';
+  const d = new Date(now);
+  const txt = d.toTimeString().slice(0, 8) + '.' + String(d.getMilliseconds()).padStart(3, '0');
+  g.fillText(txt, c.width / 2, c.height * 0.85);
+  g.font = `${Math.round(c.height * 0.035)}px ui-monospace, Menlo, monospace`;
+  g.fillText('Ripsaw latency clock: keep this full screen on the Ripsaw display', c.width / 2, c.height * 0.25);
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>

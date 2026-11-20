@@ -11,6 +11,7 @@
 #include "batch_t.h"
 #include "tx.h"
 #include "bringup.h"
+#include "latency.h"
 #include "cmd.h"
 #include "ripsaw.h"
 #include "transcript.h"
@@ -1323,6 +1324,34 @@ static void test_edid_verify_rejects_wrong_image(void)
     CHECK(rs_edid_verify(zero, 128) == RS_ERR_ARG);
 }
 
+static void paint_clock(uint8_t *f, unsigned w, unsigned h, uint32_t t, int tear)
+{
+    for (size_t i = 0; i < (size_t)w * h; i++) { f[2 * i] = 128; f[2 * i + 1] = 16; } /* black */
+    double rows[2][2] = {{0.40, 0.50}, {0.55, 0.65}};
+    for (int r = 0; r < 2; r++) {
+        uint32_t v = (tear && r == 1) ? t + 1 : t;
+        for (unsigned i = 0; i < 40; i++) {
+            int white = i == 0 || (i >= 2 && i <= 33 && ((v >> (33 - i)) & 1));
+            if (!white) continue;
+            unsigned x0 = i * w / 40, x1 = (i + 1) * w / 40;
+            for (unsigned y = (unsigned)(rows[r][0] * h); y < (unsigned)(rows[r][1] * h); y++)
+                for (unsigned x = x0; x < x1; x++) f[(size_t)y * w * 2 + x * 2 + 1] = 235;
+        }
+    }
+}
+
+static void test_latency_decode(void)
+{
+    static uint8_t f[1920 * 1080 * 2];
+    uint32_t code = 0;
+    paint_clock(f, 1920, 1080, 0xDEADBEEFu, 0);
+    CHECK(rs_latency_decode(f, 1920, 1080, &code) == 1 && code == 0xDEADBEEFu);
+    paint_clock(f, 1920, 1080, 0x12345678u, 1); /* rows differ: torn frame */
+    CHECK(rs_latency_decode(f, 1920, 1080, &code) == 0);
+    memset(f, 16, sizeof f); /* no clock */
+    CHECK(rs_latency_decode(f, 1920, 1080, &code) == 0);
+}
+
 int main(void)
 {
     test_batch_g2_table_shape_and_allowlist();
@@ -1348,6 +1377,7 @@ int main(void)
     test_bringup_already_up_sends_nothing();
     test_bringup_refuses_unknown_state();
     test_edid_verify_rejects_wrong_image();
+    test_latency_decode();
     test_allowlist_g1_and_gl730_read_pattern();
     test_allowlist_accepts_audio_format_and_p9();
     test_allowlist_accepts_flush_opcode_14_only_as_single_byte();

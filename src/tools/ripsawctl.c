@@ -55,6 +55,7 @@
 #include "tx.h"
 #include "bringup.h"
 #include "session.h"
+#include "latency.h"
 #include "batch_p.h"
 #include "ripsaw.h"
 #include "usb.h"
@@ -153,7 +154,7 @@ static const char *speed_name(int s)
 
 static int usage(void)
 {
-    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|i2cdump1 ADDR FROM COUNT (bus 1)|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send|capture FILE N|live --send FILE N|run SECONDS [FRAME_FILE]|audiofmt --send|glreset --send|glinit --send|glvol --send|txinit --send|txunmute --send|txformat --send|txcsc --send|glset REG VAL --send|codecinit --send|audiomux --send|up [EDID_FILE]|session SECONDS [EDID_FILE]|txaudio --send|txup --send|txwatch SECONDS\n");
+    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|i2cdump1 ADDR FROM COUNT (bus 1)|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send|capture FILE N|live --send FILE N|run SECONDS [FRAME_FILE]|audiofmt --send|glreset --send|glinit --send|glvol --send|txinit --send|txunmute --send|txformat --send|txcsc --send|glset REG VAL --send|codecinit --send|audiomux --send|up [EDID_FILE]|session SECONDS [EDID_FILE]|latency SECONDS|txaudio --send|txup --send|txwatch SECONDS\n");
     return 2;
 }
 
@@ -223,6 +224,62 @@ static int cmd_session(int nargs, const char **args, const char *tpath)
     return 0;
 }
 
+/* ---- capture latency: `ripsawctl latency SECONDS` with tools/latency/clock.html on the Ripsaw display ---- */
+#define LAT_MAX 100000
+typedef struct { double ms[LAT_MAX]; size_t n; uint64_t frames, undecoded; } lat_stats;
+static int cmp_dbl(const void *a, const void *b) { double x = *(const double *)a, y = *(const double *)b; return x < y ? -1 : x > y; }
+static void lat_video(void *ctx, const rs_video_frame *f)
+{
+    lat_stats *ls = ctx;
+    ls->frames++;
+    uint32_t code = 0;
+    if (!rs_latency_decode(f->data, f->width, f->height, &code)) { ls->undecoded++; return; }
+    struct timespec rt;
+    clock_gettime(CLOCK_REALTIME, &rt);
+    uint64_t mono_now = rs_monotonic_ns();
+    double rt_ms = (double)rt.tv_sec * 1000.0 + (double)rt.tv_nsec / 1e6;
+    double done_ms = rt_ms - (double)(mono_now - f->t_ns) / 1e6; /* wall time the frame was completed */
+    uint32_t low = (uint32_t)((uint64_t)done_ms & 0xFFFFFFFFu);
+    double lat = (double)(int32_t)(low - code) + (done_ms - (double)(uint64_t)done_ms);
+    if (ls->n < LAT_MAX) ls->ms[ls->n++] = lat;
+}
+
+static int cmd_latency(int nargs, const char **args, const char *tpath)
+{
+    if (nargs != 1) return usage();
+    long secs = strtol(args[0], NULL, 10);
+    if (secs <= 0 || secs > 3600) return usage();
+    static lat_stats ls;
+    memset(&ls, 0, sizeof ls);
+    char tdef[256];
+    if (!tpath) {
+        time_t now = time(NULL);
+        struct tm tmv;
+        localtime_r(&now, &tmv);
+        strftime(tdef, sizeof tdef, "captures/transcripts/%Y-%m-%d-%H%M%S-latency.txt", &tmv);
+        tpath = tdef;
+    }
+    rs_session_config cfg = {"re/extracted/edid_0x56e00.bin", tpath, 0, 0};
+    rs_session_callbacks cb = {lat_video, NULL, sess_state, NULL, &ls};
+    rs_session *s = rs_session_create(&cfg, &cb);
+    if (!s) { fprintf(stderr, "session create failed\n"); return 1; }
+    signal(SIGINT, on_sigint);
+    g_stop = 0;
+    rs_session_start(s);
+    for (long k = 0; k < secs && !g_stop; k++) { struct timespec one = {1, 0}; nanosleep(&one, NULL); }
+    rs_session_stop(s);
+    rs_session_destroy(s);
+    printf("frames %llu, decoded %zu, undecoded %llu\n", (unsigned long long)ls.frames, ls.n, (unsigned long long)ls.undecoded);
+    if (ls.n == 0) { printf("no clock decoded: is tools/latency/clock.html full screen on the Ripsaw display?\n"); return 1; }
+    qsort(ls.ms, ls.n, sizeof ls.ms[0], cmp_dbl);
+    double sum = 0;
+    for (size_t i = 0; i < ls.n; i++) sum += ls.ms[i];
+    printf("capture latency (clock drawn on the Mac -> frame complete in libripsaw), ms: min %.1f  median %.1f  mean %.1f  p95 %.1f  max %.1f\n",
+           ls.ms[0], ls.ms[ls.n / 2], sum / (double)ls.n, ls.ms[(size_t)((double)ls.n * 0.95)], ls.ms[ls.n - 1]);
+    printf("transcript: %s\n", tpath);
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
     const char *tpath = NULL, *cmd = NULL, *args[3] = {NULL, NULL, NULL};
@@ -235,6 +292,7 @@ int main(int argc, char **argv)
     }
     if (!cmd) return usage();
     if (strcmp(cmd, "session") == 0) return cmd_session(nargs, args, tpath);
+    if (strcmp(cmd, "latency") == 0) return cmd_latency(nargs, args, tpath);
     int is_get = strcmp(cmd, "i2cget") == 0;
     int is_dump1 = strcmp(cmd, "i2cdump1") == 0;
     int is_dump = strcmp(cmd, "i2cdump") == 0 || is_dump1;
