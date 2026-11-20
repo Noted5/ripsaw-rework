@@ -170,6 +170,12 @@ bool rs_allowlist_check(uint8_t ep, const uint8_t *pkt, size_t len, const char *
         if (id) *id = "R8";
         return true;
     }
+    /* R9: suspected ADV7511-family HDMI transmitter main map (0x7A -> wire 0x3D), bus 0,
+     * one-byte reads of 0x00-0xFF. Approved by the user 2026-11-20. */
+    if (ep == 0x01 && len == 5 && pkt[0] == 0x02 && pkt[1] == 0x3D && pkt[2] == 0x01 && pkt[3] == 0x01) {
+        if (id) *id = "R9";
+        return true;
+    }
     if (id) *id = "not on allowlist";
     return false;
 }

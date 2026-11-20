@@ -1,6 +1,6 @@
 # Batch T: HDMI transmitter (pass-through), discovery
 
-Status: **R9 (read-only probe) proposed, not approved.** No write is proposed yet.
+Status: R9 approved and sent (2026-11-20). **T1 (106 writes to the transmitter) proposed, not approved.**
 
 ## Finding (static, 2026-11-20)
 - The ADV7604 class contains a complete HDMI **transmitter** driver: `ADIAPI_TxIsr` (`0x51ad4`), `Tv_TxProcessRxEvents` (`0x534e0`), `TXAPI_SetPacketRepeat` (`0x542a4`), `APP_SendRxStatusToTx`/`APP_SendRxAudioInfoToTx`, and HDCP repeater handling (BKSV lists, EDID segments, HPD/MSEN). `OBSERVED` (strings, decompile)
@@ -21,3 +21,131 @@ Status: **R9 (read-only probe) proposed, not approved.** No write is proposed ye
 - On an ADV7511 main-map reads have no side effects. The interrupt registers clear only on a write of 1. `INFERRED` (ADI docs)
 - What it tells us: whether the chip exists (a NAK gives no reply, as seen with the receiver and with R8). Its identity: ADV7511 chip ID at 0xF5/0xF6 = 0x75 0x11, revision at 0x00. Its state: power-down bit, HPD/MSEN status in 0x42 with the Lenovo connected.
 - Then: emulate the init with that snapshot, and propose the exact TX power-up as a reviewed write batch.
+
+## R9 result (2026-11-20, `captures/transcripts/2026-11-20-040558-r9-txdump.txt`, snapshot `docs/raw/tx-snapshot-adv7511-2026-11-20.txt`)
+- All 256 reads answered. **Chip ID 0xF5/0xF6 = 0x75 0x11: ADV7511**, revision 0x00 = 0x13. `OBSERVED` (ID meaning from ADI docs / Linux `adv7511`)
+- **0x41 = 0x50: powered down** (bit 6). `OBSERVED`. This is why the Lenovo is dark. `INFERRED`, strong
+- **0x42 = 0x70: hot-plug (bit 6) and monitor sense (bit 5) both high.** The ADV7511 sees the Lenovo. `OBSERVED`
+- 0x96 = 0xC0 (HPD and monitor-sense interrupts pending). The "fixed" registers are at reset values (0x98 = 0x0B, 0x9A = 0x00, 0x9C = 0x5A, 0xA2/0xA3 = 0x80, 0xE0 = 0x80). Nothing has ever configured the chip. `OBSERVED`
+
+## Emulation with the real TX state
+`EmuAdv2` (`tools/ghidra/EmuAdv2.java`, now with a `set:` step), ADV object `+0x118` = 1. Calls: init `40390 40fe8 49254:1 4b900`, receiver ISR `46540 4f30c`, then `Tv_RxHousekeeping 506cc` + `ADIAPI_TxIsr 51ad4` + TX task `4ae84(2)` twice. Receiver reads come from the locked RX snapshot, TX reads from the R9 snapshot. The emulation ends with:
+- 0x41 = 0x10 (**powered up**), 0xA1 = 0x00 (TMDS drivers on), 0x4B = 0x80 (AV mute cleared), 0xAF = 0x04 (DVI mode, HDCP off), input format 0x15 = 0x20 / 0x16 = 0x20 / 0x17 = 0x04 / 0x48 = 0x40, CSC block 0x18–0x2F, fixed registers set.
+- **0xD5 bit 0 = 1 ("black image") stays set.** The driver's mute logic (`TXAPI_MuteOutput` `0x54158`, decided in `0x53f80`) clears it only after the TX PLL reports lock (0x9E bit 4) and a timer runs out. Timers do not run in the emulation. So T1 should give the Lenovo a **signal that shows black**. A one-write follow-up (T2: 0xD5 bit 0 := 0, the driver's unmute path `0x52f1c(0)`) should then show the picture. `INFERRED`
+- HDCP: nothing in T1 enables HDCP encryption (0xAF bit 7 and bit 4 stay 0). The HDCP-protected-content rule is unaffected.
+
+## Hazard found: I²C address overlap at 0x70 / 0x78
+The ADV7604's own sub-maps are programmed (IO 0xF6/0xF7) to **0x70 (ESDP) and 0x78 (DPP)**. These are the ADV7511's packet-memory (0x45 = 0x70) and CEC (0xE1 = 0x78) addresses. The driver also moves the ADV7511's "fixed" address from 0x7C, which clashes with the ADV7604 InfoFrame map, to 0x9C (reg 0xF9). So it is aware of clashes. But T1 **leaves out all 31 packet-memory writes at 0x70** (zeroing an InfoFrame slot, not needed for a DVI picture). It touches no address other than 0x7A.
+
+## T1 (proposed): ADV7511 power-up and configuration, 106 exact writes to 0x7A
+Built from the emulated driver sequence. Every read-modify-write was resolved against the R9 snapshot. Writes that would not change the register were left out, except the interrupt-clear register 0x96 (write-1-to-clear), which keeps all of the driver's writes. Packet: `01 3D 01 RR VV`.
+Guard: R9 read of 0xF5/0xF6 = 75 11 and 0x41 bit 6 = 1 (still powered down). Stop at the first unacknowledged write.
+After: R9 dump (0x41, 0x42, 0x9E, 0xD5) and look at the Lenovo.
+```
+  0  01 3d 01 0a 00   bits 0x03 := 0x00  (FUN_00052a30)
+  1  01 3d 01 0b 2e   bits 0x20 := 0x20  (FUN_00052a30)
+  2  01 3d 01 a1 40   bits 0x40 := 0x40  (FUN_000527c0)
+  3  01 3d 01 a1 c0   bits 0x80 := 0x80  (FUN_000527c0)
+  4  01 3d 01 d6 01   bits 0x01 := 0x01  (FUN_000527c0)
+  5  01 3d 01 d5 01   bits 0x01 := 0x01  (FUN_00052f1c)
+  6  01 3d 01 a1 fc   bits 0x3c := 0x3c  (FUN_00054158)
+  7  01 3d 01 4b 80   bits 0xc0 := 0x80  (FUN_00050fcc)
+  8  01 3d 01 0c 80   bits 0x3c := 0x00  (FUN_00052c24)
+  9  01 3d 01 44 71   bits 0x08 := 0x00  (FUN_00051158)
+ 10  01 3d 01 44 31   bits 0x40 := 0x00  (FUN_00051158)
+ 11  01 3d 01 44 11   bits 0x20 := 0x00  (FUN_00051158)
+ 12  01 3d 01 70 00   bits 0x07 := 0x00  (FUN_00053eb0)
+ 13  01 3d 01 71 00   bits 0x1f := 0x00  (FUN_00053eb0)
+ 14  01 3d 01 02 18   block  (FUN_00041864)
+ 15  01 3d 01 03 80   block  (FUN_00041864)
+ 16  01 3d 01 0d 00   bits 0x1f := 0x00  (FUN_00052ae4)
+ 17  01 3d 01 0c c0   bits 0x40 := 0x40  (FUN_00052ae4)
+ 18  01 3d 01 15 20   bits 0xf0 := 0x20  (FUN_00053c24)
+ 19  01 3d 01 03 00   block  (FUN_00041864)
+ 20  01 3d 01 4b 40   bits 0xc0 := 0x40  (FUN_00052614)
+ 21  01 3d 01 41 10   bits 0x40 := 0x00  (FUN_00050d5c)
+ 22  01 3d 01 16 20   write  (FUN_00050d5c)
+ 23  01 3d 01 48 40   write  (FUN_00050d5c)
+ 24  01 3d 01 96 c0   write  (FUN_00050d5c)
+ 25  01 3d 01 98 03   write  (FUN_00050d5c)
+ 26  01 3d 01 9c 30   write  (FUN_00050d5c)
+ 27  01 3d 01 9d 61   write  (FUN_00050d5c)
+ 28  01 3d 01 a2 a4   write  (FUN_00050d5c)
+ 29  01 3d 01 a3 a4   write  (FUN_00050d5c)
+ 30  01 3d 01 af 04   write  (FUN_00050d5c)
+ 31  01 3d 01 ba c0   write  (FUN_00050d5c)
+ 32  01 3d 01 e0 d0   write  (FUN_00050d5c)
+ 33  01 3d 01 f9 9c   write  (FUN_00050d5c)
+ 34  01 3d 01 9a e0   write  (FUN_00050d5c)
+ 35  01 3d 01 fd e0   write  (FUN_00050d5c)
+ 36  01 3d 01 fe 80   write  (FUN_00050d5c)
+ 37  01 3d 01 a1 bc   bits 0x40 := 0x00  (FUN_00050d5c)
+ 38  01 3d 01 a1 3c   bits 0x80 := 0x00  (FUN_00050d5c)
+ 39  01 3d 01 d6 00   bits 0x01 := 0x00  (FUN_00050d5c)
+ 40  01 3d 01 56 08   bits 0x0f := 0x08  (FUN_00050d5c)
+ 41  01 3d 01 ba d0   bits 0x10 := 0x10  (FUN_00050d5c)
+ 42  01 3d 01 0c c4   bits 0x3c := 0x04  (FUN_00052614)
+ 43  01 3d 01 0b ae   bits 0x80 := 0x80  (FUN_00052614)
+ 44  01 3d 01 e2 01   bits 0x01 := 0x01  (FUN_00052614)
+ 45  01 3d 01 44 01   bits 0x10 := 0x00  (FUN_00051158)
+ 46  01 3d 01 d5 11   bits 0x10 := 0x10  (FUN_0005107c)
+ 47  01 3d 01 d6 08   bits 0x08 := 0x08  (FUN_0005107c)
+ 48  01 3d 01 a1 00   bits 0x3c := 0x00  (FUN_0005107c)
+ 49  01 3d 01 d5 01   bits 0x10 := 0x00  (FUN_0005107c)
+ 50  01 3d 01 d6 00   bits 0x08 := 0x00  (FUN_0005107c)
+ 51  01 3d 01 94 86   write  (FUN_00051994)
+ 52  01 3d 01 95 40   write  (FUN_00051994)
+ 53  01 3d 01 94 c6   write  (FUN_00051994)
+ 54  01 3d 01 4b 80   bits 0xc0 := 0x80  (FUN_000536dc)
+ 55  01 3d 01 0b 8e   bits 0x20 := 0x00  (FUN_00052a30)
+ 56  01 3d 01 70 01   bits 0x07 := 0x01  (FUN_00053eb0)
+ 57  01 3d 01 71 0a   bits 0x1f := 0x0a  (FUN_00053eb0)
+ 58  01 3d 01 70 00   bits 0x07 := 0x00  (FUN_00053eb0)
+ 59  01 3d 01 71 00   bits 0x1f := 0x00  (FUN_00053eb0)
+ 60  01 3d 01 96 80   write  (FUN_00051a78)
+ 61  01 3d 01 a1 3c   bits 0x3c := 0x3c  (FUN_00052614)
+ 62  01 3d 01 4b 40   bits 0xc0 := 0x40  (FUN_00052614)
+ 63  01 3d 01 96 c0   write  (FUN_00050d5c)
+ 64  01 3d 01 ba c0   write  (FUN_00050d5c)
+ 65  01 3d 01 ba d0   bits 0x10 := 0x10  (FUN_00050d5c)
+ 66  01 3d 01 d5 11   bits 0x10 := 0x10  (FUN_0005107c)
+ 67  01 3d 01 d6 08   bits 0x08 := 0x08  (FUN_0005107c)
+ 68  01 3d 01 a1 00   bits 0x3c := 0x00  (FUN_0005107c)
+ 69  01 3d 01 d5 01   bits 0x10 := 0x00  (FUN_0005107c)
+ 70  01 3d 01 d6 00   bits 0x08 := 0x00  (FUN_0005107c)
+ 71  01 3d 01 94 86   write  (FUN_00051994)
+ 72  01 3d 01 94 c6   write  (FUN_00051994)
+ 73  01 3d 01 4b 80   bits 0xc0 := 0x80  (FUN_000536dc)
+ 74  01 3d 01 18 aa   block  (FUN_00052874)
+ 75  01 3d 01 19 f7   block  (FUN_00052874)
+ 76  01 3d 01 1a 08   block  (FUN_00052874)
+ 77  01 3d 01 1b 00   block  (FUN_00052874)
+ 78  01 3d 01 1e 1a   block  (FUN_00052874)
+ 79  01 3d 01 20 1a   block  (FUN_00052874)
+ 80  01 3d 01 21 6a   block  (FUN_00052874)
+ 81  01 3d 01 22 08   block  (FUN_00052874)
+ 82  01 3d 01 23 00   block  (FUN_00052874)
+ 83  01 3d 01 24 1d   block  (FUN_00052874)
+ 84  01 3d 01 25 50   block  (FUN_00052874)
+ 85  01 3d 01 26 04   block  (FUN_00052874)
+ 86  01 3d 01 27 22   block  (FUN_00052874)
+ 87  01 3d 01 2a 08   block  (FUN_00052874)
+ 88  01 3d 01 2b 00   block  (FUN_00052874)
+ 89  01 3d 01 2c 0d   block  (FUN_00052874)
+ 90  01 3d 01 2d db   block  (FUN_00052874)
+ 91  01 3d 01 2e 19   block  (FUN_00052874)
+ 92  01 3d 01 2f 12   block  (FUN_00052874)
+ 93  01 3d 01 17 04   bits 0x04 := 0x04  (FUN_000543a0)
+ 94  01 3d 01 3b c0   bits 0x60 := 0x40  (FUN_000543a0)
+ 95  01 3d 01 52 00   bits 0x07 := 0x00  (FUN_000543a0)
+ 96  01 3d 01 53 00   bits 0x1f := 0x00  (FUN_000543a0)
+ 97  01 3d 01 56 00   block  (FUN_000543a0)
+ 98  01 3d 01 15 00   block  (FUN_00051680)
+ 99  01 3d 01 03 80   block  (FUN_00041864)
+100  01 3d 01 15 20   bits 0xf0 := 0x20  (FUN_00053c24)
+101  01 3d 01 03 00   block  (FUN_00041864)
+102  01 3d 01 0c c0   bits 0x3c := 0x00  (FUN_00052c24)
+103  01 3d 01 0b 0e   bits 0x80 := 0x00  (FUN_00052c24)
+104  01 3d 01 96 40   write  (FUN_00051a78)
+105  01 3d 01 96 40   write  (FUN_00051a78)
+```

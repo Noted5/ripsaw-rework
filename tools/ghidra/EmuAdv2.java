@@ -90,6 +90,7 @@ public class EmuAdv2 extends GhidraScript {
                     int lat = raw & (m1 != 0 ? m1 : 0xff); img.put(key(0x40, b + 1), lat);
                     if (lat != 0) out.printf("IRQ  block 0x%02x raw 0x%02x mask1 0x%02x -> status 0x%02x%n", b, raw, m1, lat); }
                 out.println("=== irq: status latched from raw"); continue; }
+            if (a[ai].startsWith("set:")) { String[] q = a[ai].split(":"); int k = key(Long.parseLong(q[1], 16), Long.parseLong(q[2], 16)); int v = Integer.parseInt(q[3], 16); img.put(k, v); out.println("=== set i2c 0x" + q[1] + " reg 0x" + q[2] + " = 0x" + q[3] + " (modelled hardware state)"); continue; }
             if (a[ai].startsWith("poke:")) { String[] q = a[ai].split(":"); long off = Long.parseLong(q[1], 16); int v = (int) Long.parseLong(q[2], 16); emu.writeMemory(toAddr(adv + off), new byte[]{(byte) v, (byte) (v >> 8), (byte) (v >> 16), (byte) (v >> 24)}); out.println("=== poke adv+0x" + q[1] + " = 0x" + q[2]); continue; }
             String[] p = a[ai].split(":");
             long entry = Long.parseLong(p[0], 16);

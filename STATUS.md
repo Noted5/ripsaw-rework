@@ -42,7 +42,7 @@ Next agreed order (user, 2026-11-20): **audio** (in progress: receiver audio wor
 - Restart offset fixed with the approved FX3 flush `14` (batch R); start-up stall fixed by queueing reads before work mode; frame-ID wrap handled; buffering 32 × 64 KiB (decision 006). Gate G2 passed.
 
 ## Wanted features (user, 2026-11-20)
-- **Pass-through lead (2026-11-20):** the driver holds a full HDMI transmitter driver for a chip at I²C 0x7A (ADV7511-family addresses and init values). It runs only when DevConfig byte 0x13 bit 3 is set, and our bring-up never powers it up. R9 proposed. The card LED stays solid red (user).
+- **Pass-through lead (2026-11-20):** the driver holds a full HDMI transmitter driver for a chip at I²C 0x7A (ADV7511-family addresses and init values). It runs only when DevConfig byte 0x13 bit 3 is set, and our bring-up never powers it up. R9 sent: chip confirmed as **ADV7511**, powered down, and it sees the Lenovo (HPD + monitor sense). T1 power-up (106 writes) proposed. The card LED stays solid red (user).
 - **HDMI pass-through** (Ripsaw HDMI OUT → monitor, here a Lenovo 1080p60) is a required feature, not optional. Currently dark. Planned after stability (Gate G2) and audio. Leads: VX8897 `SetParam` tables / other modes, other enables.
 
 ## Proven (with evidence)
@@ -69,7 +69,7 @@ Next agreed order (user, 2026-11-20): **audio** (in progress: receiver audio wor
 4. Remaining quality-bar tests: direct port, 720p60/1080p30 and mode changes, HDMI replug, USB hot-unplug, sleep/wake, 100 cycles with leak checks, latency, fuzzing.
 
 ## What the user must do
-- Approve (or refuse) read pattern R9: read-only probe of the suspected HDMI transmitter (ADV7511 family) at I²C 0x7A, registers 0x00–0xFF (`docs/batches/T-hdmi-transmitter.md`).
+- Approve (or refuse) batch T1: 106 writes that power up and configure the ADV7511 HDMI transmitter (pass-through), `docs/batches/T-hdmi-transmitter.md`. Keep the Lenovo connected.
 - Optional, any time: play audio from a phone into the card's 3.5 mm input while I capture (no cable handy right now).
 - Tell me whether the Lenovo on HDMI OUT shows anything now (G2 set the TX audio path).
 - Optional: set the Mac's sound output back to your usual device.
