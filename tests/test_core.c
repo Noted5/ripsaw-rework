@@ -7,6 +7,7 @@
 #include "allowlist.h"
 #include "batch.h"
 #include "batch_p.h"
+#include "batch_g.h"
 #include "cmd.h"
 #include "ripsaw.h"
 #include "transcript.h"
@@ -915,8 +916,30 @@ static void test_allowlist_g1_and_gl730_read_pattern(void)
     CHECK(!rs_allowlist_check(0x01, gl_write, 5, &id));
 }
 
+static void test_batch_g2_table_shape_and_allowlist(void)
+{
+    CHECK(RS_BATCH_G2_COUNT == 117);
+    CHECK(RS_BATCH_G2[0][0] == 0x06 && RS_BATCH_G2[0][1] == 0xF1);     /* first table write */
+    CHECK(RS_BATCH_G2[90][0] == 0x0B && RS_BATCH_G2[90][1] == 0x08);   /* first bit-field result */
+    CHECK(RS_BATCH_G2[116][0] == 0x14 && RS_BATCH_G2[116][1] == 0x00); /* last */
+    int all = 1, avoided = 1;
+    for (size_t i = 0; i < RS_BATCH_G2_COUNT; i++) {
+        const uint8_t pkt[] = {0x01, 0x4A, 0x01, RS_BATCH_G2[i][0], RS_BATCH_G2[i][1]};
+        const char *id = NULL;
+        all &= rs_allowlist_check(0x01, pkt, 5, &id) && strcmp(id, "G2") == 0;
+        uint8_t r = RS_BATCH_G2[i][0];
+        if (r == 0x04 || (r >= 0x62 && r <= 0x7D)) avoided = 0;
+    }
+    CHECK(all);
+    CHECK(avoided);
+    const uint8_t other[] = {0x01, 0x4A, 0x01, 0x47, 0x3F}; /* a volume value not in the table */
+    const char *id = NULL;
+    CHECK(!rs_allowlist_check(0x01, other, 5, &id));
+}
+
 int main(void)
 {
+    test_batch_g2_table_shape_and_allowlist();
     test_allowlist_g1_and_gl730_read_pattern();
     test_allowlist_accepts_audio_format_and_p9();
     test_allowlist_accepts_flush_opcode_14_only_as_single_byte();

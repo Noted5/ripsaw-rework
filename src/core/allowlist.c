@@ -3,6 +3,7 @@
 
 #include <string.h>
 
+#include "batch_g.h"
 #include "batch_p.h"
 
 typedef struct {
@@ -106,6 +107,16 @@ bool rs_allowlist_check(uint8_t ep, const uint8_t *pkt, size_t len, const char *
         for (size_t i = 0; i < RS_BATCH_P_APPROVED_COUNT; i++) {
             if (memcmp(RS_BATCH_P_APPROVED[i], pkt, 5) == 0) {
                 if (id) *id = "P-BATCH";
+                return true;
+            }
+        }
+    }
+    /* Batch G2 (docs/batches/G-gl730-audio-mixer.md), approved by the user 2026-11-20:
+     * GL730 (0x94 -> wire 0x4A) writes whose (register, value) is in the reviewed table. */
+    if (ep == 0x01 && len == 5 && pkt[0] == 0x01 && pkt[1] == 0x4A && pkt[2] == 0x01) {
+        for (size_t i = 0; i < RS_BATCH_G2_COUNT; i++) {
+            if (RS_BATCH_G2[i][0] == pkt[3] && RS_BATCH_G2[i][1] == pkt[4]) {
+                if (id) *id = "G2";
                 return true;
             }
         }
