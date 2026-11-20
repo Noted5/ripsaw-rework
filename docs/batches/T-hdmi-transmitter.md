@@ -230,3 +230,15 @@ Known limits (next steps):
 - 13:02:56: T1 (107) + T2 + T3 done in **1.04 s** (about 9 ms per write). Then 0x41 = 0x10, 0x42 = 0x70, steady.
 - 1 re-init, 107 T1 writes logged, **0 refused**.
 The same poll runs every second inside `ripsawctl run` (switch off with `RS_TX_WATCH=0`).
+
+## Pass-through audio: what the driver does (static, 2026-11-20)
+- **HDMI vs DVI** is set by `0x54a04(hdmi)`: HDMI → 0xAF bit 1 := 1; DVI → 0xAF bit 1 := 0 and 0x16 bit 0 := 0. `OBSERVED`. DVI mode carries no audio, so this is the first requirement.
+- The decision comes from the **monitor's EDID**. `Tv_TxNotification` event 4 (`0x53218`) gets the 256-byte sink EDID that the ADV7511 has read. `0x54d34` parses it, and `DAT_000b1aa4` = "sink has an HDMI vendor block" → `0x54a04`. `OBSERVED`. `0x548a0` keeps the mode in step after that.
+- **The same event also rewrites the EDID the Mac sees** (repeater behaviour). It sets receiver repeater 0x77 bit 0, pulls hot-plug low (PCA9539A P0 pin 2), builds a merged EDID (`0x54ff4`, Lenovo + Ripsaw), writes it into the ADV7604 EDID map 0x6C byte by byte, and pulses hot-plug (`0x153e4`). `OBSERVED`. **Not proposed:** it would change what macOS sees, and E-EDID only allows the verified Ripsaw image. Our EDID already advertises audio, so the Mac already sends it.
+- Audio set-up toward the TX follows the receiver's audio events (`APP_SendRxAudioInfoToTx` `0x4b07c`): N/CTS, I2S enables 0x0C[5:2], source 0x0A, sample rate 0x15[7:4], packet enables 0x44. Still to trace and emulate.
+- The ADV7511 has already read the Lenovo's EDID: 0x96 bit 2 (EDID ready, per Linux) was set after T1. `OBSERVED`
+
+## R10 (proposed): read the monitor's EDID from the ADV7511 EDID memory
+- Packets: `02 3F 01 01 RR`, RR = 0x00–0xFF (8-bit 0x7E, the ADV7511 EDID map set by T1's 0x43 = 0x7E; no clash with the ADV7604's maps).
+- Read-only RAM buffer, no side effects. `INFERRED` (ADI)
+- What it tells us: whether the Lenovo is an HDMI sink (vendor block) and **whether it accepts audio at all** (CEA audio data block / basic-audio flag). It is also the input the driver's code needs for the emulation.

@@ -69,7 +69,7 @@ Next agreed order (user, 2026-11-20): **audio** (in progress: receiver audio wor
 4. Remaining quality-bar tests: direct port, 720p60/1080p30 and mode changes, HDMI replug, USB hot-unplug, sleep/wake, 100 cycles with leak checks, latency, fuzzing.
 
 ## What the user must do
-- Choose the next step: pass-through audio + HDMI mode, capture audio, or Phase 4 (OBS plugin).
+- Pass-through audio (in progress): approve (or refuse) R10, a read-only read of the Lenovo's EDID from the transmitter. Also: does the Lenovo have speakers or a headphone jack?
 - To bring the card up after a replug: `scripts/ripsaw-up.sh` (video, audio mixer, pass-through, only what is missing).
 - Optional, any time: play audio from a phone into the card's 3.5 mm input while I capture (no cable handy right now).
 - Tell me whether the Lenovo on HDMI OUT shows anything now (G2 set the TX audio path).
