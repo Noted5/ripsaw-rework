@@ -5,7 +5,7 @@ Status: **approved by the user 2026-11-20, in code, verified on the card** (regi
 ## Why
 The Windows driver lets its app adjust brightness, contrast and saturation on the card. The registry keys are `HDMI_Brightness`, `HDMI_Contrast` and `HDMI_Saturation`, with INF defaults 0x00, 0x80 and 0x80. The ADV7604 does the adjustment in hardware (its CP block), before the picture reaches USB. The goal is to expose the same three sliders in the OBS source's properties.
 
-OBS can already do this in software with a Color Correction filter. The card-side version costs no GPU and also changes the picture the card sends over USB. It does **not** change the HDMI pass-through, because the transmitter takes the receiver's output before the CP adjustment. That last point is `INFERRED` and will be checked by looking at the Lenovo during the test.
+OBS can already do this in software with a Color Correction filter. The card-side version costs no GPU and also changes the picture the card sends over USB. It also changes the HDMI pass-through (`OBSERVED`, user 2026-11-20): the ADV7513 transmitter is fed after the CP block. My earlier guess that the pass-through is unaffected was wrong.
 
 ## Evidence (static, Ripsaw driver, Ghidra project `~/Code/ripsaw-build/ghidra`, written in my own words) `OBSERVED`
 All writes go to the ADV7604 **CP map** (I²C 0x44, wire address 0x22) through the driver's field-write helper (`0x4174c`: map, register, mask, shift, value):
@@ -36,4 +36,4 @@ Risk: low. These are image-processing registers that the shipping driver writes 
 
 ## Results (2026-11-20) `OBSERVED`
 - `ripsawctl cpadjust 30 150 160 --send`, then `cpadjust 0 128 128 --send` (`captures/transcripts/2026-11-20-234650-s1-cpadjust.txt`): CP 0x3A–0x3E went `80 80 00 00 00` → `96 A0 1E 00 80` → `80 80 00 00 00`. 8 S1 writes, all acknowledged, 0 refused, and every read-back matches.
-- OBS (log `2026-11-20 23-47-31.txt`): 31 slider changes were applied within about 100 ms each ("picture: brightness 0 contrast 128 saturation ..."), with 0 write errors. **The user confirmed the sliders change the OBS picture and leave the Lenovo pass-through unchanged** (answering "Sliders work" to that question).
+- OBS (log `2026-11-20 23-47-31.txt`): 31 slider changes were applied within about 100 ms each ("picture: brightness 0 contrast 128 saturation ..."), with 0 write errors. **The user confirmed that the sliders change the OBS picture.** Correction (user, later message): **they also change the Lenovo pass-through.** My earlier reading of the user's "Sliders work" button as "pass-through unchanged" was wrong. The user is fine with this behaviour.

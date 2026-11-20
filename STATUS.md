@@ -92,6 +92,6 @@ Next agreed order (user, 2026-11-20): **audio** (in progress: receiver audio wor
 - **Status screens** (own design, decision 012): NO SIGNAL, OUT OF RANGE (with mode), CONNECTING, PROTECTED, CARD NOT FOUND. Rendered and checked as images; tests on 5 sizes.
 - **Plugin settings:** LED status, status screens, hold frame, pass-through supervision. They take effect at runtime.
 - **Optimisation:** copy-free frame hand-off from the ring (saves one 4 MB memcpy per frame, about 250 MB/s at 1080p60); per-session audio buffer (was a shared static).
-- **S1 card picture adjustment done:** approved, implemented and verified. The OBS sliders change the capture; the pass-through is unchanged (user). `docs/batches/S1-picture-adjust.md`.
+- **S1 card picture adjustment done:** approved, implemented and verified. The OBS sliders change the capture **and the HDMI OUT pass-through** (user; corrected, my first reading was wrong). `docs/batches/S1-picture-adjust.md`.
 - Tests: test_core 681, test_capture 40, test_parser 21, all pass.
-- Plugin installed (23:46). **Still to do (user):** the 15-minute console stall test (stall counts, audio buffering) and a look at the status screens (console off → NO SIGNAL).
+- Plugin installed (23:46). **NO SIGNAL screen verified** (user: it appears with the console off). **Still to do (user):** the 15-minute console stall test (stall counts, audio buffering).
