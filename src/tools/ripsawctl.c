@@ -24,6 +24,8 @@
  *   ripsawctl txunmute --send       batch T2: ADV7511 0xD5 := 0x00 (guarded)
  *   ripsawctl txformat --send       batch T3: ADV7511 input format 4:2:2 (guarded)
  *   ripsawctl txcsc --send          batch T4: latch CSC red offset 0x1E/0x1F (guarded)
+ *   ripsawctl txup --send           pass-through bring-up T1 -> T2 -> T3 if the transmitter is down and a monitor is present
+ *   ripsawctl txwatch SECONDS       supervise the pass-through: re-run txup after a monitor hot-plug reset
  *   ripsawctl capture FILE N   read N x 64 KiB from EP 0x83 into FILE; sends nothing to the card
  *   ripsawctl i2cget ADDR REG   one-byte I2C read (hex); refused unless on the allowlist
  * Every run writes a transcript to captures/transcripts/ (or --transcript FILE). */
@@ -44,6 +46,7 @@
 #include "batch.h"
 #include "batch_g.h"
 #include "batch_t.h"
+#include "tx.h"
 #include "batch_p.h"
 #include "ripsaw.h"
 #include "usb.h"
@@ -140,7 +143,7 @@ static const char *speed_name(int s)
 
 static int usage(void)
 {
-    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|i2cdump1 ADDR FROM COUNT (bus 1)|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send|capture FILE N|live --send FILE N|run SECONDS [FRAME_FILE]|audiofmt --send|glreset --send|glinit --send|glvol --send|txinit --send|txunmute --send|txformat --send|txcsc --send\n");
+    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|i2cdump1 ADDR FROM COUNT (bus 1)|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send|capture FILE N|live --send FILE N|run SECONDS [FRAME_FILE]|audiofmt --send|glreset --send|glinit --send|glvol --send|txinit --send|txunmute --send|txformat --send|txcsc --send|txup --send|txwatch SECONDS\n");
     return 2;
 }
 
@@ -174,16 +177,23 @@ int main(int argc, char **argv)
     int is_txunmute = strcmp(cmd, "txunmute") == 0;
     int is_txformat = strcmp(cmd, "txformat") == 0;
     int is_txcsc = strcmp(cmd, "txcsc") == 0;
+    int is_txup = strcmp(cmd, "txup") == 0;
+    int is_txwatch = strcmp(cmd, "txwatch") == 0;
     int is_release = strcmp(cmd, "release") == 0;
     int is_rxreset = strcmp(cmd, "rxreset") == 0;
     int is_rxstatus = strcmp(cmd, "rxstatus") == 0;
     if (strcmp(cmd, "list") != 0 && strcmp(cmd, "probe") != 0 && !is_get && !is_release && !is_rxreset &&
-        !is_rxstatus && !is_dump && !is_edid && !is_rxpower && !is_stream && !is_v1 && !is_v2 && !is_capture && !is_live && !is_run && !is_afmt && !is_glreset && !is_glinit && !is_glvol && !is_txinit && !is_txunmute && !is_txformat && !is_txcsc)
+        !is_rxstatus && !is_dump && !is_edid && !is_rxpower && !is_stream && !is_v1 && !is_v2 && !is_capture && !is_live && !is_run && !is_afmt && !is_glreset && !is_glinit && !is_glvol && !is_txinit && !is_txunmute && !is_txformat && !is_txcsc && !is_txup && !is_txwatch)
         return usage();
     unsigned long gaddr = 0, greg = 0, gcount = 1;
     static uint8_t edid[256];
-    if (is_glreset || is_glinit || is_glvol || is_txinit || is_txunmute || is_txformat || is_txcsc) {
+    if (is_glreset || is_glinit || is_glvol || is_txinit || is_txunmute || is_txformat || is_txcsc || is_txup) {
         if (nargs != 1 || strcmp(args[0], "--send") != 0) return usage();
+    } else if (is_txwatch) {
+        char *e = NULL;
+        if (nargs != 1) return usage();
+        gcount = strtoul(args[0], &e, 10);
+        if (*e || gcount == 0 || gcount > 86400) return usage();
     } else if (is_afmt) {
         if (nargs != 1 || strcmp(args[0], "--send") != 0) return usage();
     } else if (is_run) {
@@ -342,6 +352,34 @@ int main(int argc, char **argv)
             for (int k = 0; k < 12; k++) printf(" %02X", rx.io_map_addr[k]);
             printf("\n");
         }
+    }
+    if (is_txup) {
+        rs_tx_status st0;
+        int r = rs_tx_read_status(t, &st0);
+        if (r != RS_OK) { printf("status read failed: %s\n", rs_status_name(r)); rc = 1; }
+        else if (!rs_tx_hpd(&st0)) printf("no monitor on HDMI OUT (0x42 = 0x%02X): nothing to do\n", st0.status);
+        else if (!rs_tx_powered_down(&st0)) printf("pass-through already up (0x41 = 0x%02X): nothing to do\n", st0.power);
+        else {
+            size_t failed = 0;
+            r = rs_tx_bringup(t, &failed);
+            if (r == RS_OK) printf("pass-through up: T1 -> T2 -> T3 sent (%zu writes)\n", rs_tx_bringup_len());
+            else { printf("pass-through bring-up STOPPED (write %zu): %s\n", failed, rs_status_name(r)); rc = 1; }
+        }
+    }
+    if (is_txwatch) {
+        signal(SIGINT, on_sigint);
+        rs_tx_watch w = {0};
+        uint64_t end = rs_monotonic_ns() + (uint64_t)gcount * 1000000000ull;
+        printf("watching the pass-through for %lu s (Ctrl-C stops)\n", gcount);
+        g_stop = 0;
+        while (!g_stop && rs_monotonic_ns() < end) {
+            int did = 0, r = rs_tx_poll(t, &w, &did);
+            if (did) { printf("monitor reconnected: transmitter re-init %s\n", rs_status_name(r)); fflush(stdout); }
+            else if (r != RS_OK) { printf("status read failed: %s\n", rs_status_name(r)); rc = 1; break; }
+            struct timespec sl = {1, 0};
+            nanosleep(&sl, NULL);
+        }
+        printf("txwatch: %u polls, %u re-inits, %u failed\n", w.polls, w.reinits, w.failures);
     }
     if (is_txcsc) {
         uint8_t id1 = 0, id2 = 0, pwr = 0, hi = 0;
@@ -581,6 +619,9 @@ int main(int argc, char **argv)
                 size_t last_bytes = 0;
                 FILE *ff = NULL;
                 printf(" sec  fps   MB/s  ok_total incomplete bad_trl trunc  ring_drop id_gaps usb_to usb_err\n");
+                rs_tx_watch txw = {0};
+                const char *twe = getenv("RS_TX_WATCH");
+                int tx_watch_on = !(twe && strcmp(twe, "0") == 0);
                 while (!g_stop) {
                     if (rs_ring_pop(ring, frame, RS_FRAME_BYTES, &fi, 100)) {
                         popped++;
@@ -608,11 +649,16 @@ int main(int argc, char **argv)
                         last_bytes = x.bytes;
                         sec_frames = 0;
                         next += 1000000000ull;
+                        if (tx_watch_on) { /* pass-through: re-init after a monitor hot-plug reset */
+                            int did = 0, tr = rs_tx_poll(t, &txw, &did);
+                            if (did) printf("      pass-through: monitor reconnected, transmitter re-init %s\n", rs_status_name(tr));
+                        }
                     }
                     if (now >= end) g_stop = 1;
                 }
                 (void)last_pop;
                 pthread_join(th, NULL);
+                if (tx_watch_on && txw.reinits + txw.failures) printf("pass-through re-inits: %u ok, %u failed\n", txw.reinits, txw.failures);
                 double secs = (double)(rs_monotonic_ns() - t0) / 1e9;
                 printf("summary: %.1f s, %llu frames consumed (%.2f fps), %zu bytes (%.1f MB/s), assembler ok %llu incomplete %llu "
                        "bad_trailer %llu truncated %llu oversize %llu, ring drops %llu, frame-id gaps %llu, max frame interval %.1f ms, "

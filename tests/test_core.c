@@ -9,6 +9,7 @@
 #include "batch_p.h"
 #include "batch_g.h"
 #include "batch_t.h"
+#include "tx.h"
 #include "cmd.h"
 #include "ripsaw.h"
 #include "transcript.h"
@@ -1046,6 +1047,77 @@ static void test_allowlist_t4_csc_latch(void)
     CHECK(!rs_allowlist_check(0x01, no, 5, &id));
 }
 
+/* ---- TX bring-up / hot-plug supervision (replay) ---- */
+static void tx_rd(char *buf, size_t cap, uint8_t reg, uint8_t val)
+{
+    size_t n = strlen(buf);
+    snprintf(buf + n, cap - n,
+             "OUT ep=0x01 len=5 data=023d0101%02x status=OK transferred=5\n"
+             "IN ep=0x81 cap=1024 status=OK transferred=1 data=%02x\n", reg, val);
+}
+
+static void tx_wr(char *buf, size_t cap, uint8_t reg, uint8_t val)
+{
+    size_t n = strlen(buf);
+    snprintf(buf + n, cap - n, "OUT ep=0x01 len=5 data=013d01%02x%02x status=OK transferred=5\n", reg, val);
+}
+
+static void tx_bringup_lines(char *buf, size_t cap)
+{
+    for (size_t i = 0; i < RS_BATCH_T1_COUNT; i++) tx_wr(buf, cap, RS_BATCH_T1[i][0], RS_BATCH_T1[i][1]);
+    tx_wr(buf, cap, 0xD5, 0x00);                             /* T2 */
+    tx_wr(buf, cap, 0x15, 0x21); tx_wr(buf, cap, 0x16, 0x30); /* T3 */
+    tx_wr(buf, cap, 0x48, 0x00);
+}
+
+static char tx_buf[64 * 1024];
+
+static void test_tx_poll_reinits_after_hotplug_reset(void)
+{
+    tx_buf[0] = 0;
+    tx_rd(tx_buf, sizeof tx_buf, 0x41, 0x50); tx_rd(tx_buf, sizeof tx_buf, 0x42, 0x50); /* powered down, HPD */
+    tx_rd(tx_buf, sizeof tx_buf, 0xF5, 0x75); tx_rd(tx_buf, sizeof tx_buf, 0xF6, 0x11);
+    tx_rd(tx_buf, sizeof tx_buf, 0x41, 0x50); tx_rd(tx_buf, sizeof tx_buf, 0x42, 0x50); /* guard re-reads */
+    tx_bringup_lines(tx_buf, sizeof tx_buf);
+    rs_transport *t = rs_replay_open_mem(tx_buf);
+    CHECK(t != NULL);
+    if (!t) return;
+    rs_tx_watch w = {0};
+    int did = 0;
+    CHECK(rs_tx_poll(t, &w, &did) == RS_OK);
+    CHECK(did == 1 && w.reinits == 1 && w.failures == 0);
+    CHECK(rs_tx_bringup_len() == RS_BATCH_T1_COUNT + 4);
+    t->close(t);
+}
+
+static void test_tx_poll_does_nothing_without_hpd_or_when_running(void)
+{
+    tx_buf[0] = 0;
+    tx_rd(tx_buf, sizeof tx_buf, 0x41, 0x50); tx_rd(tx_buf, sizeof tx_buf, 0x42, 0x00); /* no monitor */
+    tx_rd(tx_buf, sizeof tx_buf, 0x41, 0x10); tx_rd(tx_buf, sizeof tx_buf, 0x42, 0x70); /* running */
+    rs_transport *t = rs_replay_open_mem(tx_buf);
+    CHECK(t != NULL);
+    if (!t) return;
+    rs_tx_watch w = {0};
+    int did = 1;
+    CHECK(rs_tx_poll(t, &w, &did) == RS_OK && did == 0);
+    CHECK(rs_tx_poll(t, &w, &did) == RS_OK && did == 0);
+    CHECK(w.polls == 2 && w.reinits == 0);
+    t->close(t);
+}
+
+static void test_tx_bringup_guard_refuses_wrong_chip(void)
+{
+    tx_buf[0] = 0;
+    tx_rd(tx_buf, sizeof tx_buf, 0xF5, 0x00); tx_rd(tx_buf, sizeof tx_buf, 0xF6, 0x11);
+    rs_transport *t = rs_replay_open_mem(tx_buf);
+    CHECK(t != NULL);
+    if (!t) return;
+    size_t failed = 99;
+    CHECK(rs_tx_bringup(t, &failed) == RS_ERR_STATE);
+    t->close(t);
+}
+
 int main(void)
 {
     test_batch_g2_table_shape_and_allowlist();
@@ -1056,6 +1128,9 @@ int main(void)
     test_allowlist_t2_unmute();
     test_allowlist_t3_input_format();
     test_allowlist_t4_csc_latch();
+    test_tx_poll_reinits_after_hotplug_reset();
+    test_tx_poll_does_nothing_without_hpd_or_when_running();
+    test_tx_bringup_guard_refuses_wrong_chip();
     test_allowlist_g1_and_gl730_read_pattern();
     test_allowlist_accepts_audio_format_and_p9();
     test_allowlist_accepts_flush_opcode_14_only_as_single_byte();

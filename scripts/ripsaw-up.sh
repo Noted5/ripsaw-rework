@@ -1,32 +1,58 @@
 #!/bin/zsh
-# ripsaw-up.sh: bring the Ripsaw up with the approved, guarded sequence.
-#   power-on state -> release, boardcfg, rxreset, edid, rxpower, vxmode
-#   already up     -> nothing to do
-#   anything else  -> refuse (replug the card for a clean power-on)
-# Every step is an approved ripsawctl command with its own guard; the script
-# stops at the first failure. Usage: scripts/ripsaw-up.sh [EDID_FILE]
+# ripsaw-up.sh: bring the Ripsaw up with the approved, guarded sequence, from whatever
+# state it is in, and do only the steps that are still missing.
+#   1. video   power-on state -> release, boardcfg, rxreset, edid, rxpower, vxmode
+#              (already up -> skip; anything else -> refuse: replug for a clean power-on)
+#   2. audio   FPGA audio format (A), GL730 reset release (G1), mixer set-up (G2), volumes (G3)
+#   3. HDMI OUT pass-through: txup (T1 -> T2 -> T3) when a monitor is connected
+# Every step is an approved ripsawctl command with its own guard; the script stops at
+# the first failure. Usage: scripts/ripsaw-up.sh [EDID_FILE]
 set -u
 B="${RIPSAWCTL:-$HOME/Code/ripsaw-build/main/ripsawctl}"
 EDID="${1:-re/extracted/edid_0x56e00.bin}"
 get() { "$B" i2cget "$1" "$2" 2>/dev/null | awk '/^i2c/{print $NF}'; }
 step() {
   local out; out=$("$B" "$@" 2>&1); local rc=$?
-  echo "$out" | grep -E 'sent|OK|guard|readback|0x7D|0xFB|STOPPED|failed' | grep -v -E '^\s+[0-9]+ ' | sed "s/^/  [$1] /"
+  echo "$out" | grep -E 'sent|OK|guard|readback|0x7D|0xFB|STOPPED|failed|nothing to do|pass-through|FPGA reg' | grep -v -E '^\s+[0-9]+ |claimed OK' | sed "s/^/  [$1] /"
   return $rc
 }
+
+# ---- 1. video ----
 out0=$(get e8 02); out1=$(get e8 03); cfg1=$(get e8 07)
 echo "state: PCA out0=$out0 out1=$out1 cfg1=$cfg1"
-if [[ "$out0" == 0x72 && "$out1" == 0x4F && "$cfg1" == 0x09 ]]; then
+if [[ "$out0" == 0x31 && "$out1" == 0xCF && "$cfg1" == 0x89 ]]; then
+  echo "video: power-on state, bringing up"
+  step release   # exits 1 on purpose: the receiver id read fails while its reset is still held
+  [[ "$(get e8 02)" == 0x32 ]] || { echo "release did not reach out0=0x32"; exit 1; }
+  step boardcfg --send || exit 1
+  step rxreset || exit 1
+  step edid --send "$EDID" || exit 1
+  step rxpower --send || exit 1
+  step vxmode --send || exit 1
+  out0=$(get e8 02); out1=$(get e8 03); cfg1=$(get e8 07)
+elif [[ "$out0" == 0x72 && "$cfg1" == 0x09 && ( "$out1" == 0x4F || "$out1" == 0xCF ) ]]; then
   rep=$(get 64 7d); pwr=$(get 40 0c); vx=$(get 30 8a)
-  if [[ "$rep" == 0x01 && "$pwr" == 0x42 && "$vx" == 0x02 ]]; then echo "already up (EDID active, receiver powered, VX8897 outputs on)"; exit 0; fi
-  echo "partly up (EDID $rep, receiver power $pwr, VX8897 $vx): replug the card for a clean power-on"; exit 2
+  if [[ "$rep" != 0x01 || "$pwr" != 0x42 || "$vx" != 0x02 ]]; then
+    echo "partly up (EDID $rep, receiver power $pwr, VX8897 $vx): replug the card for a clean power-on"; exit 2
+  fi
+  echo "video: already up"
+else
+  echo "unknown state: replug the card for a clean power-on"; exit 2
 fi
-if [[ "$out0" != 0x31 || "$out1" != 0xCF || "$cfg1" != 0x89 ]]; then echo "unknown state: replug the card for a clean power-on"; exit 2; fi
-step release   # exits 1 on purpose: the receiver id read fails while its reset is still held
-[[ "$(get e8 02)" == 0x32 ]] || { echo "release did not reach out0=0x32"; exit 1; }
-step boardcfg --send || exit 1
-step rxreset || exit 1
-step edid --send "$EDID" || exit 1
-step rxpower --send || exit 1
-step vxmode --send || exit 1
-echo "up: done"
+
+# ---- 2. audio ----
+[[ "$(get 20 07)" == 0x0F ]] && echo "audio: FPGA format already set" || { step audiofmt --send || exit 1; }
+if [[ "$out1" == 0x4F ]]; then
+  step glreset --send || exit 1   # G1: release the GL730 from reset (P1 0x4F -> 0xCF)
+fi
+gl47=$(get 94 47)
+case "$gl47" in
+  0x3F) step glinit --send || exit 1; step glvol --send || exit 1 ;;   # fresh after reset: G2 + G3
+  0x01) step glvol --send || exit 1 ;;                                  # G2 done: G3
+  0x00) echo "audio: mixer already set up" ;;
+  *)    echo "audio: unexpected GL730 reg 0x47 = $gl47, mixer left alone" ;;
+esac
+
+# ---- 3. HDMI OUT pass-through ----
+step txup --send || exit 1
+echo "up: done (keep the pass-through alive across monitor power cycles with 'run' or 'txwatch')"
