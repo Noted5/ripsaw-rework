@@ -204,7 +204,7 @@ Test after: play the 1 kHz tone, `ripsawctl run 3` with `RS_SIDE_FILE`, then a G
 - Conclusion: the GL730 → FPGA → USB path carries samples, but the HDMI audio does not reach it, or is not mixed in. Volume alone is not the cause. Next: tell the paths apart with a signal on the card's analog input, then trace the I2S routing (GL730 input select, FPGA reg 0x07).
 
 ## After G3: where the HDMI audio stops (static + read-only, 2026-11-20)
-Receiver, read during the tone (`captures/transcripts/2026-11-20-0353*-rxaud-*.txt`), `OBSERVED` values, meaning from the Linux adv7604 driver:
+Receiver, read during the tone (`captures/transcripts/2026-11-20-035638-rxaud-*.txt`), `OBSERVED` values, meaning from the Linux adv7604 driver:
 - HDMI 0x04 = 0xAB: audio PLL locked (bit 0), no AV mute (bit 6 = 0).
 - HDMI 0x18 = 0x31: audio sample packets detected (bit 0).
 - HDMI 0x1A = 0x40: audio mute bit 4 clear (unmuted).
