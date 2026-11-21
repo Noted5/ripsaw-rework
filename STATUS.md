@@ -101,4 +101,5 @@ Next agreed order (user, 2026-11-20): **audio** (in progress: receiver audio wor
 - **15-minute console stall test** with the stall-hiding plugin: stall count, recovery time, and whether OBS still adds audio buffering after restarts.
 - **X1 Aux test** (approved, implemented, not yet run): OBS closed, console on a silent screen, phone playing into the Aux jack, then `scripts/x1-aux-test.sh`. If the level jumps with LINE2 on, propose an Aux level slider.
 - Done since: input info line and 59.94 detection (59.94 not yet seen with a live signal). Mic mixing on the card ruled out (`docs/batches/M2-mic-input-study.md`).
-- Next feature candidates (ranked earlier): mic/line-in mixing (needs reverse engineering), input info line (no new commands), 720p downscale on the card (needs reverse engineering), 59.94 vs 60 Hz detection.
+- **720p downscale on the card: not possible** (static study D1, `docs/batches/D1-scaler-study.md`, nothing sent). FPGA reg 0x22 only halves the frame rate (60→30); the frame size is unchanged. The real resolution converter (VX8897) isn't on this board. OBS's own scaling stays the way to get 720p. No batch proposed.
+- Remaining feature candidate: a Mac audio device for HDMI audio outside OBS (needs sudo to install a HAL plug-in; only if you want it).

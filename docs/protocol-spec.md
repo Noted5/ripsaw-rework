@@ -339,3 +339,7 @@ Additional notes from the iXBT review (ixbt.com/divideo/avermedia-gc550.shtml, 1
 - HDMI pass-through works only while the card is powered over USB and running. Measured pass-through delay: 6 frames at 250 fps = **24 ms**. We haven't measured the Ripsaw's pass-through delay.
 - Inputs listed: 1080p60/50/30/25/24, 1080i60/50, 720p60/50, plus lower modes; capture up to 1080p60. HDCP-protected recording is not supported (spec table). Both agree with our findings (interlaced modes are refused by libripsaw).
 - The review has nothing on USB controller or hub compatibility, or on dropped frames.
+
+## 15. FPGA reg 0x22 ("FPGA scaler"), static study D1
+- Written only by `CLFE3::setEnableFPGAScaler` from a user property, and only when DevConfig 0x13 bit 1 (VX8897) is clear. The driver never sets it on its own. `OBSERVED`
+- Bit 0 set: the driver reports half the input frame rate (60→30, 50→25, 30→15, 24→12). The frame size stays at the receiver's active size. So it is a frame-rate halver, not a downscaler. `INFERRED`, strong. Details: `docs/batches/D1-scaler-study.md`.
