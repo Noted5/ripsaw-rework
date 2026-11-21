@@ -99,4 +99,6 @@ Next agreed order (user, 2026-11-20): **audio** (in progress: receiver audio wor
 ## Waiting for the user (2026-11-21)
 - **Volume sliders (V1):** register round trip verified on the card. The test by ear with the console on is still to do: the capture slider should move only the OBS meter, the pass-through slider only the headphones. OBS's log should then show "volume: capture …" lines.
 - **15-minute console stall test** with the stall-hiding plugin: stall count, recovery time, and whether OBS still adds audio buffering after restarts.
+- **X1 Aux test** (approved, implemented, not yet run): OBS closed, console on a silent screen, phone playing into the Aux jack, then `scripts/x1-aux-test.sh`. If the level jumps with LINE2 on, propose an Aux level slider.
+- Done since: input info line and 59.94 detection (59.94 not yet seen with a live signal). Mic mixing on the card ruled out (`docs/batches/M2-mic-input-study.md`).
 - Next feature candidates (ranked earlier): mic/line-in mixing (needs reverse engineering), input info line (no new commands), 720p downscale on the card (needs reverse engineering), 59.94 vs 60 Hz detection.
