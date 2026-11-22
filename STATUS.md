@@ -216,3 +216,13 @@ New feature requests (user, 2026-11-22):
   - What happened at about 00:05 (console standby, a game switch)?
   - What were you playing 23:30–00:05, when almost nothing dropped, compared with 23:00–23:20?
   - Was it playable this time?
+
+### Work block 2026-11-23: shorter freeze per stall (decision 016)
+- **User:** "playable, but still noticeable".
+- **Done:**
+  - the stall threshold went from 250 to 150 ms (at least 5 frame times at low frame rates);
+  - the I/O thread now starts during the driver's second 100 ms wait, and our extra 50 ms wait is gone. Same packets, same order. The card's idle → work gap goes back to the driver's 100 ms, and a test checks it is never shorter;
+  - new stats `gaps_100ms` and `gap_max_ms`: pauses that ended on their own.
+- **Tests:** test_session has 82 checks (pause tests added), test_core 1408, test_capture 62, test_parser 21, with 0 failures in the ASan/UBSan and TSan builds. The simulated freeze is 357 ms. Plugin installed (arm64).
+- **Expected on the card:** about 455 ms per freeze instead of about 620. `INFERRED`, not measured yet.
+- **User:** play again, then quit OBS. I'll read "picture back", "gaps_100ms" and "gap_max_ms".

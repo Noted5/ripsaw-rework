@@ -310,6 +310,7 @@ enum { RS_OUT_STOP, RS_OUT_STALL, RS_OUT_MODE, RS_OUT_PROTECTED, RS_OUT_IO };
 #define RS_BAD_RUN_MAX 3                           /* rejected units in a row that count as a stall (50 ms at 60p) */
 #define RS_BAD_RATE_MAX 10                         /* rejected units within RS_BAD_RATE_WINDOW_NS that count as stutter */
 #define RS_BAD_RATE_WINDOW_NS 1000000000ull
+#define RS_STALL_MS_DEFAULT 150u                   /* no complete frame for this long = stall (see stream_once) */
 #define RS_QUICK_MAX 4                             /* quick restarts allowed per window */
 #define RS_QUICK_WINDOW_NS (10ull * 1000000000ull)
 
@@ -380,8 +381,12 @@ static int stream_once(rs_session *s, const rs_batch *go)
         s->ring = NULL;
         return RS_OUT_IO;
     }
-    struct timespec qd = {0, 50 * 1000000L};
-    nanosleep(&qd, NULL);
+    /* give the I/O thread time to queue its transfers before work mode. Normally `go` begins with the
+     * driver's 100 ms wait after idle, which covers this (2026-11-23: the thread now starts during it). */
+    if (go->n == 0 || go->step[0].kind != RS_STEP_SLEEP) {
+        struct timespec qd = {0, 50 * 1000000L};
+        nanosleep(&qd, NULL);
+    }
     size_t failed = 0;
     int r = rs_run_batch(s->t, go, &failed);
     if (r != RS_OK) FLAG_SET(s->io_stop, 1);
@@ -415,8 +420,10 @@ static int stream_once(rs_session *s, const rs_batch *go)
     uint64_t hdcp_poll_ns = (ev ? (uint64_t)strtoul(ev, NULL, 10) : 100u) * 1000000ull;
     ev = getenv("RS_MODE_POLL");
     int mode_poll = !(ev && strcmp(ev, "0") == 0);
-    ev = getenv("RS_STALL_MS"); /* stall threshold, default 250 ms (was 500 ms until 2026-11-20) */
-    uint64_t stall_ns = (ev ? (uint64_t)strtoul(ev, NULL, 10) : 250u) * 1000000ull;
+    /* stall threshold: 150 ms, or 5 frame times at low rates (500 ms until 2026-11-20, 250 ms until 2026-11-23) */
+    ev = getenv("RS_STALL_MS");
+    uint64_t stall_ns = (ev ? (uint64_t)strtoul(ev, NULL, 10) : RS_STALL_MS_DEFAULT) * 1000000ull;
+    if (!ev && s->mode.fps && 5000000000ull / s->mode.fps > stall_ns) stall_ns = 5000000000ull / s->mode.fps;
     if (stall_ns < 100000000ull) stall_ns = 100000000ull;
     ev = getenv("RS_BAD_RUN"); /* rejected units in a row that end the stream (0 = off) */
     unsigned bad_run_max = ev ? (unsigned)strtoul(ev, NULL, 10) : RS_BAD_RUN_MAX;
@@ -432,6 +439,11 @@ static int stream_once(rs_session *s, const rs_batch *go)
             if (s->gap_from_ns) {
                 slog(s, "picture back %llu ms after the last good frame", (unsigned long long)((fi.t_ns - s->gap_from_ns) / 1000000ull));
                 s->gap_from_ns = 0;
+            }
+            if (have_id && fi.t_ns > last_frame) { /* pause that ended on its own (no restart) */
+                uint64_t gap_ms = (fi.t_ns - last_frame) / 1000000ull;
+                if (gap_ms >= 100) CNT_ADD(gaps_100ms, 1);
+                if (gap_ms > CNT_GET(gap_max_ms)) CNT_SET(gap_max_ms, gap_ms);
             }
             last_frame = fi.t_ns;
             if (have_id) CNT_ADD(id_gaps, rs_frame_id_gap(last_id, fi.id));
@@ -466,7 +478,7 @@ static int stream_once(rs_session *s, const rs_batch *go)
             out = RS_OUT_STALL;
             break;
         }
-        if (now - last_frame > stall_ns) { /* no complete frame for 0.25 s (6 frame times even at 24p): stall, HDMI lost or mode changed */
+        if (now - last_frame > stall_ns) { /* no complete frame for stall_ns: stall, HDMI lost or mode changed */
             slog(s, "no frames for %llu ms (stream stall, HDMI lost or changed): restarting", (unsigned long long)(stall_ns / 1000000ull));
             s->gap_from_ns = last_frame;
             out = RS_OUT_STALL;
@@ -612,9 +624,12 @@ static int run_attempt(rs_session *s)
     if (rs_build_run_start_mode(&start, res, fr) != 0) return RS_ERR_ARG;
     rs_build_run_stop(&stop);
     rs_batch pre = start, go = start;
-    pre.n = 7;
-    go.step[0] = start.step[7];
-    go.n = 1;
+    /* pre = format, flush, 100 ms, idle. go = the driver's 100 ms after idle, then work mode. The I/O
+     * thread starts between them, so its start-up overlaps the driver's wait instead of adding to it. */
+    pre.n = 6;
+    go.step[0] = start.step[6];
+    go.step[1] = start.step[7];
+    go.n = 2;
     size_t failed = 0;
     /* Streams until stop, signal change or failure. A stall with the receiver still locked in the same
      * mode is restarted in place (2026-11-22): the same approved stop and start packets as a full

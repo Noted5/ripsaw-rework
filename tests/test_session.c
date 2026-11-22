@@ -23,14 +23,17 @@ static int failures = 0, checks = 0;
 #define H 480u
 #define FRAME (W * H * 2u)
 
-enum { PAT_GOOD, PAT_ALTERNATE, PAT_BAD_BURST };
+enum { PAT_GOOD, PAT_ALTERNATE, PAT_BAD_BURST, PAT_PAUSE };
 
 typedef struct {
     pthread_mutex_t mu;
     uint8_t reg[128][256]; /* [7-bit address][register] */
     atomic_int opens, refused, unplug_pending, encrypted, pattern, streams, log_big, edid_reads_left;
     atomic_uint_fast64_t units_sent;
-    unsigned burst_at; /* PAT_BAD_BURST: units before the burst */
+    unsigned burst_at; /* PAT_BAD_BURST / PAT_PAUSE: units before the burst or pause */
+    unsigned pause_ms; /* PAT_PAUSE: the first stream sends nothing for this long */
+    uint64_t idle_ns;  /* time of the last FPGA 0x05 := 0x00 (idle) */
+    uint64_t min_idle_to_work_ns; /* shortest idle -> work mode gap seen (0 = none yet) */
     uint8_t reply;     /* last read result, returned by the next bulk_in */
     int have_reply;
 } fake_card;
@@ -61,6 +64,13 @@ static void card_init(fake_card *c)
     c->reg[0x22][0xB1] = 0x1C; c->reg[0x22][0xB2] = 0x60; /* CP lines 7264: exact 60 Hz */
 }
 
+static uint64_t mono_ns(void)
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
+}
+
 static void sync_encryption(fake_card *c) { c->reg[0x20][0x6F] = atomic_load(&c->encrypted) ? 0x01 : 0x00; }
 
 static int fake_out(rs_transport *t, uint8_t ep, const uint8_t *d, size_t len, size_t *got, unsigned timeout_ms)
@@ -86,6 +96,11 @@ static int fake_out(rs_transport *t, uint8_t ep, const uint8_t *d, size_t len, s
             atomic_store(&c->unplug_pending, 2); /* encryption seen: the card goes away now */
     } else if (len == 5 && d[0] == 0x01 && d[2] == 1) { /* one-byte write */
         if (!(d[1] == 0x20 && d[3] == 0x6F)) c->reg[d[1] & 0x7F][d[3]] = d[4];
+        if (d[1] == 0x10 && d[3] == 0x05 && d[4] == 0x00) c->idle_ns = mono_ns();
+        if (d[1] == 0x10 && d[3] == 0x05 && d[4] == 0x02 && c->idle_ns) { /* the driver waits 100 ms here */
+            uint64_t gap = mono_ns() - c->idle_ns;
+            if (!c->min_idle_to_work_ns || gap < c->min_idle_to_work_ns) c->min_idle_to_work_ns = gap;
+        }
     }
     pthread_mutex_unlock(&c->mu);
     if (got) *got = len;
@@ -147,6 +162,7 @@ static int fake_stream_run(rs_transport *t, uint8_t ep, size_t size, unsigned ti
     if (!u) return RS_ERR_IO;
     uint8_t id = 1;
     unsigned n = 0;
+    int first_stream = atomic_load(&c->streams) == 1;
     int ret = RS_OK;
     while (!__atomic_load_n(stop, __ATOMIC_ACQUIRE)) {
         if (atomic_load(&c->unplug_pending) == 2) { ret = RS_ERR_NO_DEVICE; break; }
@@ -154,6 +170,13 @@ static int fake_stream_run(rs_transport *t, uint8_t ep, size_t size, unsigned ti
         size_t payload = FRAME;
         if (pat == PAT_ALTERNATE && (n & 1)) payload = FRAME - W * 2u; /* every other unit one line short */
         if (pat == PAT_BAD_BURST && n >= c->burst_at && n < c->burst_at + 3) payload = FRAME - W * 2u;
+        if (pat == PAT_PAUSE && first_stream && n == c->burst_at) { /* the card goes quiet, USB stays up */
+            uint64_t until = mono_ns() + (uint64_t)c->pause_ms * 1000000ull; /* by the clock: sleeps overshoot */
+            while (!__atomic_load_n(stop, __ATOMIC_ACQUIRE) && mono_ns() < until) {
+                struct timespec ms1 = {0, 1000000L};
+                nanosleep(&ms1, NULL);
+            }
+        }
         size_t len = make_unit(u, id, payload);
         for (size_t off = 0; off < len; off += 65536) sink(ctx, u + off, len - off < 65536 ? len - off : 65536, RS_OK);
         atomic_fetch_add(&c->units_sent, 1);
@@ -298,6 +321,7 @@ static void test_good_stream_delivers_frames_and_stops(void)
     rs_session_counters k;
     rs_session_get_counters(s, &k);
     CHECK(k.frames_rejected == 0 && k.quick_restarts == 0);
+    CHECK(k.gaps_100ms == 0);
     rs_session_destroy(s);
     CHECK(atomic_load(&h.last_state) == RS_STATE_IDLE);
     CHECK(atomic_load(&c.refused) == 0); /* the session sent only allowlisted packets */
@@ -315,6 +339,68 @@ static void test_three_bad_units_in_a_row_restart_in_place(void)
     CHECK(log_has(&h, "rejected units in a row"));
     CHECK(log_has(&h, "quick restart"));
     CHECK(atomic_load(&c.opens) == 1); /* no USB reopen */
+    rs_session_destroy(s);
+    CHECK(atomic_load(&c.refused) == 0);
+}
+
+static unsigned log_number_after(host *h, const char *s)
+{
+    pthread_mutex_lock(&h->mu);
+    const char *p = strstr(h->log, s);
+    unsigned v = p ? (unsigned)strtoul(p + strlen(s), NULL, 10) : 0;
+    pthread_mutex_unlock(&h->mu);
+    return v;
+}
+
+/* The card stops sending for 400 ms: the stall is seen after 150 ms (60p) and the picture is back well
+ * under the old 600 ms. The card still sees at least the driver's 100 ms between idle and work mode. */
+static void test_pause_restarts_quickly(void)
+{
+    fake_card c; card_init(&c);
+    atomic_store(&c.pattern, PAT_PAUSE);
+    c.burst_at = 100;
+    c.pause_ms = 400;
+    host h;
+    rs_session *s = start(&c, &h);
+    if (!s) return;
+    WAIT_FOR(log_has(&h, "picture back"), 4000);
+    CHECK(log_has(&h, "no frames for 150 ms"));
+    CHECK(log_has(&h, "quick restart"));
+    unsigned back = log_number_after(&h, "picture back ");
+    CHECK(back >= 150 && back < 450);
+    pthread_mutex_lock(&c.mu);
+    uint64_t min_gap = c.min_idle_to_work_ns;
+    pthread_mutex_unlock(&c.mu);
+    CHECK(min_gap >= 100000000ull);  /* never shorter than the driver's wait */
+    CHECK(min_gap < 160000000ull);   /* the I/O thread start-up no longer adds to it */
+    CHECK(atomic_load(&c.opens) == 1);
+    rs_session_destroy(s);
+    CHECK(atomic_load(&c.refused) == 0);
+}
+
+/* A 115 ms pause ends on its own: no restart, counted as a pause. */
+static void test_short_pause_is_counted_not_restarted(void)
+{
+    fake_card c; card_init(&c);
+    atomic_store(&c.pattern, PAT_PAUSE);
+    c.burst_at = 100;
+    c.pause_ms = 115;
+    host h;
+    rs_session *s = start(&c, &h);
+    if (!s) return;
+    rs_session_counters k;
+    for (unsigned w = 0; w < 4000; w += 10) {
+        rs_session_get_counters(s, &k);
+        if (k.gaps_100ms) break;
+        sleep_ms(10);
+    }
+    sleep_ms(100);
+    rs_session_get_counters(s, &k);
+    CHECK(k.gaps_100ms == 1);
+    if (!(k.gap_max_ms >= 100 && k.gap_max_ms < 150)) fprintf(stderr, "gap_max_ms %llu\n", (unsigned long long)k.gap_max_ms);
+    CHECK(k.gap_max_ms >= 100 && k.gap_max_ms < 150);
+    CHECK(k.quick_restarts == 0);
+    CHECK(!log_has(&h, "no frames for"));
     rs_session_destroy(s);
     CHECK(atomic_load(&c.refused) == 0);
 }
@@ -507,6 +593,8 @@ int main(void)
     test_good_stream_delivers_frames_and_stops();
     test_three_bad_units_in_a_row_restart_in_place();
     test_steady_stutter_restarts();
+    test_pause_restarts_quickly();
+    test_short_pause_is_counted_not_restarted();
     g_retry_ms = 2000; /* the real pause: resuming after HDCP must not wait for it */
     test_hdcp_shows_protected_frame_and_resumes();
     g_retry_ms = 50;

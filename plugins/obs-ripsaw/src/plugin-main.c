@@ -119,7 +119,7 @@ static void on_video(void *ctx, const rs_video_frame *f)
                  "[obs-ripsaw] stats: %ux%u frames %llu rejected %llu ring_drops %llu id_gaps %llu audio_frames %llu "
                  "usb_ok %llu usb_timeouts %llu usb_errors %llu starts %llu recoveries %llu protected %llu tx_reinits %llu "
                  "silence_frames %llu audio_trimmed %llu audio_shifts %llu blanks %llu quick_restarts %llu "
-                 "rej_16k %llu rej_lines %llu rej_other %llu rej_long %llu",
+                 "rej_16k %llu rej_lines %llu rej_other %llu rej_long %llu gaps_100ms %llu gap_max_ms %llu",
                  f->width, f->height, (unsigned long long)c.frames, (unsigned long long)c.frames_rejected,
                  (unsigned long long)c.ring_drops, (unsigned long long)c.id_gaps, (unsigned long long)c.audio_frames,
                  (unsigned long long)c.usb_ok, (unsigned long long)c.usb_timeouts, (unsigned long long)c.usb_errors,
@@ -127,7 +127,8 @@ static void on_video(void *ctx, const rs_video_frame *f)
                  (unsigned long long)c.tx_reinits, (unsigned long long)s->silence_frames,
                  (unsigned long long)s->audio_trimmed, (unsigned long long)s->audio_shifts, (unsigned long long)s->blanks,
                  (unsigned long long)c.quick_restarts, (unsigned long long)c.rej_block16k, (unsigned long long)c.rej_lines,
-                 (unsigned long long)c.rej_other, (unsigned long long)c.rej_long);
+                 (unsigned long long)c.rej_other, (unsigned long long)c.rej_long,
+                 (unsigned long long)c.gaps_100ms, (unsigned long long)c.gap_max_ms);
         }
         s->next_stats_ns = now + 60000000000ull;
     }
