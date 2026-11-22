@@ -1,0 +1,19 @@
+# 2026-11-22T19:48:33.819 open 1532:0D00: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-22T19:48:33.820 GET_DESCRIPTOR(string, serial): OK
+# 2026-11-22T19:48:33.820 kernel driver active on interface 0: no
+# 2026-11-22T19:48:33.821 claim interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-22T19:48:33.821 allowlist P1
+OUT ep=0x01 len=5 data=0210010100 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=64
+# 2026-11-22T19:48:33.821 allowlist L2
+OUT ep=0x01 len=5 data=0110018703 status=OK transferred=5
+# 2026-11-22T19:48:33.821 allowlist L2
+OUT ep=0x01 len=5 data=0110018903 status=OK transferred=5
+# 2026-11-22T19:48:33.821 allowlist L2
+OUT ep=0x01 len=5 data=01100180f1 status=OK transferred=5
+# 2026-11-22T19:48:33.822 allowlist L2
+OUT ep=0x01 len=5 data=0110018100 status=OK transferred=5
+# 2026-11-22T19:48:33.822 allowlist L2
+OUT ep=0x01 len=5 data=0110018611 status=OK transferred=5
+# 2026-11-22T19:48:33.822 release interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-22T19:48:33.823 closed

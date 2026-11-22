@@ -172,3 +172,15 @@ New feature requests (user, 2026-11-22):
 - **Plugin NOT installed yet:** OBS was running. User: quit OBS, then run `scripts/install-obs-plugin.sh`.
 - **Open:** items 16-17 (LED features).
 - **Item 5 done (approved):** after a timed-out read, the next read empties EP 0x81 first (IN only, nothing new sent). Replay test: a late reply is discarded and the next read gets its own value (it failed before the fix). test_core is now 885 checks.
+
+### Work block 2026-11-22 (LED features, items 16-17)
+- **16a done:** new OBS setting "Turn the card LED off when OBS closes (instead of steady red)", off by default. It uses the approved L2 "off" preset. Session test: on quit the LED registers hold "off" with the option and "c1" (red) without it, 0 refused.
+- **16b built, not installed:** `ripsaw-led-agent` (`src/tools/ripsaw-led-agent.c`).
+  - It checks for the card every 2 s. When the card appears, it waits 3 s so OBS can claim it first, then sends P1 plus the L2 init and "off" preset. If another program has the card, it leaves the LED alone.
+  - Tried once on the card (`--once`, `captures/transcripts/2026-11-22-194833-led-agent-once.txt`, sha256 a49573…5220): 6 packets OK, 0 refused. Whether the LED actually went dark is not confirmed by the user yet.
+  - Install: `scripts/install-led-agent.sh` (per-user LaunchAgent, no sudo). Undo: `scripts/uninstall-led-agent.sh`. Not run: it is a persistent login item, so it needs the user's OK.
+- **17 proposal:** `docs/batches/L3-led-brightness.md`. The driver only ever writes 0/30/70/100 to reg 0x81. Step 1 tests dimming with already-allowed packets; step 2 adds rule L3 (0x81/0x82 := 0..100). Waiting for approval.
+- **User:**
+  - Is the card's LED dark right now (after the `--once` test)?
+  - Should I install the LED helper?
+  - Do you approve the L3 step 1 test (green at 30 % and 70 %)?

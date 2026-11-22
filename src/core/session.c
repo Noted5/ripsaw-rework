@@ -62,6 +62,7 @@ struct rs_session {
     volatile int activity; /* RS_ACT_* from the host */
     volatile int led_off;  /* host option: LED dark instead of the status scheme */
     volatile int tx_off;   /* host option: no pass-through supervision */
+    volatile int led_dark_on_stop; /* host option: LED off (instead of steady red) when the session stops */
     volatile int pic_b, pic_c, pic_s; /* picture adjustment requested by the host (S1) */
     volatile unsigned pic_gen;        /* bumped on every change */
     unsigned pic_applied;             /* pic_gen applied in this attempt; pic_gen + 1 = none yet */
@@ -135,6 +136,7 @@ static void led_update(rs_session *s, rs_led_state st)
 {
     if (s->cfg.no_led || !s->t) return;
     rs_led_preset want = FLAG_GET(s->led_off) ? RS_LED_OFF : rs_led_choose(st, s->mode.height, FLAG_GET(s->activity));
+    if (st == RS_LEDSTATE_STOPPED && FLAG_GET(s->led_dark_on_stop)) want = RS_LED_OFF;
     if ((int)want == s->led_cur) return;
     int r = RS_OK;
     if (s->led_cur < 0) r = rs_led_init(s->t);
@@ -668,7 +670,7 @@ static void *worker(void *ctx)
     while (!FLAG_GET(s->stop_req)) {
         uint64_t starts_before = CNT_GET(starts);
         int r = run_attempt(s);
-        if (FLAG_GET(s->stop_req)) led_update(s, RS_LEDSTATE_STOPPED); /* red steady, like power-on */
+        if (FLAG_GET(s->stop_req)) led_update(s, RS_LEDSTATE_STOPPED); /* red steady like power-on, or off (host option) */
         close_attempt(s);
         if (FLAG_GET(s->stop_req)) break;
         fails = (CNT_GET(starts) != starts_before || s->retry_soon) ? 1 : fails + 1;
@@ -790,6 +792,11 @@ rs_input rs_session_input(rs_session *s, char *detail, size_t cap)
 void rs_session_set_led_enabled(rs_session *s, int on)
 {
     if (s) FLAG_SET(s->led_off, !on);
+}
+
+void rs_session_set_led_off_on_stop(rs_session *s, int on)
+{
+    if (s) FLAG_SET(s->led_dark_on_stop, on ? 1 : 0);
 }
 
 void rs_session_set_tx_watch(rs_session *s, int on)

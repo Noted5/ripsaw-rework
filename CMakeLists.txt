@@ -56,6 +56,12 @@ target_link_libraries(ripsawctl PRIVATE ripsaw_usb "-framework IOKit" "-framewor
 target_compile_options(ripsawctl PRIVATE ${RS_WARN} ${RS_SAN})
 target_link_options(ripsawctl PRIVATE ${RS_SAN_LINK})
 
+# Per-user background helper: LED off when the card is plugged in while unused (scripts/install-led-agent.sh).
+add_executable(ripsaw-led-agent src/tools/ripsaw-led-agent.c)
+target_link_libraries(ripsaw-led-agent PRIVATE ripsaw_usb "-framework IOKit" "-framework CoreFoundation")
+target_compile_options(ripsaw-led-agent PRIVATE ${RS_WARN} ${RS_SAN})
+target_link_options(ripsaw-led-agent PRIVATE ${RS_SAN_LINK})
+
 enable_testing()
 add_executable(test_core tests/test_core.c)
 target_link_libraries(test_core PRIVATE ripsaw_core)

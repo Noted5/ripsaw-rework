@@ -257,12 +257,13 @@ static char g_tr[1024];
 
 static unsigned g_retry_ms = 50;
 static int g_tx_watch = 0;
+static int g_led = 0;
 
 static rs_session *start(fake_card *c, host *h)
 {
     memset(h, 0, sizeof *h);
     pthread_mutex_init(&h->mu, NULL);
-    rs_session_config cfg = {g_edid, g_tr, g_retry_ms, !g_tx_watch, 1, fake_open, c};
+    rs_session_config cfg = {g_edid, g_tr, g_retry_ms, !g_tx_watch, !g_led, fake_open, c};
     rs_session_callbacks cb = {h_video, h_audio, h_state, h_log, h};
     rs_session *s = rs_session_create(&cfg, &cb);
     CHECK(s != NULL);
@@ -447,6 +448,28 @@ static void test_monitor_hotplug_does_not_freeze_the_picture(void)
     CHECK(atomic_load(&c.refused) == 0);
 }
 
+/* LED when the host quits: steady red by default (driver's power-on look), off with the option. */
+static void test_led_on_quit(int off_option)
+{
+    fake_card c; card_init(&c);
+    host h;
+    g_led = 1;
+    rs_session *s = start(&c, &h);
+    g_led = 0;
+    if (!s) return;
+    rs_session_set_led_off_on_stop(s, off_option);
+    WAIT_FOR(atomic_load(&h.video) >= 50, 3000);
+    pthread_mutex_lock(&c.mu);
+    CHECK(c.reg[0x10][0x87] == 0x03 && c.reg[0x10][0x89] == 0x03); /* PWM init while capturing */
+    pthread_mutex_unlock(&c.mu);
+    rs_session_destroy(s);
+    pthread_mutex_lock(&c.mu);
+    if (off_option) CHECK(c.reg[0x10][0x80] == 0xF1 && c.reg[0x10][0x81] == 0x00); /* preset "off" */
+    else CHECK(c.reg[0x10][0x80] == 0x11 && c.reg[0x10][0x81] == 0x64);           /* preset "c1": red */
+    pthread_mutex_unlock(&c.mu);
+    CHECK(atomic_load(&c.refused) == 0);
+}
+
 int main(void)
 {
     const char *src = getenv("RS_SOURCE_DIR");
@@ -466,6 +489,8 @@ int main(void)
     test_hdcp_then_unplug_does_not_leave_picture_off();
     test_transcript_rotates_while_streaming();
     test_monitor_hotplug_does_not_freeze_the_picture();
+    test_led_on_quit(0);
+    test_led_on_quit(1);
     unlink(g_tr);
     printf("%d checks, %d failures\n", checks, failures);
     return failures != 0;

@@ -94,6 +94,8 @@ void rs_session_describe(rs_session *s, char *out, size_t cap);
 rs_input rs_session_input(rs_session *s, char *detail, size_t cap);
 /* Runtime options (any thread): LED status display on/off (off = LED dark), pass-through supervision on/off. */
 void rs_session_set_led_enabled(rs_session *s, int on);
+/* LED when the session stops (host quits): on = off (preset "off", batch L2); default = steady red like power-on. */
+void rs_session_set_led_off_on_stop(rs_session *s, int on);
 void rs_session_set_tx_watch(rs_session *s, int on);
 /* Card picture adjustment (batch S1): brightness -128..127 (0), contrast and saturation 0..255 (128).
  * Applied by the worker within 100 ms and again after every bring-up. Any thread. */
