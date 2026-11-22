@@ -200,3 +200,19 @@ New feature requests (user, 2026-11-22):
 - **User:**
   - Is the LED dim green now?
   - Next time in OBS, try the slider.
+
+### Work block 2026-11-23: long play session result (log read)
+- **Log:** OBS `2026-11-22 22-33-17.txt` (sha256 c1c605e3…53d5), 22:33 to 00:15, about 1 h 42 min, 1080p60. Everything below is `OBSERVED` from that log.
+- **Better than the 2026-11-21 session:**
+  - 22 stalls, against 3/11/18 per 10 min before. Now 1 to 5 per 10 min, and they did **not** rise with play time: 22:30–23:30 had 3/4/5/3/2/3, 23:30–00:10 had 1, 0, 0, 0, then 1.
+  - Freeze per stall: 595–660 ms (median 626), against about 850 ms before.
+  - Every stall was a quick restart (the receiver stayed locked). There were no full reopens in play. USB showed 0 timeouts and 0 errors, with 0 ring drops.
+  - 298 rejected units out of 358,552 (0.08 %).
+- **The stutter restart never fired.** The reject rate never reached 10 in one second. Rejects come one at a time, mostly short "lines" units. Stalls track the reject rate: both were high from 23:00 to 23:20 (67 and 54 rejects) and almost gone from 23:30 to 00:05 (2–6). So the cause looks tied to what the console was sending, not to heat or time. `INFERRED`
+- **00:05:01:** the input went away (`0x4095p 0 fps`). The picture came back at 00:05:48, 47 s later, after a normal retry. This was probably the console (standby, a resolution switch or an app change), not the card. `INFERRED`, ask the user.
+- **Start-up:** 14 "receiver not locked" retries over 29 s while the console was waking up. Normal.
+- **Ideas, not done:** shorten the freeze (the 250 ms no-frame threshold plus about 350 ms restart), for example by restarting after fewer ms once a lone reject is followed by silence. This needs a decision and no new USB traffic.
+- **User:**
+  - What happened at about 00:05 (console standby, a game switch)?
+  - What were you playing 23:30–00:05, when almost nothing dropped, compared with 23:00–23:20?
+  - Was it playable this time?
