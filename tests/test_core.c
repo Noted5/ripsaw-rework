@@ -65,6 +65,28 @@ static void test_i2c_read_refuses_odd_address_bad_bus_and_small_buffer(void)
     CHECK(rs_encode_i2c_read(0x20, &reg, 1, 0, 0, out, sizeof out) == -1); /* rlen 0 */
 }
 
+/* Review item 5: a reply that arrives after its read timed out must not be taken as the answer to the
+ * next read. After a timeout the next read first empties the reply endpoint. */
+static void test_late_reply_is_drained_before_the_next_read(void)
+{
+    rs_transport *t = rs_replay_open_mem(
+        "OUT ep=0x01 len=5 data=0210010100 status=OK transferred=5\n"
+        "IN ep=0x81 cap=1024 status=TIMEOUT transferred=0 data=\n"       /* read A: no answer in time */
+        "IN ep=0x81 cap=1024 status=OK transferred=1 data=64\n"          /* drain: A's late reply */
+        "IN ep=0x81 cap=1024 status=TIMEOUT transferred=0 data=\n"       /* drain: endpoint empty */
+        "OUT ep=0x01 len=5 data=0210010105 status=OK transferred=5\n"
+        "IN ep=0x81 cap=1024 status=OK transferred=1 data=02\n"          /* read B: its own reply */
+        "OUT ep=0x01 len=5 data=0210010106 status=OK transferred=5\n"
+        "IN ep=0x81 cap=1024 status=OK transferred=1 data=00\n");        /* read C: no drain needed */
+    CHECK(t != NULL);
+    if (!t) return;
+    uint8_t v = 0xEE;
+    CHECK(rs_i2c_read8(t, 0x20, 0x00, &v) == RS_ERR_TIMEOUT);
+    CHECK(rs_i2c_read8(t, 0x20, 0x05, &v) == RS_OK && v == 0x02); /* not the late 0x64 */
+    CHECK(rs_i2c_read8(t, 0x20, 0x06, &v) == RS_OK && v == 0x00);
+    t->close(t);
+}
+
 static void test_allowlist_accepts_p1_exactly(void)
 {
     const uint8_t p1[] = {0x02, 0x10, 0x01, 0x01, 0x00};
@@ -1720,6 +1742,7 @@ static void test_transcript_rotation_and_cleanup(void)
 
 int main(void)
 {
+    test_late_reply_is_drained_before_the_next_read();
     test_transcript_rotation_and_cleanup();
     test_x1_aux();
     test_ntsc_detection();

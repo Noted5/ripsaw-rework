@@ -40,6 +40,9 @@ struct rs_transport {
     /* Optional: switches the transcript to f (any thread, also while streaming) and returns the
      * previous one for the caller to close. NULL: the transport keeps no switchable transcript. */
     FILE *(*set_log)(rs_transport *t, FILE *f);
+    /* Set by rs_i2c_read8_bus when a command reply timed out: a late reply may still be waiting on
+     * EP 0x81, so the next read empties it first (review item 5). Zero-initialise. */
+    int cmd_reply_stale;
 };
 
 const char *rs_status_name(int status);

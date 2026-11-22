@@ -129,7 +129,7 @@ Code review findings, most important first. 1-4 fixed 2026-11-22 (decision 014, 
 2. **DONE** Rotate and clean up the USB transcripts (one OBS session wrote 119 MB; the log folder holds 207 MB). Keep logging every transfer.
 3. **DONE** Clear `protected_flag` at the start of every attempt (HDCP + unplug or stop can leave picture and audio switched off).
 4. **DONE** Session tests: `stream_run` in the replay transport, tests for stalls, quick restarts and HDCP; add a ThreadSanitizer build.
-5. **WAITING FOR OK** Command replies: after an IN timeout, drain EP 0x81 before the next command (never observed: 0 timeouts in all OBS transcripts). Confirm with the user first.
+5. **DONE** (approved 2026-11-22) Command replies: after an IN timeout, drain EP 0x81 before the next command (never observed: 0 timeouts in all OBS transcripts). Confirm with the user first.
 6. **DONE** Picture comes back 2 s after HDCP ends; should be about 0.1 s.
 7. **DONE** Monitor hot-plug re-init runs on the frame loop (picture freezes up to about 1 s).
 8. **DONE** Check the `pthread_create` result in `stream_once`.
@@ -170,4 +170,5 @@ New feature requests (user, 2026-11-22):
   - `ripsawctl volume/cpadjust` reject non-numbers.
 - **Test results:** test_core 881, test_capture 62, test_parser 21, test_session 50 checks, 0 failures, in both the ASan/UBSan and the TSan builds.
 - **Plugin NOT installed yet:** OBS was running. User: quit OBS, then run `scripts/install-obs-plugin.sh`.
-- **Open:** item 5 (needs the user's OK); items 16-17 (LED features).
+- **Open:** items 16-17 (LED features).
+- **Item 5 done (approved):** after a timed-out read, the next read empties EP 0x81 first (IN only, nothing new sent). Replay test: a late reply is discarded and the next read gets its own value (it failed before the fix). test_core is now 885 checks.

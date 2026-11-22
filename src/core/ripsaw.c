@@ -16,17 +16,37 @@ int rs_i2c_read8(rs_transport *t, uint8_t addr8, uint8_t reg, uint8_t *value)
     return rs_i2c_read8_bus(t, addr8, reg, 0, value);
 }
 
+#define RS_DRAIN_TIMEOUT_MS 100 /* wait for a late reply before the next command */
+#define RS_DRAIN_MAX 8           /* stale replies discarded at most per drain */
+
+/* After a timed-out read: read EP 0x81 (IN only, nothing is sent to the card) until it stays empty,
+ * discarding what arrives. Every read is logged by the transport like any other. */
+static int drain_stale_replies(rs_transport *t)
+{
+    uint8_t junk[RS_REPLY_CAP];
+    for (int k = 0; k < RS_DRAIN_MAX; k++) {
+        size_t got = 0;
+        int r = t->bulk_in(t, RS_EP_CMD_IN, junk, sizeof junk, &got, RS_DRAIN_TIMEOUT_MS);
+        if (r == RS_ERR_TIMEOUT) { t->cmd_reply_stale = 0; return RS_OK; } /* empty: back in step */
+        if (r != RS_OK) return r;
+    }
+    return RS_ERR_STATE; /* replies keep coming: do not guess which one is ours */
+}
+
 int rs_i2c_read8_bus(rs_transport *t, uint8_t addr8, uint8_t reg, unsigned bus, uint8_t *value)
 {
     if (t == NULL || value == NULL) return RS_ERR_ARG;
     uint8_t pkt[8], reply[RS_REPLY_CAP];
     int n = rs_encode_i2c_read(addr8, &reg, 1, 1, bus, pkt, sizeof pkt);
     if (n < 0) return RS_ERR_ARG;
+    int r;
+    if (t->cmd_reply_stale && (r = drain_stale_replies(t)) != RS_OK) return r;
     size_t got = 0;
-    int r = t->bulk_out(t, RS_EP_CMD_OUT, pkt, (size_t)n, &got, RS_CMD_TIMEOUT_MS);
+    r = t->bulk_out(t, RS_EP_CMD_OUT, pkt, (size_t)n, &got, RS_CMD_TIMEOUT_MS);
     if (r != RS_OK) return r;
     if (got != (size_t)n) return RS_ERR_IO;
     r = t->bulk_in(t, RS_EP_CMD_IN, reply, sizeof reply, &got, RS_CMD_TIMEOUT_MS);
+    if (r == RS_ERR_TIMEOUT) t->cmd_reply_stale = 1;
     if (r != RS_OK) return r;
     if (got < 1) return RS_ERR_IO;
     *value = reply[0];
