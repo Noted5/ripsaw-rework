@@ -226,3 +226,4 @@ New feature requests (user, 2026-11-22):
 - **Tests:** test_session has 82 checks (pause tests added), test_core 1408, test_capture 62, test_parser 21, with 0 failures in the ASan/UBSan and TSan builds. The simulated freeze is 357 ms. Plugin installed (arm64).
 - **Expected on the card:** about 455 ms per freeze instead of about 620. `INFERRED`, not measured yet.
 - **User:** play again, then quit OBS. I'll read "picture back", "gaps_100ms" and "gap_max_ms".
+- **Card temperature (user, 2026-11-23):** after about 1 h 42 min of play the case was "a bit hot, but bearable". `OBSERVED` by the user, not measured. In that session stalls did not rise with play time: most came in the first hour and almost none after 23:30. So heat probably isn't the main cause of the stalls. `INFERRED`
