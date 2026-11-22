@@ -63,6 +63,8 @@ struct rs_session {
     int16_t pcm[16384];    /* audio conversion buffer (worker thread) */
     char input_detail[64]; /* guarded by mu */
     int led_cur;           /* preset applied in this attempt, -1 = none yet (card may have been replugged) */
+    uint64_t rej_base, ring_drop_base; /* rejected units and ring drops of earlier streams (session totals) */
+    uint64_t gap_from_ns;  /* last good frame before a stall, 0 = none pending (for "picture back" log) */
 };
 
 const char *rs_state_name(rs_state s)
@@ -247,6 +249,180 @@ static int protected_wait(rs_session *s, unsigned w, unsigned h)
     return r == RS_OK ? RS_ERR_STATE : r;
 }
 
+enum { RS_OUT_STOP, RS_OUT_STALL, RS_OUT_MODE, RS_OUT_PROTECTED, RS_OUT_IO };
+#define RS_BAD_RUN_MAX 3                           /* rejected units in a row that count as a stall (50 ms at 60p) */
+#define RS_QUICK_MAX 4                             /* quick restarts allowed per window */
+#define RS_QUICK_WINDOW_NS (10ull * 1000000000ull)
+
+static const char *rej_kind_name(size_t fill, size_t frame, size_t line)
+{
+    switch (rs_classify_fill(fill, frame, line)) {
+    case RS_REJ_BLOCK16K: return "16K";
+    case RS_REJ_LINES: return "lines";
+    case RS_REJ_LONG: return "long";
+    default: return "other";
+    }
+}
+
+/* Logs the sizes of the last rejected units (after the I/O thread has ended). */
+static void log_rejects(rs_session *s, const char *why)
+{
+    const rs_asm_stats *st = &s->a.st;
+    unsigned n = st->bad_fill_count < RS_BAD_FILLS ? st->bad_fill_count : RS_BAD_FILLS;
+    char list[160] = "";
+    size_t k = 0;
+    for (unsigned i = 0; i < n && k < sizeof list; i++) {
+        size_t f = st->bad_fills[(st->bad_fill_count - n + i) % RS_BAD_FILLS];
+        long long d = (long long)f - (long long)s->frame_bytes;
+        int w = snprintf(list + k, sizeof list - k, "%s%+lld %s", i ? ", " : "", d, rej_kind_name(f, s->frame_bytes, s->a.line_bytes));
+        if (w < 0) break;
+        k += (size_t)w;
+    }
+    slog(s, "rejected units %s: %llu in this stream (16K %llu, lines %llu, other %llu, long %llu, trailer %llu, truncated %llu), "
+            "in a row %u; last sizes vs frame: %s",
+         why, (unsigned long long)(st->frames_incomplete + st->frames_oversize + st->frames_bad_trailer + st->frames_truncated),
+         (unsigned long long)st->rej_block16k, (unsigned long long)st->rej_lines, (unsigned long long)st->rej_other,
+         (unsigned long long)st->rej_long, (unsigned long long)st->frames_bad_trailer, (unsigned long long)st->frames_truncated,
+         st->bad_run, n ? list : "none");
+}
+
+/* One stream: fresh ring and assembler, I/O thread, work mode, frames until stop or a reason to end.
+ * The caller has run the `pre` steps and sends the stop sequence afterwards. */
+static int stream_once(rs_session *s, const rs_batch *go)
+{
+    s->ring = rs_ring_create(8, s->frame_bytes);
+    if (!s->ring) return RS_OUT_IO;
+    rs_asm_init(&s->a, s->ring, s->frame_bytes, NULL);
+    s->a.line_bytes = (size_t)s->mode.width * 2u;
+    s->a.side_cb = side_cb;
+    s->a.side_ctx = s;
+    s->audio_tail_n = 0;
+    s->io_stop = 0;
+    s->io_status = RS_OK;
+    const char *rawp = getenv("RS_RAW_FILE");
+    if (rawp && !g_raw) g_raw = fopen(rawp, "wb");
+    pthread_t th;
+    pthread_create(&th, NULL, io_thread, s);
+    struct timespec qd = {0, 50 * 1000000L};
+    nanosleep(&qd, NULL);
+    size_t failed = 0;
+    int r = rs_run_batch(s->t, go, &failed);
+    if (r != RS_OK) s->io_stop = 1;
+    else {
+        s->cnt.starts++;
+        char det[96];
+        if (s->mode.ntsc) snprintf(det, sizeof det, "%ux%u UYVY 59.94p, 48 kHz stereo", s->mode.width, s->mode.height);
+        else snprintf(det, sizeof det, "%ux%u UYVY %up, 48 kHz stereo", s->mode.width, s->mode.height, s->mode.fps);
+        if (!s->stream_start_ns) s->stream_start_ns = rs_monotonic_ns();
+        set_input(s, RS_INPUT_OK, NULL);
+        set_state(s, RS_STATE_STREAMING, RS_OK, det);
+        led_update(s, RS_LEDSTATE_CAPTURING);
+    }
+
+    uint8_t *frame = malloc(s->frame_bytes);
+    rs_frame_info fi;
+    rs_tx_watch txw = {0};
+    uint64_t next_poll = rs_monotonic_ns() + 1000000000ull;
+    uint64_t last_frame = rs_monotonic_ns();
+    int out = RS_OUT_IO;
+    /* experiment knobs (defaults = normal behaviour): RS_HDCP_POLL_MS (0 = off), RS_MODE_POLL=0 */
+    const char *ev = getenv("RS_HDCP_POLL_MS");
+    uint64_t hdcp_poll_ns = (ev ? (uint64_t)strtoul(ev, NULL, 10) : 100u) * 1000000ull;
+    ev = getenv("RS_MODE_POLL");
+    int mode_poll = !(ev && strcmp(ev, "0") == 0);
+    ev = getenv("RS_STALL_MS"); /* stall threshold, default 250 ms (was 500 ms until 2026-11-20) */
+    uint64_t stall_ns = (ev ? (uint64_t)strtoul(ev, NULL, 10) : 250u) * 1000000ull;
+    if (stall_ns < 100000000ull) stall_ns = 100000000ull;
+    ev = getenv("RS_BAD_RUN"); /* rejected units in a row that end the stream (0 = off) */
+    unsigned bad_run_max = ev ? (unsigned)strtoul(ev, NULL, 10) : RS_BAD_RUN_MAX;
+    uint64_t next_hdcp = 0;
+    int have_id = 0;
+    uint8_t last_id = 0;
+    while (!s->io_stop && !s->stop_req && frame) {
+        if (rs_ring_pop_swap(s->ring, &frame, &fi, 20)) { /* no copy: buffers are exchanged */
+            s->cnt.frames++;
+            if (s->gap_from_ns) {
+                slog(s, "picture back %llu ms after the last good frame", (unsigned long long)((fi.t_ns - s->gap_from_ns) / 1000000ull));
+                s->gap_from_ns = 0;
+            }
+            last_frame = fi.t_ns;
+            if (have_id) s->cnt.id_gaps += rs_frame_id_gap(last_id, fi.id);
+            last_id = fi.id;
+            have_id = 1;
+            if (s->cb.on_video && !s->protected_flag) {
+                rs_video_frame vf = {frame, fi.len, s->mode.width, s->mode.height, fi.t_ns, fi.id};
+                s->cb.on_video(s->cb.ctx, &vf);
+            }
+        }
+        uint64_t now = rs_monotonic_ns();
+        if (hdcp_poll_ns && now >= next_hdcp) { /* every 100 ms: encrypted input ends the stream at once */
+            next_hdcp = now + hdcp_poll_ns;
+            int enc = 0;
+            if (rs_rx_read_hdcp(s->t, &enc) == RS_OK && enc) { s->protected_flag = 1; out = RS_OUT_PROTECTED; break; }
+            led_update(s, RS_LEDSTATE_CAPTURING); /* follows recording/streaming within 100 ms; writes only on change */
+            pic_update(s);
+            vol_update(s);
+        }
+        unsigned run = rs_asm_bad_run(&s->a);
+        if (bad_run_max && run >= bad_run_max) { /* the card keeps sending whole units of the wrong size: restart now */
+            slog(s, "%u rejected units in a row (stream out of step): restarting", run);
+            s->gap_from_ns = last_frame;
+            out = RS_OUT_STALL;
+            break;
+        }
+        if (now - last_frame > stall_ns) { /* no complete frame for 0.25 s (6 frame times even at 24p): stall, HDMI lost or mode changed */
+            slog(s, "no frames for %llu ms (stream stall, HDMI lost or changed): restarting", (unsigned long long)(stall_ns / 1000000ull));
+            s->gap_from_ns = last_frame;
+            out = RS_OUT_STALL;
+            break;
+        }
+        if (now >= next_poll) {
+            next_poll = now + 1000000000ull;
+            s->cnt.frames_rejected = s->rej_base + s->a.st.frames_incomplete + s->a.st.frames_bad_trailer +
+                                     s->a.st.frames_truncated + s->a.st.frames_oversize;
+            s->cnt.ring_drops = s->ring_drop_base + rs_ring_dropped(s->ring);
+            rs_mode now_mode; /* mode change without a stall (same size, other rate): restart in the new mode */
+            if (mode_poll && rs_rx_read_mode(s->t, &now_mode) == RS_OK && now_mode.tmds_mhz &&
+                (now_mode.width != s->mode.width || now_mode.height != s->mode.height || now_mode.fps != s->mode.fps ||
+                 now_mode.interlaced != s->mode.interlaced)) {
+                slog(s, "input mode changed: %ux%u%s %u fps -> %ux%u%s %u fps: restarting", s->mode.width, s->mode.height,
+                     s->mode.interlaced ? "i" : "p", s->mode.fps, now_mode.width, now_mode.height,
+                     now_mode.interlaced ? "i" : "p", now_mode.fps);
+                out = RS_OUT_MODE;
+                break;
+            }
+            if (!s->cfg.no_tx_watch && !s->tx_off) {
+                int did = 0, tr = rs_tx_poll(s->t, &txw, &did);
+                if (did) { s->cnt.tx_reinits++; slog(s, "pass-through re-init after monitor hot-plug: %s", rs_status_name(tr)); }
+            }
+        }
+    }
+    if (s->stop_req) out = RS_OUT_STOP;
+    free(frame);
+    s->io_stop = 1;
+    pthread_join(th, NULL);
+    if (g_raw) { fclose(g_raw); g_raw = NULL; }
+    slog(s, "parser: units %llu ok %llu truncated %llu bad_trailer %llu stray_markers %llu side_blocks %llu bad_hdr %llu side_too_long %llu discarded %llu",
+         (unsigned long long)s->a.parser.st.units_begun, (unsigned long long)s->a.parser.st.units_ok,
+         (unsigned long long)s->a.parser.st.units_truncated, (unsigned long long)s->a.parser.st.units_bad_trailer,
+         (unsigned long long)s->a.parser.st.stray_markers, (unsigned long long)s->a.parser.st.side_blocks,
+         (unsigned long long)s->a.parser.st.bad_header_checksum, (unsigned long long)s->a.parser.st.side_too_long,
+         (unsigned long long)s->a.parser.st.bytes_discarded);
+    if (out == RS_OUT_STALL) log_rejects(s, "before the stall");
+    const rs_asm_stats *st = &s->a.st;
+    s->rej_base += st->frames_incomplete + st->frames_bad_trailer + st->frames_truncated + st->frames_oversize;
+    s->cnt.frames_rejected = s->rej_base;
+    s->cnt.rej_block16k += st->rej_block16k;
+    s->cnt.rej_lines += st->rej_lines;
+    s->cnt.rej_other += st->rej_other;
+    s->cnt.rej_long += st->rej_long;
+    s->ring_drop_base += rs_ring_dropped(s->ring);
+    s->cnt.ring_drops = s->ring_drop_base;
+    rs_ring_destroy(s->ring);
+    s->ring = NULL;
+    return out;
+}
+
 /* One attempt: open, bring up, stream until stop or failure. Returns the failure status
  * (RS_OK when stopped on request). */
 static int run_attempt(rs_session *s)
@@ -335,120 +511,49 @@ static int run_attempt(rs_session *s)
     go.step[0] = start.step[7];
     go.n = 1;
     size_t failed = 0;
-    if ((r = rs_run_batch(s->t, &pre, &failed)) != RS_OK) return r;
-
-    s->ring = rs_ring_create(8, s->frame_bytes);
-    if (!s->ring) return RS_ERR_ARG;
-    rs_asm_init(&s->a, s->ring, s->frame_bytes, NULL);
-    s->a.side_cb = side_cb;
-    s->a.side_ctx = s;
-    s->audio_tail_n = 0;
-    s->io_stop = 0;
-    s->io_status = RS_OK;
-    const char *rawp = getenv("RS_RAW_FILE");
-    if (rawp && !g_raw) g_raw = fopen(rawp, "wb");
-    pthread_t th;
-    pthread_create(&th, NULL, io_thread, s);
-    struct timespec qd = {0, 50 * 1000000L};
-    nanosleep(&qd, NULL);
-    r = rs_run_batch(s->t, &go, &failed);
-    if (r != RS_OK) s->io_stop = 1;
-    else {
-        s->cnt.starts++;
-        char det[96];
-        if (s->mode.ntsc) snprintf(det, sizeof det, "%ux%u UYVY 59.94p, 48 kHz stereo", s->mode.width, s->mode.height);
-        else snprintf(det, sizeof det, "%ux%u UYVY %up, 48 kHz stereo", s->mode.width, s->mode.height, s->mode.fps);
-        if (!s->stream_start_ns) s->stream_start_ns = rs_monotonic_ns();
-        set_input(s, RS_INPUT_OK, NULL);
-        set_state(s, RS_STATE_STREAMING, RS_OK, det);
-        led_update(s, RS_LEDSTATE_CAPTURING);
-    }
-
-    uint8_t *frame = malloc(s->frame_bytes);
-    rs_frame_info fi;
-    rs_tx_watch txw = {0};
-    uint64_t next_poll = rs_monotonic_ns() + 1000000000ull;
-    uint64_t last_frame = rs_monotonic_ns();
-    int stalled = 0, mode_changed = 0, went_protected = 0;
-    /* experiment knobs (defaults = normal behaviour): RS_HDCP_POLL_MS (0 = off), RS_MODE_POLL=0 */
-    const char *ev = getenv("RS_HDCP_POLL_MS");
-    uint64_t hdcp_poll_ns = (ev ? (uint64_t)strtoul(ev, NULL, 10) : 100u) * 1000000ull;
-    ev = getenv("RS_MODE_POLL");
-    int mode_poll = !(ev && strcmp(ev, "0") == 0);
-    ev = getenv("RS_STALL_MS"); /* stall threshold, default 250 ms (was 500 ms until 2026-11-20) */
-    uint64_t stall_ns = (ev ? (uint64_t)strtoul(ev, NULL, 10) : 250u) * 1000000ull;
-    if (stall_ns < 100000000ull) stall_ns = 100000000ull;
-    uint64_t next_hdcp = 0;
-    int have_id = 0;
-    uint8_t last_id = 0;
-    while (!s->io_stop && !s->stop_req && frame) {
-        if (rs_ring_pop_swap(s->ring, &frame, &fi, 100)) { /* no copy: buffers are exchanged */
-            s->cnt.frames++;
-            last_frame = fi.t_ns;
-            if (have_id) s->cnt.id_gaps += rs_frame_id_gap(last_id, fi.id);
-            last_id = fi.id;
-            have_id = 1;
-            if (s->cb.on_video && !s->protected_flag) {
-                rs_video_frame vf = {frame, fi.len, s->mode.width, s->mode.height, fi.t_ns, fi.id};
-                s->cb.on_video(s->cb.ctx, &vf);
-            }
+    /* Streams until stop, signal change or failure. A stall with the receiver still locked in the same
+     * mode is restarted in place (2026-11-22): the same approved stop and start packets as a full
+     * retry, without closing USB, the retry pause or the bring-up reads. At most RS_QUICK_MAX in
+     * RS_QUICK_WINDOW_NS; beyond that, the full retry path runs as before. */
+    uint64_t quick_t[RS_QUICK_MAX] = {0};
+    unsigned quick_n = 0;
+    for (;;) {
+        if ((r = rs_run_batch(s->t, &pre, &failed)) != RS_OK) return r;
+        int out = stream_once(s, &go);
+        if (out == RS_OUT_PROTECTED && !s->stop_req && s->io_status != RS_ERR_NO_DEVICE) {
+            int sr = rs_run_batch(s->t, &stop, &failed);
+            slog(s, "stop sequence (HDCP): %s", rs_status_name(sr));
+            return protected_wait(s, s->mode.width, s->mode.height);
         }
-        uint64_t now = rs_monotonic_ns();
-        if (hdcp_poll_ns && now >= next_hdcp) { /* every 100 ms: encrypted input ends the stream at once */
-            next_hdcp = now + hdcp_poll_ns;
-            int enc = 0;
-            if (rs_rx_read_hdcp(s->t, &enc) == RS_OK && enc) { s->protected_flag = 1; went_protected = 1; break; }
-            led_update(s, RS_LEDSTATE_CAPTURING); /* follows recording/streaming within 100 ms; writes only on change */
-            pic_update(s);
-            vol_update(s);
-        }
-        if (now - last_frame > stall_ns) { /* no complete frame for 0.25 s (6 frame times even at 24p): stall, HDMI lost or mode changed */
-            slog(s, "no frames for %llu ms (stream stall, HDMI lost or changed): restarting", (unsigned long long)(stall_ns / 1000000ull));
-            stalled = 1;
-            break;
-        }
-        if (now >= next_poll) {
-            next_poll = now + 1000000000ull;
-            s->cnt.frames_rejected = s->a.st.frames_incomplete + s->a.st.frames_bad_trailer + s->a.st.frames_truncated +
-                                     s->a.st.frames_oversize;
-            s->cnt.ring_drops = rs_ring_dropped(s->ring);
-            rs_mode now_mode; /* mode change without a stall (same size, other rate): restart in the new mode */
-            if (mode_poll && rs_rx_read_mode(s->t, &now_mode) == RS_OK && now_mode.tmds_mhz &&
-                (now_mode.width != s->mode.width || now_mode.height != s->mode.height || now_mode.fps != s->mode.fps ||
-                 now_mode.interlaced != s->mode.interlaced)) {
-                slog(s, "input mode changed: %ux%u%s %u fps -> %ux%u%s %u fps: restarting", s->mode.width, s->mode.height,
-                     s->mode.interlaced ? "i" : "p", s->mode.fps, now_mode.width, now_mode.height,
-                     now_mode.interlaced ? "i" : "p", now_mode.fps);
-                mode_changed = 1;
-                break;
-            }
-            if (!s->cfg.no_tx_watch && !s->tx_off) {
-                int did = 0, tr = rs_tx_poll(s->t, &txw, &did);
-                if (did) { s->cnt.tx_reinits++; slog(s, "pass-through re-init after monitor hot-plug: %s", rs_status_name(tr)); }
-            }
-        }
-    }
-    free(frame);
-    s->io_stop = 1;
-    pthread_join(th, NULL);
-    if (g_raw) { fclose(g_raw); g_raw = NULL; }
-    slog(s, "parser: units %llu ok %llu truncated %llu bad_trailer %llu stray_markers %llu side_blocks %llu bad_hdr %llu side_too_long %llu",
-         (unsigned long long)s->a.parser.st.units_begun, (unsigned long long)s->a.parser.st.units_ok,
-         (unsigned long long)s->a.parser.st.units_truncated, (unsigned long long)s->a.parser.st.units_bad_trailer,
-         (unsigned long long)s->a.parser.st.stray_markers, (unsigned long long)s->a.parser.st.side_blocks,
-         (unsigned long long)s->a.parser.st.bad_header_checksum, (unsigned long long)s->a.parser.st.side_too_long);
-    if (went_protected && !s->stop_req && s->io_status != RS_ERR_NO_DEVICE) {
-        int sr = rs_run_batch(s->t, &stop, &failed);
-        slog(s, "stop sequence (HDCP): %s", rs_status_name(sr));
-        return protected_wait(s, s->mode.width, s->mode.height);
-    }
-    if (!s->stop_req && s->io_status != RS_ERR_NO_DEVICE) led_update(s, RS_LEDSTATE_WAITING);
-    int result = s->stop_req ? RS_OK : (stalled || mode_changed) ? RS_ERR_TIMEOUT : (s->io_status != RS_OK ? s->io_status : RS_ERR_IO);
-    if (s->io_status != RS_ERR_NO_DEVICE) {
+        int result = s->stop_req ? RS_OK : (out == RS_OUT_STALL || out == RS_OUT_MODE) ? RS_ERR_TIMEOUT
+                                                                                       : (s->io_status != RS_OK ? s->io_status : RS_ERR_IO);
+        if (s->io_status == RS_ERR_NO_DEVICE) return result;
         int sr = rs_run_batch(s->t, &stop, &failed); /* approved stop: idle + flush */
         slog(s, "stop sequence: %s", rs_status_name(sr));
+        if (s->stop_req || out != RS_OUT_STALL || sr != RS_OK) {
+            if (!s->stop_req) led_update(s, RS_LEDSTATE_WAITING);
+            return result;
+        }
+        /* quick restart? receiver still locked, same mode, not encrypted, not too often */
+        uint64_t now = rs_monotonic_ns();
+        unsigned recent = 0;
+        for (unsigned i = 0; i < RS_QUICK_MAX; i++)
+            if (quick_t[i] && now - quick_t[i] < RS_QUICK_WINDOW_NS) recent++;
+        rs_rx_status rx2;
+        rs_mode m2;
+        int enc = 0;
+        int ok = recent < RS_QUICK_MAX && rs_rx_read_status(s->t, &rx2) == RS_OK && (rx2.io_6a & 0xE0) == 0xE0 &&
+                 rs_rx_read_mode(s->t, &m2) == RS_OK && m2.width == s->mode.width && m2.height == s->mode.height &&
+                 m2.fps == s->mode.fps && m2.interlaced == s->mode.interlaced && rs_rx_read_hdcp(s->t, &enc) == RS_OK && !enc;
+        if (!ok) {
+            led_update(s, RS_LEDSTATE_WAITING);
+            if (recent >= RS_QUICK_MAX) slog(s, "%u quick restarts within %u s: full restart", recent, (unsigned)(RS_QUICK_WINDOW_NS / 1000000000ull));
+            return result;
+        }
+        quick_t[quick_n++ % RS_QUICK_MAX] = now;
+        s->cnt.quick_restarts++;
+        slog(s, "quick restart (receiver still locked at %ux%u)", s->mode.width, s->mode.height);
     }
-    return result;
 }
 
 static void *worker(void *ctx)

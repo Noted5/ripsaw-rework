@@ -178,7 +178,7 @@ static int usb_stream_common(rs_transport *t, uint8_t ep, unsigned count, size_t
             for (unsigned i = 0; i < inflight; i++) libusb_cancel_transfer(xf[i]);
             cancelled = 1;
         }
-        struct timeval tv = {0, 100000};
+        struct timeval tv = {0, 20000}; /* 20 ms: a stop is noticed quickly (was 100 ms) */
         int r = libusb_handle_events_timeout_completed(u->ctx, &tv, NULL);
         if (r && r != LIBUSB_ERROR_INTERRUPTED) {
             log_note(u->log, "stream events:", libusb_error_name(r));

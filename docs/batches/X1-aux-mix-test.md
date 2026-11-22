@@ -1,6 +1,6 @@
 # Batch X1: does the Aux jack reach the TI codec's spare input? (test proposal)
 
-Status: **proposed, not approved.** Only approved reads have been done (R11).
+Status: approved and implemented 2026-11-21, not run. **Premise withdrawn 2026-11-22:** the console doesn't enter on LINE1 (see `docs/batches/V2-hdmi-volume.md`). LINE1 is probably the Aux jack itself, already mixed with HDMI. Check by ear first; this LINE2 test only matters if Aux turns out to be silent.
 
 ## Question
 The Ripsaw has two 3.5 mm inputs: **Aux** (line in) and **Mic** (user, 2026-11-21). Can Aux be **mixed** with the console's HDMI audio on the card?

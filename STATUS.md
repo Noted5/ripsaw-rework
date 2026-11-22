@@ -1,6 +1,6 @@
 # STATUS
 
-_Last updated: 2026-11-20, Phase 4: libripsaw + OBS plugin working (picture and audio in OBS)._
+_Last updated: 2026-11-22: long-session stalls (fast recovery + diagnostics installed, not yet measured), volume sliders (cause found, fix V2 waiting for approval)._
 
 ## Current phase
 **Phase 3 complete: Gate G2 PASSED** (2026-11-20, through the hub): 10 minutes of continuous 1080p60 capture, 35,999 complete frames at 60.00 fps, 0 lost, 0 USB errors, max frame interval 18.8 ms; 50/50 clean stop/start cycles; correct picture at start and end. Details: `docs/test-report.md`.
@@ -103,3 +103,22 @@ Next agreed order (user, 2026-11-20): **audio** (in progress: receiver audio wor
 - Done since: input info line and 59.94 detection (59.94 not yet seen with a live signal). Mic mixing on the card ruled out (`docs/batches/M2-mic-input-study.md`).
 - **720p downscale on the card: not possible** (static study D1, `docs/batches/D1-scaler-study.md`, nothing sent). FPGA reg 0x22 only halves the frame rate (60→30); the frame size is unchanged. The real resolution converter (VX8897) isn't on this board. OBS's own scaling stays the way to get 720p. No batch proposed.
 - Remaining feature candidate: a Mac audio device for HDMI audio outside OBS (needs sudo to install a HAL plug-in; only if you want it).
+
+## Work block 2026-11-22: long-session drops, volume sliders
+- **User report:** the volume sliders don't work at all. After about 30 minutes of play the drops make it unplayable.
+- **Drops, from the logs** (`2026-11-21 22-59-22.txt`, about 2 hours, played from the OBS preview, nothing on HDMI OUT):
+  - Stalls rose with play time: 3, then 11, then 18 per 10 minutes.
+  - USB was clean: every transfer a full 64 KiB, 0 timeouts. The receiver stayed locked.
+  - 2,941 complete units were rejected for their size. Each stall froze the picture for about 850 ms.
+- **Done (decision 013, not yet measured on the card):**
+  - A run of 3 rejected units counts as a stall at once.
+  - Stalls restart in place: same approved packets, no USB reopen, no 100 ms pause.
+  - The stop is noticed after 20 ms instead of 100 ms.
+  - Rejected-unit sizes are logged by class (16 KiB blocks vs whole lines), and so is the freeze length ("picture back N ms").
+  - Tests: test_capture 51, test_core 833, test_parser 21, all pass. Plugin installed.
+- **Volume sliders:** V1 set the analog 3.5 mm ("external") input, not HDMI. My error: it relied on G4, which ran before M1. Fix proposed as **V2** (`docs/batches/V2-hdmi-volume.md`): 0x47/0x48 and 0x4F/0x50. **Waiting for approval.** The M2 and X1 premises are withdrawn; Aux may already be mixed with the console.
+- **59.94:** not verified. The info line said 60p.
+- **What the user must do:**
+  1. Approve or decline V2.
+  2. Play a long session again with the new plugin, then quit OBS. I'll read "rejected units … last sizes", "quick restart" and "picture back" from the log.
+  3. Optional: say whether the card feels hot after an hour (heat is a guess for the rise over time).

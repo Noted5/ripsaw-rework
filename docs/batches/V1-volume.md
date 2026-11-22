@@ -1,6 +1,6 @@
 # Batch V1: capture volume and pass-through volume (audio mixer at 0x94), proposal
 
-Status: **approved by the user 2026-11-21; in code; register round trip verified.** The audible effect is still to be checked by the user.
+Status: **approved by the user 2026-11-21; in code; register round trip verified. Does not change the console's volume (user, 2026-11-22).** Cause: these registers are the analog "external" (3.5 mm) input, not HDMI. My mapping relied on G4, which ran before M1 (HDMI audio mux). Correction and fix proposal: `docs/batches/V2-hdmi-volume.md`.
 
 ## Goal
 Two sliders in the OBS source:

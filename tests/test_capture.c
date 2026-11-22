@@ -136,6 +136,44 @@ static void test_assembler_rejects_oversize_payload(void)
     rs_ring_destroy(r);
 }
 
+static void test_classify_fill(void)
+{
+    const size_t FS = 1920u * 1080u * 2u, LB = 3840u;
+    CHECK(rs_classify_fill(FS - 32768u, FS, LB) == RS_REJ_BLOCK16K);
+    CHECK(rs_classify_fill(FS - 16384u, FS, LB) == RS_REJ_BLOCK16K);
+    CHECK(rs_classify_fill(FS - 3u * LB, FS, LB) == RS_REJ_LINES);
+    CHECK(rs_classify_fill(FS - 100u, FS, LB) == RS_REJ_OTHER);
+    CHECK(rs_classify_fill(FS + 1u, FS, LB) == RS_REJ_LONG);
+    CHECK(rs_classify_fill(FS - 3u * LB, FS, 0) == RS_REJ_OTHER);
+}
+
+static void test_assembler_records_rejects_and_bad_run(void)
+{
+    enum { FS = 64, LB = 8 };
+    uint8_t pay[FS + 8], s[2048];
+    memset(pay, 0x40, sizeof pay);
+    size_t n = 0;
+    n += unit(s + n, 1, pay, FS, 1);       /* ok */
+    n += unit(s + n, 2, pay, FS - 2 * LB, 1); /* short by 2 lines */
+    n += unit(s + n, 3, pay, FS - 3, 1);   /* short by 3 bytes */
+    n += unit(s + n, 4, pay, FS + 8, 1);   /* too long */
+    rs_ring *r = rs_ring_create(4, FS);
+    CHECK(r != NULL);
+    if (!r) return;
+    rs_assembler a;
+    rs_asm_init(&a, r, FS, fake_clock);
+    a.line_bytes = LB;
+    rs_asm_feed(&a, s, n);
+    CHECK(rs_asm_bad_run(&a) == 3);
+    CHECK(a.st.rej_lines == 1 && a.st.rej_other == 1 && a.st.rej_long == 1 && a.st.rej_block16k == 0);
+    CHECK(a.st.bad_fill_count == 3 && a.st.bad_fills[0] == FS - 2 * LB && a.st.bad_fills[1] == FS - 3 &&
+          a.st.bad_fills[2] == FS + 1);
+    n = unit(s, 5, pay, FS, 1);            /* a good frame ends the run */
+    rs_asm_feed(&a, s, n);
+    CHECK(rs_asm_bad_run(&a) == 0 && a.st.frames_ok == 2);
+    rs_ring_destroy(r);
+}
+
 static void test_monotonic_clock_advances(void)
 {
     uint64_t t0 = rs_monotonic_ns(), t1 = rs_monotonic_ns();
@@ -219,6 +257,8 @@ int main(void)
     test_assembler_commits_only_complete_valid_frames();
     test_assembler_rejects_oversize_payload();
     test_monotonic_clock_advances();
+    test_classify_fill();
+    test_assembler_records_rejects_and_bad_run();
     printf("%d checks, %d failures\n", checks, failures);
     return failures ? 1 : 0;
 }

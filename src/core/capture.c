@@ -190,20 +190,45 @@ static void asm_data(void *c, const uint8_t *p, size_t n)
     a->fill += n;
 }
 
+rs_reject_kind rs_classify_fill(size_t fill, size_t frame_size, size_t line_bytes)
+{
+    if (fill > frame_size) return RS_REJ_LONG;
+    size_t d = frame_size - fill;
+    if (d == 0) return RS_REJ_OTHER;
+    if (d % 16384u == 0) return RS_REJ_BLOCK16K;
+    if (line_bytes && d % line_bytes == 0) return RS_REJ_LINES;
+    return RS_REJ_OTHER;
+}
+
+unsigned rs_asm_bad_run(const rs_assembler *a) { return __atomic_load_n(&a->st.bad_run, __ATOMIC_RELAXED); }
+
 static void asm_end(void *c, const rs_unit_trailer *t)
 {
     rs_assembler *a = c;
     if (!a->slot) return;
     if (t->truncated) a->st.frames_truncated++;
     else if (!t->ok) a->st.frames_bad_trailer++;
-    else if (a->overflow) a->st.frames_oversize++;
-    else if (a->fill != a->frame_size) a->st.frames_incomplete++;
-    else {
+    else if (a->overflow) { a->st.frames_oversize++; a->st.rej_long++; }
+    else if (a->fill != a->frame_size) {
+        a->st.frames_incomplete++;
+        switch (rs_classify_fill(a->fill, a->frame_size, a->line_bytes)) {
+        case RS_REJ_BLOCK16K: a->st.rej_block16k++; break;
+        case RS_REJ_LINES: a->st.rej_lines++; break;
+        case RS_REJ_LONG: a->st.rej_long++; break;
+        default: a->st.rej_other++; break;
+        }
+    } else {
         rs_ring_commit(a->ring, a->fill, a->id, a->clock_ns());
         a->st.frames_ok++;
+        __atomic_store_n(&a->st.bad_run, 0u, __ATOMIC_RELAXED);
         a->slot = NULL;
         return;
     }
+    /* an oversize unit's fill stops at the frame size; record frame size + 1 so it reads as "long" */
+    size_t rec = a->overflow ? a->frame_size + 1 : a->fill;
+    a->st.bad_fills[a->st.bad_fill_count % RS_BAD_FILLS] = rec;
+    a->st.bad_fill_count++;
+    __atomic_store_n(&a->st.bad_run, a->st.bad_run + 1u, __ATOMIC_RELAXED);
     a->st.last_bad_fill = a->fill;
     rs_ring_abort(a->ring);
     a->slot = NULL;

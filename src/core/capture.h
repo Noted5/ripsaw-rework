@@ -40,15 +40,29 @@ unsigned rs_ring_count(rs_ring *r);
 
 /* Frame assembler: parser -> ring. Only units with a valid trailer and exactly
  * `frame_size` payload bytes are committed. */
+#define RS_BAD_FILLS 8
+
+typedef enum { RS_REJ_BLOCK16K, RS_REJ_LINES, RS_REJ_OTHER, RS_REJ_LONG } rs_reject_kind;
+
+/* How a rejected unit's payload length differs from the frame size (line_bytes 0: no line test). */
+rs_reject_kind rs_classify_fill(size_t fill, size_t frame_size, size_t line_bytes);
+
 typedef struct {
     uint64_t frames_ok, frames_incomplete, frames_bad_trailer, frames_truncated, frames_oversize;
     uint64_t side_bytes;
     size_t last_bad_fill; /* payload length of the most recent rejected unit (diagnostics) */
+    /* rejected units by size (diagnostics, 2026-11-22): short by whole 16 KiB blocks (the driver's
+     * "lost transfer" test), short by whole picture lines, short by something else, too long */
+    uint64_t rej_block16k, rej_lines, rej_other, rej_long;
+    size_t bad_fills[RS_BAD_FILLS]; /* payload lengths of the last rejected units, oldest first once full */
+    unsigned bad_fill_count;        /* total rejected units recorded (index = count % RS_BAD_FILLS) */
+    unsigned bad_run;               /* rejected units since the last good frame; read with rs_asm_bad_run */
 } rs_asm_stats;
 
 typedef struct {
     rs_ring *ring;
     size_t frame_size;
+    size_t line_bytes; /* bytes per picture line, for rs_classify_fill (0: unknown) */
     uint8_t *slot;   /* slot being filled, or NULL */
     size_t fill;
     bool overflow;
@@ -63,6 +77,8 @@ typedef struct {
 /* clock_ns may be NULL (then a monotonic clock is used). */
 void rs_asm_init(rs_assembler *a, rs_ring *ring, size_t frame_size, uint64_t (*clock_ns)(void));
 void rs_asm_feed(rs_assembler *a, const uint8_t *data, size_t len);
+/* Rejected units in a row since the last good frame. Safe to call from another thread than the feeder. */
+unsigned rs_asm_bad_run(const rs_assembler *a);
 
 uint64_t rs_monotonic_ns(void);
 

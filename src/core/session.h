@@ -68,6 +68,8 @@ typedef struct {
     uint64_t usb_ok, usb_timeouts, usb_errors;
     uint64_t starts, recoveries, tx_reinits;
     uint64_t protected_events;
+    uint64_t quick_restarts;                            /* stalls restarted in place (no USB reopen) */
+    uint64_t rej_block16k, rej_lines, rej_other, rej_long; /* rejected units by size (see rs_classify_fill) */
 } rs_session_counters;
 
 typedef struct rs_session rs_session;
