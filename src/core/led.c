@@ -101,6 +101,24 @@ int rs_led_apply(rs_transport *t, rs_led_preset p)
     return write_steps(t, PRESETS[p].steps, PRESETS[p].n);
 }
 
+uint8_t rs_led_scale(uint8_t reg, uint8_t val, unsigned pct)
+{
+    if (pct > 100) pct = 100;
+    if (reg != 0x81 && reg != 0x82) return val;
+    return (uint8_t)((val * pct + 50u) / 100u);
+}
+
+int rs_led_apply_level(rs_transport *t, rs_led_preset p, unsigned pct)
+{
+    if ((unsigned)p >= RS_LED_COUNT) return -1;
+    for (size_t i = 0; i < PRESETS[p].n; i++) {
+        const rs_led_step *st = &PRESETS[p].steps[i];
+        int r = rs_i2c_write8(t, RS_FPGA_I2C_ADDR, st->reg, rs_led_scale(st->reg, st->val, pct));
+        if (r != 0) return r;
+    }
+    return 0;
+}
+
 int rs_led_read(rs_transport *t, uint8_t out[10])
 {
     for (uint8_t i = 0; i < 10; i++) {

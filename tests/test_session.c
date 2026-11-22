@@ -470,6 +470,30 @@ static void test_led_on_quit(int off_option)
     CHECK(atomic_load(&c.refused) == 0);
 }
 
+/* Brightness slider (batch L3): presets go out scaled; a change while capturing applies within 100 ms. */
+static void test_led_brightness(void)
+{
+    fake_card c; card_init(&c);
+    host h;
+    g_led = 1;
+    rs_session *s = start(&c, &h);
+    g_led = 0;
+    if (!s) return;
+    rs_session_set_led_brightness(s, 50);
+    WAIT_FOR(atomic_load(&h.video) >= 50, 3000);
+    sleep_ms(300);
+    pthread_mutex_lock(&c.mu);
+    CHECK(c.reg[0x10][0x80] == 0x31 && c.reg[0x10][0x81] == 0x32); /* 480p: both channels (yellow) at 50 % */
+    pthread_mutex_unlock(&c.mu);
+    rs_session_set_led_brightness(s, 20);
+    sleep_ms(300);
+    pthread_mutex_lock(&c.mu);
+    CHECK(c.reg[0x10][0x81] == 0x14);
+    pthread_mutex_unlock(&c.mu);
+    rs_session_destroy(s);
+    CHECK(atomic_load(&c.refused) == 0);
+}
+
 int main(void)
 {
     const char *src = getenv("RS_SOURCE_DIR");
@@ -491,6 +515,7 @@ int main(void)
     test_monitor_hotplug_does_not_freeze_the_picture();
     test_led_on_quit(0);
     test_led_on_quit(1);
+    test_led_brightness();
     unlink(g_tr);
     printf("%d checks, %d failures\n", checks, failures);
     return failures != 0;

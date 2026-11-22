@@ -1,6 +1,6 @@
 # Batch L3: LED brightness slider (proposal)
 
-Status: **step 1 approved, run and confirmed (it dims). Step 2 waits for approval.**
+Status: **approved by the user 2026-11-22 ("Approve L3"), implemented.**
 
 ## Evidence (static, `~/Code/ripsaw-build/ghidra/out/decomp.c`, in my own words)
 - The Windows app picks LED presets by number through the driver's property handler (`0x1f164`). The handler never passes a brightness value from the app: every write to FPGA reg **0x81** is a constant. `OBSERVED`
@@ -25,4 +25,14 @@ Risk: low. These are the LED PWM registers the driver writes on every start. A w
 - `ripsawctl leddim 5 --send` (`captures/transcripts/2026-11-22-195359-l3-leddim.txt`, sha256 a5384331…bc03). Sequence: L2 init, then green steady at 100, 30, 100, 70, 100, 30 %, 5 s each. 31 packets, all OK, 0 refused. The LED was left at green 30 %.
 - Read-back before the run: `F1 00 00 03 E8 00 11 03 00 03`. That is the "off" preset the LED helper had sent at 19:53:19, so the helper's writes reached the card. `OBSERVED` (registers)
 - **What the LED looked like (user, 2026-11-22):** "Yes, it dimmed". Green at 30 % and 70 % was visibly dimmer than at 100 %. So reg 0x81 is the LED brightness: `OBSERVED` for 30/70/100. Values in between are `INFERRED` to dim proportionally.
-- Step 2 (rule L3 + slider) still needs the user's approval.
+- Step 2 approved by the user ("Approve L3").
+
+## Step 2: implementation (2026-11-22)
+- Allowlist rule **L3** (`src/core/allowlist.c`): `01 10 01 81 VV` and `01 10 01 82 VV`, VV ≤ 0x64. Driver values still match L2 first and are logged as L2.
+- `rs_led_scale` / `rs_led_apply_level` (`src/core/led.c`) scale only 0x81 and 0x82 (rounded); every other write is the driver's. At 100 % the packets are exactly the L2 presets.
+- Session `rs_session_set_led_brightness` applies the level within 100 ms while capturing. OBS slider: "Card LED brightness", 0–100 %, default 100. `ripsawctl led PRESET --brightness N --send`.
+- Tests:
+  - every preset at every level 0–100 passes the allowlist;
+  - 0x65–0xFF are refused;
+  - in the session tests, 50 % gives 0x81 = 0x32, and a change to 20 % while streaming gives 0x14 (0 refused).
+- On the card: `led c2 --brightness 10 --send` (`captures/transcripts/2026-11-22-200054-l3-c2-10.txt`, sha256 aabbdcb2…0edb) sent `81 0A`, 0 refused. The LED was left at green 10 %.

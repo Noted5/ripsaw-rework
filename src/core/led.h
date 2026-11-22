@@ -47,6 +47,10 @@ rs_led_preset rs_led_choose(rs_led_state st, unsigned height, int activity);
 int rs_led_init(rs_transport *t);
 /* Writes one preset. Stops at the first failed write. */
 int rs_led_apply(rs_transport *t, rs_led_preset p);
+/* Brightness (batch L3): the preset's level 0x81 and ramp target 0x82 scaled to pct (0..100, rounded);
+ * every other write unchanged. pct 100 = exactly rs_led_apply. */
+uint8_t rs_led_scale(uint8_t reg, uint8_t val, unsigned pct);
+int rs_led_apply_level(rs_transport *t, rs_led_preset p, unsigned pct);
 /* Reads FPGA 0x80-0x89 into out[10] (R12). */
 int rs_led_read(rs_transport *t, uint8_t out[10]);
 #endif

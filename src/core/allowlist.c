@@ -269,6 +269,13 @@ bool rs_allowlist_check(uint8_t ep, const uint8_t *pkt, size_t len, const char *
         if (id) *id = "L2";
         return true;
     }
+    /* Batch L3 (docs/batches/L3-led-brightness.md), approved by the user 2026-11-22: FPGA LED level 0x81 and
+     * ramp target 0x82, any value 0x00..0x64 (0..100 %), for the brightness slider. Driver values match L2 first. */
+    if (ep == 0x01 && len == 5 && pkt[0] == 0x01 && pkt[1] == 0x10 && pkt[2] == 0x01 && (pkt[3] == 0x81 || pkt[3] == 0x82) &&
+        pkt[4] <= 0x64) {
+        if (id) *id = "L3";
+        return true;
+    }
     /* Batch S1 (docs/batches/S1-picture-adjust.md), approved by the user 2026-11-20: ADV7604 CP map
      * (0x44 -> wire 0x22) contrast 0x3A, saturation 0x3B, brightness 0x3C (any value); video-adjust
      * enable 0x3E only 0x80 (on) or 0x00 (off, the power-on value read). */

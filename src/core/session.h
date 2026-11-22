@@ -96,6 +96,9 @@ rs_input rs_session_input(rs_session *s, char *detail, size_t cap);
 void rs_session_set_led_enabled(rs_session *s, int on);
 /* LED when the session stops (host quits): on = off (preset "off", batch L2); default = steady red like power-on. */
 void rs_session_set_led_off_on_stop(rs_session *s, int on);
+/* LED brightness 0..100 % (batch L3, default 100 = the driver's exact presets). Applied within 100 ms while
+ * capturing, otherwise at the next LED change. Any thread. */
+void rs_session_set_led_brightness(rs_session *s, int pct);
 void rs_session_set_tx_watch(rs_session *s, int on);
 /* Card picture adjustment (batch S1): brightness -128..127 (0), contrast and saturation 0..255 (128).
  * Applied by the worker within 100 ms and again after every bring-up. Any thread. */

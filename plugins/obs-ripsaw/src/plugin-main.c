@@ -303,6 +303,7 @@ static void apply_options(struct ripsaw_src *s, obs_data_t *settings)
     if (s->session) {
         rs_session_set_led_enabled(s->session, obs_data_get_bool(settings, "led_status"));
         rs_session_set_led_off_on_stop(s->session, obs_data_get_bool(settings, "led_off_on_quit"));
+        rs_session_set_led_brightness(s->session, (int)obs_data_get_int(settings, "led_brightness"));
         rs_session_set_tx_watch(s->session, obs_data_get_bool(settings, "tx_watch"));
         rs_session_set_picture(s->session, (int)obs_data_get_int(settings, "card_brightness"),
                                (int)obs_data_get_int(settings, "card_contrast"),
@@ -386,6 +387,7 @@ static void ripsaw_defaults(obs_data_t *settings)
     obs_data_set_default_int(settings, "color_space", 709);
     obs_data_set_default_bool(settings, "led_status", true);
     obs_data_set_default_bool(settings, "led_off_on_quit", false);
+    obs_data_set_default_int(settings, "led_brightness", 100);
     obs_data_set_default_bool(settings, "status_screens", true);
     obs_data_set_default_bool(settings, "hold_frame", true);
     obs_data_set_default_bool(settings, "tx_watch", true);
@@ -420,6 +422,8 @@ static obs_properties_t *ripsaw_properties(void *data)
     obs_property_list_add_int(c, "BT.601", 601);
     obs_properties_add_bool(props, "led_status", obs_module_text("LedStatus"));
     obs_properties_add_bool(props, "led_off_on_quit", obs_module_text("LedOffOnQuit"));
+    obs_property_t *lb = obs_properties_add_int_slider(props, "led_brightness", obs_module_text("LedBrightness"), 0, 100, 1);
+    obs_property_int_set_suffix(lb, " %");
     obs_properties_add_bool(props, "status_screens", obs_module_text("StatusScreens"));
     obs_properties_add_bool(props, "hold_frame", obs_module_text("HoldFrame"));
     obs_properties_add_bool(props, "tx_watch", obs_module_text("TxWatch"));

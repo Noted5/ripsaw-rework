@@ -190,3 +190,13 @@ New feature requests (user, 2026-11-22):
 - **L3 step 1 run:** green 100/30/100/70/100/30 %, 31 packets OK, 0 refused. The LED is left at green 30 %.
 - **User:** did the LED get visibly dimmer at 30 % and 70 %? Is it dim green now? If yes, step 2 (rule L3 plus the OBS slider) needs approval.
 - **L3 step 1 result (user):** "Yes, it dimmed". 0x81 = LED brightness, `OBSERVED`. Step 2 waits for approval.
+
+### Work block 2026-11-22 (L3 brightness slider, approved)
+- **Done:**
+  - rule L3 plus the OBS slider "Card LED brightness" (0–100 %, default 100), and `ripsawctl led PRESET --brightness N --send`;
+  - tests: test_core 1408, test_session 65 checks, 0 failures, in both the ASan/UBSan and the TSan builds;
+  - plugin installed;
+  - on the card: green at 10 % sent, 0 refused.
+- **User:**
+  - Is the LED dim green now?
+  - Next time in OBS, try the slider.

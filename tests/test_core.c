@@ -1740,8 +1740,44 @@ static void test_transcript_rotation_and_cleanup(void)
     rmdir(dir);
 }
 
+static void test_l3_led_brightness(void)
+{
+    const char *id = NULL;
+    for (unsigned v = 0; v <= 0xFF; v++) {
+        uint8_t a[5] = {0x01, 0x10, 0x01, 0x81, (uint8_t)v}, b[5] = {0x01, 0x10, 0x01, 0x82, (uint8_t)v};
+        CHECK(rs_allowlist_check(0x01, a, 5, &id) == (v <= 0x64));
+        CHECK(rs_allowlist_check(0x01, b, 5, &id) == (v <= 0x64));
+    }
+    uint8_t mid[5] = {0x01, 0x10, 0x01, 0x81, 0x33};
+    CHECK(rs_allowlist_check(0x01, mid, 5, &id) && strcmp(id, "L3") == 0);
+    uint8_t other[5] = {0x01, 0x10, 0x01, 0x83, 0x33}; /* step time: not part of L3 */
+    CHECK(!rs_allowlist_check(0x01, other, 5, &id));
+    uint8_t rd[5] = {0x02, 0x10, 0x01, 0x81, 0x33}; /* wrong opcode */
+    CHECK(!rs_allowlist_check(0x01, rd, 5, &id));
+    CHECK(rs_led_scale(0x81, 0x64, 50) == 0x32);
+    CHECK(rs_led_scale(0x81, 0x46, 100) == 0x46);
+    CHECK(rs_led_scale(0x82, 0x46, 30) == 21);
+    CHECK(rs_led_scale(0x81, 0x64, 0) == 0);
+    CHECK(rs_led_scale(0x81, 0x64, 250) == 0x64); /* clamped */
+    CHECK(rs_led_scale(0x80, 0x21, 10) == 0x21);  /* other registers unchanged */
+    CHECK(rs_led_scale(0x84, 0xC8, 10) == 0xC8);
+    /* every preset at every level is allowed */
+    int all_ok = 1;
+    for (int p = 0; p < RS_LED_COUNT; p++) {
+        size_t n = 0;
+        const rs_led_step *st = rs_led_steps((rs_led_preset)p, &n);
+        for (unsigned pct = 0; pct <= 100; pct++)
+            for (size_t k = 0; k < n; k++) {
+                uint8_t w[5] = {0x01, 0x10, 0x01, st[k].reg, rs_led_scale(st[k].reg, st[k].val, pct)};
+                if (!rs_allowlist_check(0x01, w, 5, &id)) all_ok = 0;
+            }
+    }
+    CHECK(all_ok);
+}
+
 int main(void)
 {
+    test_l3_led_brightness();
     test_late_reply_is_drained_before_the_next_read();
     test_transcript_rotation_and_cleanup();
     test_x1_aux();

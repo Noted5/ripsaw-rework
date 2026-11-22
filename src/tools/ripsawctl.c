@@ -170,7 +170,7 @@ static int parse_int(const char *v, long lo, long hi, int *out)
 
 static int usage(void)
 {
-    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|i2cdump1 ADDR FROM COUNT (bus 1)|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send|capture FILE N|live --send FILE N|run SECONDS [FRAME_FILE]|audiofmt --send|glreset --send|glinit --send|glvol --send|txinit --send|txunmute --send|txformat --send|txcsc --send|glset REG VAL --send|codecinit --send|audiomux --send|up [EDID_FILE]|session SECONDS [EDID_FILE]|latency SECONDS|cycles N|txaudio --send|txup --send|txwatch SECONDS|ledread|led PRESET --send|ledtour SECONDS --send|leddim SECONDS --send|cpadjust BRIGHTNESS CONTRAST SATURATION --send|volume CAPTURE%% PASSTHROUGH%% --send (console)|auxvolume CAPTURE%% PASSTHROUGH%% --send (3.5 mm)\n");
+    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|i2cdump1 ADDR FROM COUNT (bus 1)|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send|capture FILE N|live --send FILE N|run SECONDS [FRAME_FILE]|audiofmt --send|glreset --send|glinit --send|glvol --send|txinit --send|txunmute --send|txformat --send|txcsc --send|glset REG VAL --send|codecinit --send|audiomux --send|up [EDID_FILE]|session SECONDS [EDID_FILE]|latency SECONDS|cycles N|txaudio --send|txup --send|txwatch SECONDS|ledread|led PRESET [--brightness 0-100] --send|ledtour SECONDS --send|leddim SECONDS --send|cpadjust BRIGHTNESS CONTRAST SATURATION --send|volume CAPTURE%% PASSTHROUGH%% --send (console)|auxvolume CAPTURE%% PASSTHROUGH%% --send (3.5 mm)\n");
     return 2;
 }
 
@@ -455,7 +455,12 @@ int main(int argc, char **argv)
     } else if (is_ledread) {
         if (nargs != 0) return usage();
     } else if (is_led) {
-        if (nargs != 2 || strcmp(args[1], "--send") != 0 || rs_led_from_name(args[0]) < 0) {
+        iarg[0] = 100; /* brightness (batch L3) */
+        int ok = rs_led_from_name(args[0]) >= 0 &&
+                 ((nargs == 2 && strcmp(args[1], "--send") == 0) ||
+                  (nargs == 4 && strcmp(args[1], "--brightness") == 0 && parse_int(args[2], 0, 100, &iarg[0]) == 0 &&
+                   strcmp(args[3], "--send") == 0));
+        if (nargs < 1 || !ok) {
             fprintf(stderr, "presets:");
             for (int k = 0; k < RS_LED_COUNT; k++) fprintf(stderr, " %s", rs_led_name((rs_led_preset)k));
             fprintf(stderr, "\n");
@@ -736,8 +741,8 @@ int main(int argc, char **argv)
         }
         if (rc == 0 && is_led) {
             int p = rs_led_from_name(args[0]);
-            r = rs_led_apply(t, (rs_led_preset)p);
-            printf("L2 preset %s: %s\n", args[0], rs_status_name(r));
+            r = rs_led_apply_level(t, (rs_led_preset)p, (unsigned)iarg[0]);
+            printf("L2 preset %s at %d %% brightness (L3): %s\n", args[0], iarg[0], rs_status_name(r));
             if (r != RS_OK) rc = 1;
         }
         if (rc == 0 && is_leddim) {

@@ -63,6 +63,8 @@ struct rs_session {
     volatile int led_off;  /* host option: LED dark instead of the status scheme */
     volatile int tx_off;   /* host option: no pass-through supervision */
     volatile int led_dark_on_stop; /* host option: LED off (instead of steady red) when the session stops */
+    volatile int led_level;        /* host option: LED brightness 0..100 % (batch L3) */
+    int led_cur_level;             /* level the current preset was written with */
     volatile int pic_b, pic_c, pic_s; /* picture adjustment requested by the host (S1) */
     volatile unsigned pic_gen;        /* bumped on every change */
     unsigned pic_applied;             /* pic_gen applied in this attempt; pic_gen + 1 = none yet */
@@ -137,11 +139,12 @@ static void led_update(rs_session *s, rs_led_state st)
     if (s->cfg.no_led || !s->t) return;
     rs_led_preset want = FLAG_GET(s->led_off) ? RS_LED_OFF : rs_led_choose(st, s->mode.height, FLAG_GET(s->activity));
     if (st == RS_LEDSTATE_STOPPED && FLAG_GET(s->led_dark_on_stop)) want = RS_LED_OFF;
-    if ((int)want == s->led_cur) return;
+    int level = FLAG_GET(s->led_level);
+    if ((int)want == s->led_cur && level == s->led_cur_level) return;
     int r = RS_OK;
     if (s->led_cur < 0) r = rs_led_init(s->t);
-    if (r == RS_OK) r = rs_led_apply(s->t, want);
-    if (r == RS_OK) s->led_cur = (int)want;
+    if (r == RS_OK) r = rs_led_apply_level(s->t, want, (unsigned)level);
+    if (r == RS_OK) { s->led_cur = (int)want; s->led_cur_level = level; }
     else slog(s, "LED %s: %s", rs_led_name(want), rs_status_name(r));
 }
 
@@ -705,6 +708,7 @@ rs_session *rs_session_create(const rs_session_config *cfg, const rs_session_cal
     s->state = RS_STATE_IDLE;
     FLAG_SET(s->pic_c, 128);
     FLAG_SET(s->pic_s, 128);
+    FLAG_SET(s->led_level, 100);
     FLAG_SET(s->vol_cap, 100);
     FLAG_SET(s->vol_pt, 100);
     FLAG_SET(s->aux_cap, 100);
@@ -792,6 +796,11 @@ rs_input rs_session_input(rs_session *s, char *detail, size_t cap)
 void rs_session_set_led_enabled(rs_session *s, int on)
 {
     if (s) FLAG_SET(s->led_off, !on);
+}
+
+void rs_session_set_led_brightness(rs_session *s, int pct)
+{
+    if (s) FLAG_SET(s->led_level, pct < 0 ? 0 : pct > 100 ? 100 : pct);
 }
 
 void rs_session_set_led_off_on_stop(rs_session *s, int on)
