@@ -202,6 +202,24 @@ rs_reject_kind rs_classify_fill(size_t fill, size_t frame_size, size_t line_byte
 
 unsigned rs_asm_bad_run(const rs_assembler *a) { return __atomic_load_n(&a->st.bad_run, __ATOMIC_RELAXED); }
 
+unsigned rs_asm_take_bad_run_peak(rs_assembler *a)
+{
+    unsigned now = __atomic_load_n(&a->st.bad_run, __ATOMIC_RELAXED);
+    unsigned peak = __atomic_exchange_n(&a->st.bad_run_peak, now, __ATOMIC_RELAXED);
+    return peak > now ? peak : now;
+}
+
+uint64_t rs_asm_rejected(const rs_assembler *a) { return __atomic_load_n(&a->st.rejected, __ATOMIC_RELAXED); }
+
+uint64_t rs_rej_window_count(rs_rej_window *w, uint64_t now_ns, uint64_t rej_total, uint64_t win_ns)
+{
+    if (!w->t0_ns || now_ns - w->t0_ns >= win_ns || rej_total < w->rej0) {
+        w->t0_ns = now_ns ? now_ns : 1;
+        w->rej0 = rej_total;
+    }
+    return rej_total - w->rej0;
+}
+
 static void asm_end(void *c, const rs_unit_trailer *t)
 {
     rs_assembler *a = c;
@@ -228,7 +246,10 @@ static void asm_end(void *c, const rs_unit_trailer *t)
     size_t rec = a->overflow ? a->frame_size + 1 : a->fill;
     a->st.bad_fills[a->st.bad_fill_count % RS_BAD_FILLS] = rec;
     a->st.bad_fill_count++;
-    __atomic_store_n(&a->st.bad_run, a->st.bad_run + 1u, __ATOMIC_RELAXED);
+    unsigned run = __atomic_load_n(&a->st.bad_run, __ATOMIC_RELAXED) + 1u;
+    __atomic_store_n(&a->st.bad_run, run, __ATOMIC_RELAXED);
+    if (run > __atomic_load_n(&a->st.bad_run_peak, __ATOMIC_RELAXED)) __atomic_store_n(&a->st.bad_run_peak, run, __ATOMIC_RELAXED);
+    __atomic_fetch_add(&a->st.rejected, 1u, __ATOMIC_RELAXED);
     a->st.last_bad_fill = a->fill;
     rs_ring_abort(a->ring);
     a->slot = NULL;

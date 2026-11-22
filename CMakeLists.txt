@@ -13,8 +13,15 @@ find_package(PkgConfig REQUIRED)
 pkg_check_modules(LIBUSB REQUIRED IMPORTED_TARGET libusb-1.0)
 
 set(RS_WARN -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wstrict-prototypes -Werror)
-set(RS_SAN $<$<CONFIG:Debug>:-fsanitize=address,undefined -fno-omit-frame-pointer -g>)
-set(RS_SAN_LINK $<$<CONFIG:Debug>:-fsanitize=address,undefined>)
+# Debug builds: ASan + UBSan. -DRS_TSAN=ON: ThreadSanitizer instead (for the I/O and worker threads).
+option(RS_TSAN "Build with ThreadSanitizer instead of ASan/UBSan" OFF)
+if(RS_TSAN)
+  set(RS_SAN -fsanitize=thread -fno-omit-frame-pointer -g)
+  set(RS_SAN_LINK -fsanitize=thread)
+else()
+  set(RS_SAN $<$<CONFIG:Debug>:-fsanitize=address,undefined -fno-omit-frame-pointer -g>)
+  set(RS_SAN_LINK $<$<CONFIG:Debug>:-fsanitize=address,undefined>)
+endif()
 
 # Core: no UI dependencies. Transport-independent logic plus the replay transport.
 add_library(ripsaw_core STATIC
@@ -72,6 +79,14 @@ target_link_libraries(test_capture PRIVATE ripsaw_core)
 target_compile_options(test_capture PRIVATE ${RS_WARN} ${RS_SAN})
 target_link_options(test_capture PRIVATE ${RS_SAN_LINK})
 add_test(NAME capture COMMAND test_capture)
+
+# Session against a simulated card (needs the local verified EDID image; skips without it).
+add_executable(test_session tests/test_session.c)
+target_link_libraries(test_session PRIVATE ripsaw_usb)
+target_compile_definitions(test_session PRIVATE RS_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+target_compile_options(test_session PRIVATE ${RS_WARN} ${RS_SAN})
+target_link_options(test_session PRIVATE ${RS_SAN_LINK})
+add_test(NAME session COMMAND test_session)
 
 # Fuzz target (libFuzzer entry point + standalone mutation driver, ASan/UBSan).
 add_executable(fuzz_stream tests/fuzz_stream.c)

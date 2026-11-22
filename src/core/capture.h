@@ -57,6 +57,8 @@ typedef struct {
     size_t bad_fills[RS_BAD_FILLS]; /* payload lengths of the last rejected units, oldest first once full */
     unsigned bad_fill_count;        /* total rejected units recorded (index = count % RS_BAD_FILLS) */
     unsigned bad_run;               /* rejected units since the last good frame; read with rs_asm_bad_run */
+    unsigned bad_run_peak;          /* longest bad_run since the last rs_asm_take_bad_run_peak */
+    uint64_t rejected;              /* all rejected units; read with rs_asm_rejected */
 } rs_asm_stats;
 
 typedef struct {
@@ -79,6 +81,19 @@ void rs_asm_init(rs_assembler *a, rs_ring *ring, size_t frame_size, uint64_t (*c
 void rs_asm_feed(rs_assembler *a, const uint8_t *data, size_t len);
 /* Rejected units in a row since the last good frame. Safe to call from another thread than the feeder. */
 unsigned rs_asm_bad_run(const rs_assembler *a);
+/* Longest run of rejected units since the previous call (resets it). A run can end between two checks
+ * when good units follow quickly; the peak still shows it. Any thread. */
+unsigned rs_asm_take_bad_run_peak(rs_assembler *a);
+/* All rejected units so far (truncated, bad trailer, wrong size). Any thread. */
+uint64_t rs_asm_rejected(const rs_assembler *a);
+
+/* Rejected units per time window (tumbling window): steady stutter that never produces a long run. */
+typedef struct {
+    uint64_t t0_ns, rej0;
+} rs_rej_window;
+/* Rejected units counted in the current window of win_ns (a new window starts when it has elapsed).
+ * rej_total is the running total (rs_asm_rejected). */
+uint64_t rs_rej_window_count(rs_rej_window *w, uint64_t now_ns, uint64_t rej_total, uint64_t win_ns);
 
 uint64_t rs_monotonic_ns(void);
 

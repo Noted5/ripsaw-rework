@@ -124,11 +124,11 @@ Next agreed order (user, 2026-11-20): **audio** (in progress: receiver audio wor
   3. Optional: say whether the card feels hot after an hour (heat is a guess for the rise over time).
 
 ## To-do list (2026-11-22, after the code review)
-Code review findings (none fixed yet), most important first:
-1. Restart on steady stutter: also restart when more than N units in one second are rejected (today only 3 in a row or 250 ms without frames).
-2. Rotate and clean up the USB transcripts (one OBS session wrote 119 MB; the log folder holds 207 MB). Keep logging every transfer.
-3. Clear `protected_flag` at the start of every attempt (HDCP + unplug or stop can leave picture and audio switched off).
-4. Session tests: `stream_run` in the replay transport, tests for stalls, quick restarts and HDCP; add a ThreadSanitizer build.
+Code review findings, most important first. 1-4 fixed 2026-11-22 (decision 014, tests pass under ASan/UBSan and TSan, plugin installed; not yet tried in a real OBS session):
+1. **DONE** Restart on steady stutter: also restart when more than N units in one second are rejected (today only 3 in a row or 250 ms without frames).
+2. **DONE** Rotate and clean up the USB transcripts (one OBS session wrote 119 MB; the log folder holds 207 MB). Keep logging every transfer.
+3. **DONE** Clear `protected_flag` at the start of every attempt (HDCP + unplug or stop can leave picture and audio switched off).
+4. **DONE** Session tests: `stream_run` in the replay transport, tests for stalls, quick restarts and HDCP; add a ThreadSanitizer build.
 5. Command replies: after an IN timeout, drain EP 0x81 before the next command (never observed: 0 timeouts in all OBS transcripts). Confirm with the user first.
 6. Picture comes back 2 s after HDCP ends; should be about 0.1 s.
 7. Monitor hot-plug re-init runs on the frame loop (picture freezes up to about 1 s).
@@ -144,3 +144,14 @@ Code review findings (none fixed yet), most important first:
 New feature requests (user, 2026-11-22):
 16. **LED off when OBS isn't running (toggle).** With the setting on, the plugin sets the existing approved "off" preset when OBS quits, instead of steady red. No new USB packets. When the card is plugged in while OBS is closed, the card starts steady red (power-on default, `OBSERVED`), and nothing on the Mac talks to it. Covering that needs a small background helper (a per-user LaunchAgent, no sudo). It would wait for 1532:0D00, set "off", release the card and stay out of OBS's way. Note: an unpowered or replugged card always starts red again until something writes to it.
 17. **LED brightness slider.** FPGA reg 0x81 looks like the LED level in percent: the presets use 0x00, 0x1E (30), 0x46 (70), 0x64 (100) (`INFERRED`). The allowlist (L2) only allows those exact values. A slider needs a new rule: reg 0x81 := 0x00..0x64, plus the matching preset writes. Needs a short study of the driver first, then a batch for approval. Not implemented until approved.
+
+### Work block 2026-11-22 (review fixes 1-4)
+- **Proven (tests, no hardware):** the simulated-card session tests (40 checks) cover these cases:
+  - steady stutter now restarts ("N rejected units in the last second");
+  - a 3-unit bad burst restarts in place even when good units follow at once;
+  - HDCP shows the protected frame with no card audio, then resumes;
+  - HDCP plus unplug no longer leaves the picture off (this test failed before the fix);
+  - the transcript rotates while streaming, keeping at most 4 parts.
+- **Test results:** test_core 859, test_capture 62, test_parser 21, test_session 40 checks, 0 failures, in both the ASan/UBSan and the TSan builds.
+- **Not proven:** whether a restart actually clears the card's intermittent bad units in a real session (`INFERRED`).
+- **User:** play a long session with the new plugin, then quit OBS. The log lines to look for are "rejected units in the last second", "quick restart" and "picture back N ms".

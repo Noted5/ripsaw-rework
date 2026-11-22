@@ -15,6 +15,7 @@
 #include "led.h"
 #include "screens.h"
 #include "session.h"
+#include "transcript.h"
 
 OBS_DECLARE_MODULE()
 OBS_MODULE_USE_DEFAULT_LOCALE("obs-ripsaw", "en-US")
@@ -345,7 +346,7 @@ static void *ripsaw_create(obs_data_t *settings, obs_source_t *source)
     }
     char tpath[1100];
     make_transcript_path(tpath, sizeof tpath);
-    rs_session_config cfg = {edid, tpath, 0, 0, 0};
+    rs_session_config cfg = {edid, tpath, 0, 0, 0, NULL, NULL};
     rs_session_callbacks cb = {on_video, on_audio, on_state, on_log, s};
     s->session = rs_session_create(&cfg, &cb);
     bfree(edid);
@@ -447,8 +448,21 @@ static struct obs_source_info ripsaw_source_info = {
     .icon_type = OBS_ICON_TYPE_CAMERA,
 };
 
+#define RS_TRANSCRIPT_MAX_AGE_S (14ll * 24 * 3600) /* USB transcripts older than 14 days are deleted at load */
+
+static void cleanup_transcripts(void)
+{
+    const char *home = getenv("HOME");
+    if (!home) return;
+    char dir[1024];
+    snprintf(dir, sizeof dir, "%s/Library/Logs/obs-ripsaw", home);
+    int n = rs_tr_cleanup(dir, "transcript-", RS_TRANSCRIPT_MAX_AGE_S, (long long)time(NULL));
+    if (n > 0) blog(LOG_INFO, "[obs-ripsaw] deleted %d USB transcript file(s) older than 14 days from %s", n, dir);
+}
+
 bool obs_module_load(void)
 {
+    cleanup_transcripts();
     obs_register_source(&ripsaw_source_info);
     obs_frontend_add_event_callback(on_frontend_event, NULL);
     blog(LOG_INFO, "[obs-ripsaw] loaded (libripsaw, arm64)");

@@ -1,8 +1,11 @@
 /* Transcript writer and parser (format in transcript.h). */
 #include "transcript.h"
 
+#include <dirent.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 #include "transport.h"
 
@@ -105,4 +108,51 @@ int rs_tr_parse_line(const char *line, rs_tr_entry *e)
     if (*d != ' ' && *d != '\n' && *d != '\0') return -1;
     e->data_len = n;
     return 1;
+}
+
+void rs_tr_part_name(const char *path, unsigned n, char *out, size_t cap)
+{
+    size_t len = strlen(path);
+    if (len > 4 && strcmp(path + len - 4, ".txt") == 0)
+        snprintf(out, cap, "%.*s.%u.txt", (int)(len - 4), path, n);
+    else
+        snprintf(out, cap, "%s.%u", path, n);
+}
+
+int rs_tr_rotate(const char *path, unsigned keep)
+{
+    if (path == NULL || keep == 0) return -1;
+    struct stat st;
+    if (stat(path, &st) != 0) return -1; /* nothing to rotate: leave the older parts alone */
+    char from[1100], to[1100];
+    rs_tr_part_name(path, keep, to, sizeof to);
+    unlink(to); /* oldest part beyond `keep` */
+    for (unsigned n = keep; n > 1; n--) {
+        rs_tr_part_name(path, n - 1, from, sizeof from);
+        rs_tr_part_name(path, n, to, sizeof to);
+        rename(from, to); /* missing parts are fine */
+    }
+    rs_tr_part_name(path, 1, to, sizeof to);
+    return rename(path, to) == 0 ? 0 : -1;
+}
+
+int rs_tr_cleanup(const char *dir, const char *prefix, long long max_age_s, long long now)
+{
+    if (dir == NULL || prefix == NULL) return -1;
+    DIR *d = opendir(dir);
+    if (!d) return -1;
+    int n = 0;
+    size_t pl = strlen(prefix);
+    struct dirent *e;
+    while ((e = readdir(d)) != NULL) {
+        size_t len = strlen(e->d_name);
+        if (len < pl + 4 || strncmp(e->d_name, prefix, pl) != 0 || strcmp(e->d_name + len - 4, ".txt") != 0) continue;
+        char full[2048];
+        snprintf(full, sizeof full, "%s/%s", dir, e->d_name);
+        struct stat st;
+        if (lstat(full, &st) != 0 || !S_ISREG(st.st_mode)) continue;
+        if (now - (long long)st.st_mtime > max_age_s && unlink(full) == 0) n++;
+    }
+    closedir(d);
+    return n;
 }

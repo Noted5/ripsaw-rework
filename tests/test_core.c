@@ -1,6 +1,8 @@
 /* Hardware-free tests for the Ripsaw core: encoders, allowlist, transcript
  * format and replay-driven operations. */
 #include <stdio.h>
+#include <time.h>
+#include <unistd.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -1627,8 +1629,61 @@ static void test_x1_aux(void)
     CHECK(!rs_allowlist_check(0x01, bad3, 5, &id)); /* mic bias: not part of X1 */
 }
 
+static void write_file(const char *p, const char *text)
+{
+    FILE *f = fopen(p, "w");
+    if (f) { fputs(text, f); fclose(f); }
+}
+
+static int file_text_is(const char *p, const char *text)
+{
+    char buf[64] = "";
+    FILE *f = fopen(p, "r");
+    if (!f) return 0;
+    size_t n = fread(buf, 1, sizeof buf - 1, f);
+    fclose(f);
+    buf[n] = 0;
+    return strcmp(buf, text) == 0;
+}
+
+static void test_transcript_rotation_and_cleanup(void)
+{
+    char dir[] = "/tmp/rs-tr-test-XXXXXX";
+    CHECK(mkdtemp(dir) != NULL);
+    char path[256], part[300];
+    snprintf(path, sizeof path, "%s/transcript-x.txt", dir);
+    rs_tr_part_name(path, 2, part, sizeof part);
+    CHECK(strstr(part, "/transcript-x.2.txt") != NULL);
+    write_file(path, "a");
+    CHECK(rs_tr_rotate(path, 2) == 0); /* a -> .1 */
+    write_file(path, "b");
+    CHECK(rs_tr_rotate(path, 2) == 0); /* b -> .1, a -> .2 */
+    write_file(path, "c");
+    CHECK(rs_tr_rotate(path, 2) == 0); /* c -> .1, b -> .2, a deleted */
+    rs_tr_part_name(path, 1, part, sizeof part);
+    CHECK(file_text_is(part, "c"));
+    rs_tr_part_name(path, 2, part, sizeof part);
+    CHECK(file_text_is(part, "b"));
+    rs_tr_part_name(path, 3, part, sizeof part);
+    CHECK(access(part, F_OK) != 0);
+    CHECK(access(path, F_OK) != 0);   /* the caller opens a fresh file */
+    CHECK(rs_tr_rotate(path, 2) == -1); /* nothing to rotate */
+    /* cleanup: only old "transcript-*.txt" files */
+    char other[300];
+    snprintf(other, sizeof other, "%s/keep-me.txt", dir);
+    write_file(other, "k");
+    long long now = (long long)time(NULL);
+    CHECK(rs_tr_cleanup(dir, "transcript-", 3600, now) == 0);        /* all fresh */
+    CHECK(rs_tr_cleanup(dir, "transcript-", 3600, now + 7200) == 2); /* both parts are now "old" */
+    CHECK(access(other, F_OK) == 0);
+    CHECK(rs_tr_cleanup("/nonexistent-rs-dir", "transcript-", 1, now) == -1);
+    unlink(other);
+    rmdir(dir);
+}
+
 int main(void)
 {
+    test_transcript_rotation_and_cleanup();
     test_x1_aux();
     test_ntsc_detection();
     test_v1_volume();

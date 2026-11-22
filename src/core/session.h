@@ -9,6 +9,7 @@
 #define RS_SESSION_H
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 
 typedef enum {
     RS_STATE_IDLE = 0,
@@ -60,6 +61,10 @@ typedef struct {
     unsigned retry_ms;           /* delay between recovery attempts (0: 2000 ms) */
     int no_tx_watch;             /* 1: do not supervise the pass-through */
     int no_led;                  /* 1: leave the card's LED alone (batch L2 scheme otherwise) */
+    /* Optional (tests): opens the transport instead of rs_usb_open. Returns NULL and sets *status
+     * (RS_ERR_NO_DEVICE when there is no card) on failure. */
+    struct rs_transport *(*open_transport)(void *ctx, FILE *transcript, int *status);
+    void *open_ctx;
 } rs_session_config;
 
 typedef struct {

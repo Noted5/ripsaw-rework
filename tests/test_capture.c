@@ -245,6 +245,39 @@ static void test_ring_pop_swap_exchanges_buffers(void)
     rs_ring_destroy(r); /* frees the buffers it owns, including our original */
 }
 
+static void test_rej_window_counts_per_window(void)
+{
+    rs_rej_window w = {0, 0};
+    const uint64_t S = 1000000000ull;
+    CHECK(rs_rej_window_count(&w, 5 * S, 100, S) == 0);          /* first call opens the window */
+    CHECK(rs_rej_window_count(&w, 5 * S + S / 2, 109, S) == 9);  /* 9 in the window */
+    CHECK(rs_rej_window_count(&w, 5 * S + S - 1, 110, S) == 10);
+    CHECK(rs_rej_window_count(&w, 6 * S, 112, S) == 0);          /* new window from the current total */
+    CHECK(rs_rej_window_count(&w, 6 * S + 1, 113, S) == 1);
+    CHECK(rs_rej_window_count(&w, 6 * S + 2, 3, S) == 0);        /* total went back (new stream): restart */
+}
+
+static void test_bad_run_peak_survives_a_good_unit(void)
+{
+    rs_assembler a;
+    rs_ring *r = rs_ring_create(2, 4);
+    CHECK(r != NULL);
+    if (!r) return;
+    rs_asm_init(&a, r, 4, NULL);
+    /* three short units, then a good one: the run is over, the peak is not */
+    static const uint8_t short_u[] = {0x00, 0xFF, 0xFF, 0xC0, 0x01, 0x00, 0x00, 0xC1, 0x11, 0x00, 0xFF, 0xFF, 0xC1,
+                                      0x01, 0x00, 0x00, 0x00, 0xC2};
+    static const uint8_t good_u[] = {0x00, 0xFF, 0xFF, 0xC0, 0x01, 0x00, 0x00, 0xC1, 0x11, 0x22, 0x33, 0x44, 0x00,
+                                     0xFF, 0xFF, 0xC1, 0x01, 0x00, 0x00, 0x00, 0xC2};
+    for (int k = 0; k < 3; k++) rs_asm_feed(&a, short_u, sizeof short_u);
+    rs_asm_feed(&a, good_u, sizeof good_u);
+    CHECK(rs_asm_bad_run(&a) == 0);
+    CHECK(rs_asm_rejected(&a) == 3);
+    CHECK(rs_asm_take_bad_run_peak(&a) == 3);
+    CHECK(rs_asm_take_bad_run_peak(&a) == 0); /* reset by the take */
+    rs_ring_destroy(r);
+}
+
 int main(void)
 {
     test_ring_pop_swap_exchanges_buffers();
@@ -259,6 +292,8 @@ int main(void)
     test_monotonic_clock_advances();
     test_classify_fill();
     test_assembler_records_rejects_and_bad_run();
+    test_rej_window_counts_per_window();
+    test_bad_run_peak_survives_a_good_unit();
     printf("%d checks, %d failures\n", checks, failures);
     return failures ? 1 : 0;
 }

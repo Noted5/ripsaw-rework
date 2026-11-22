@@ -3,6 +3,7 @@
 #define RS_TRANSPORT_H
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 
 enum rs_status {
     RS_OK = 0,
@@ -36,6 +37,9 @@ struct rs_transport {
      * repeatedly (RS_ERR_TIMEOUT). Blocks the calling thread. */
     int (*stream_run)(rs_transport *t, uint8_t ep, size_t size, unsigned timeout_ms, rs_stream_sink sink, void *ctx,
                       volatile int *stop);
+    /* Optional: switches the transcript to f (any thread, also while streaming) and returns the
+     * previous one for the caller to close. NULL: the transport keeps no switchable transcript. */
+    FILE *(*set_log)(rs_transport *t, FILE *f);
 };
 
 const char *rs_status_name(int status);

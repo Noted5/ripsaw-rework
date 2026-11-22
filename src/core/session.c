@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <time.h>
 #ifdef __APPLE__
 #include <IOKit/pwr_mgt/IOPMLib.h>
@@ -19,9 +20,14 @@
 #include "protect.h"
 #include "ripsaw.h"
 #include "transport.h"
+#include "transcript.h"
 #include "tx.h"
 #include "usb.h"
 
+
+/* Flags shared between the host, worker and I/O threads: always accessed atomically. */
+#define FLAG_GET(x) __atomic_load_n(&(x), __ATOMIC_ACQUIRE)
+#define FLAG_SET(x, v) __atomic_store_n(&(x), (v), __ATOMIC_RELEASE)
 
 struct rs_session {
     rs_session_config cfg;
@@ -112,7 +118,7 @@ static void set_state(rs_session *s, rs_state st, int status, const char *detail
 
 static void msleep_interruptible(rs_session *s, unsigned ms)
 {
-    for (unsigned k = 0; k < ms && !s->stop_req; k += 50) {
+    for (unsigned k = 0; k < ms && !FLAG_GET(s->stop_req); k += 50) {
         struct timespec ts = {0, 50 * 1000000L};
         nanosleep(&ts, NULL);
     }
@@ -169,7 +175,7 @@ static void vol_update(rs_session *s)
 static void side_cb(void *ctx, const uint8_t *p, size_t n)
 {
     rs_session *s = ctx;
-    if (!s->cb.on_audio || n == 0 || s->protected_flag) return;
+    if (!s->cb.on_audio || n == 0 || FLAG_GET(s->protected_flag)) return;
     int16_t *pcm = s->pcm;
     size_t frames = 0;
     while (n > 0) {
@@ -215,8 +221,44 @@ static void *io_thread(void *ctx)
     rs_session *s = ctx;
     pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
     s->io_status = s->t->stream_run(s->t, 0x83, 65536, 1000, io_sink, s, &s->io_stop);
-    s->io_stop = 1;
+    FLAG_SET(s->io_stop, 1);
     return NULL;
+}
+
+/* USB transcript size limit (2026-11-22): a 9.5 h OBS session wrote 119 MB. Past the limit the file
+ * becomes part .1 (older parts shift up, at most RS_TR_KEEP kept) and a fresh file continues.
+ * Every transfer is still logged. RS_TRANSCRIPT_MAX_MB overrides the size (0 = never rotate). */
+#define RS_TR_MAX_MB 20u
+#define RS_TR_KEEP 4u
+
+static uint64_t transcript_cap(void)
+{
+    const char *ev = getenv("RS_TRANSCRIPT_MAX_MB");
+    return (ev ? strtoull(ev, NULL, 10) : RS_TR_MAX_MB) * 1024ull * 1024ull;
+}
+
+/* Before an attempt opens the file. */
+static void transcript_rotate_closed(rs_session *s)
+{
+    uint64_t cap = transcript_cap();
+    struct stat st;
+    if (cap && stat(s->transcript_path, &st) == 0 && (uint64_t)st.st_size >= cap) rs_tr_rotate(s->transcript_path, RS_TR_KEEP);
+}
+
+/* While the card is open (worker thread): switch the transport to a fresh file. */
+static void transcript_rotate_open(rs_session *s)
+{
+    uint64_t cap = transcript_cap();
+    if (!cap || !s->log || !s->t || !s->t->set_log) return;
+    off_t pos = ftello(s->log);
+    if (pos < 0 || (uint64_t)pos < cap) return;
+    if (rs_tr_rotate(s->transcript_path, RS_TR_KEEP) != 0) return; /* the open file is now part 1 */
+    FILE *nf = fopen(s->transcript_path, "a");
+    if (!nf) return;
+    FILE *old = s->t->set_log(s->t, nf);
+    s->log = nf;
+    if (old) fclose(old);
+    slog(s, "USB transcript reached %llu MB: older part renamed, continuing in a fresh file", (unsigned long long)(cap >> 20));
 }
 
 static void close_attempt(rs_session *s)
@@ -230,7 +272,7 @@ static void close_attempt(rs_session *s)
  * ends or a stop is requested. Never streams from the card meanwhile. */
 static int protected_wait(rs_session *s, unsigned w, unsigned h)
 {
-    s->protected_flag = 1;
+    FLAG_SET(s->protected_flag, 1);
     s->cnt.protected_events++;
     set_input(s, RS_INPUT_PROTECTED, NULL);
     set_state(s, RS_STATE_PROTECTED, RS_OK, "HDCP-encrypted input: not captured");
@@ -241,20 +283,22 @@ static int protected_wait(rs_session *s, unsigned w, unsigned h)
     if (!f) return RS_ERR_ARG;
     rs_make_protected_frame(f, w, h);
     int enc = 1, r = RS_OK;
-    while (!s->stop_req && enc) {
+    while (!FLAG_GET(s->stop_req) && enc) {
         led_update(s, RS_LEDSTATE_PROTECTED);
         if (s->cb.on_video) { rs_video_frame vf = {f, n, w, h, rs_monotonic_ns(), 0}; s->cb.on_video(s->cb.ctx, &vf); }
         msleep_interruptible(s, 500);
         if ((r = rs_rx_read_hdcp(s->t, &enc)) != RS_OK) break;
     }
     free(f);
-    s->protected_flag = 0;
+    FLAG_SET(s->protected_flag, 0);
     if (!enc) slog(s, "HDCP encryption ended: resuming");
     return r == RS_OK ? RS_ERR_STATE : r;
 }
 
 enum { RS_OUT_STOP, RS_OUT_STALL, RS_OUT_MODE, RS_OUT_PROTECTED, RS_OUT_IO };
 #define RS_BAD_RUN_MAX 3                           /* rejected units in a row that count as a stall (50 ms at 60p) */
+#define RS_BAD_RATE_MAX 10                         /* rejected units within RS_BAD_RATE_WINDOW_NS that count as stutter */
+#define RS_BAD_RATE_WINDOW_NS 1000000000ull
 #define RS_QUICK_MAX 4                             /* quick restarts allowed per window */
 #define RS_QUICK_WINDOW_NS (10ull * 1000000000ull)
 
@@ -301,7 +345,7 @@ static int stream_once(rs_session *s, const rs_batch *go)
     s->a.side_cb = side_cb;
     s->a.side_ctx = s;
     s->audio_tail_n = 0;
-    s->io_stop = 0;
+    FLAG_SET(s->io_stop, 0);
     s->io_status = RS_OK;
     const char *rawp = getenv("RS_RAW_FILE");
     if (rawp && !g_raw) g_raw = fopen(rawp, "wb");
@@ -311,7 +355,7 @@ static int stream_once(rs_session *s, const rs_batch *go)
     nanosleep(&qd, NULL);
     size_t failed = 0;
     int r = rs_run_batch(s->t, go, &failed);
-    if (r != RS_OK) s->io_stop = 1;
+    if (r != RS_OK) FLAG_SET(s->io_stop, 1);
     else {
         s->cnt.starts++;
         char det[96];
@@ -339,10 +383,13 @@ static int stream_once(rs_session *s, const rs_batch *go)
     if (stall_ns < 100000000ull) stall_ns = 100000000ull;
     ev = getenv("RS_BAD_RUN"); /* rejected units in a row that end the stream (0 = off) */
     unsigned bad_run_max = ev ? (unsigned)strtoul(ev, NULL, 10) : RS_BAD_RUN_MAX;
+    ev = getenv("RS_BAD_RATE"); /* rejected units per second that end the stream (0 = off) */
+    uint64_t bad_rate_max = ev ? strtoull(ev, NULL, 10) : RS_BAD_RATE_MAX;
+    rs_rej_window rw = {0, 0};
     uint64_t next_hdcp = 0;
     int have_id = 0;
     uint8_t last_id = 0;
-    while (!s->io_stop && !s->stop_req && frame) {
+    while (!FLAG_GET(s->io_stop) && !FLAG_GET(s->stop_req) && frame) {
         if (rs_ring_pop_swap(s->ring, &frame, &fi, 20)) { /* no copy: buffers are exchanged */
             s->cnt.frames++;
             if (s->gap_from_ns) {
@@ -353,7 +400,7 @@ static int stream_once(rs_session *s, const rs_batch *go)
             if (have_id) s->cnt.id_gaps += rs_frame_id_gap(last_id, fi.id);
             last_id = fi.id;
             have_id = 1;
-            if (s->cb.on_video && !s->protected_flag) {
+            if (s->cb.on_video && !FLAG_GET(s->protected_flag)) {
                 rs_video_frame vf = {frame, fi.len, s->mode.width, s->mode.height, fi.t_ns, fi.id};
                 s->cb.on_video(s->cb.ctx, &vf);
             }
@@ -362,14 +409,21 @@ static int stream_once(rs_session *s, const rs_batch *go)
         if (hdcp_poll_ns && now >= next_hdcp) { /* every 100 ms: encrypted input ends the stream at once */
             next_hdcp = now + hdcp_poll_ns;
             int enc = 0;
-            if (rs_rx_read_hdcp(s->t, &enc) == RS_OK && enc) { s->protected_flag = 1; out = RS_OUT_PROTECTED; break; }
+            if (rs_rx_read_hdcp(s->t, &enc) == RS_OK && enc) { FLAG_SET(s->protected_flag, 1); out = RS_OUT_PROTECTED; break; }
             led_update(s, RS_LEDSTATE_CAPTURING); /* follows recording/streaming within 100 ms; writes only on change */
             pic_update(s);
             vol_update(s);
         }
-        unsigned run = rs_asm_bad_run(&s->a);
+        unsigned run = rs_asm_take_bad_run_peak(&s->a);
         if (bad_run_max && run >= bad_run_max) { /* the card keeps sending whole units of the wrong size: restart now */
             slog(s, "%u rejected units in a row (stream out of step): restarting", run);
+            s->gap_from_ns = last_frame;
+            out = RS_OUT_STALL;
+            break;
+        }
+        uint64_t in_win = rs_rej_window_count(&rw, now, rs_asm_rejected(&s->a), RS_BAD_RATE_WINDOW_NS);
+        if (bad_rate_max && in_win >= bad_rate_max) { /* good and bad units mixed: steady stutter, never a long run */
+            slog(s, "%llu rejected units in the last second (stutter): restarting", (unsigned long long)in_win);
             s->gap_from_ns = last_frame;
             out = RS_OUT_STALL;
             break;
@@ -395,15 +449,16 @@ static int stream_once(rs_session *s, const rs_batch *go)
                 out = RS_OUT_MODE;
                 break;
             }
+            transcript_rotate_open(s);
             if (!s->cfg.no_tx_watch && !s->tx_off) {
                 int did = 0, tr = rs_tx_poll(s->t, &txw, &did);
                 if (did) { s->cnt.tx_reinits++; slog(s, "pass-through re-init after monitor hot-plug: %s", rs_status_name(tr)); }
             }
         }
     }
-    if (s->stop_req) out = RS_OUT_STOP;
+    if (FLAG_GET(s->stop_req)) out = RS_OUT_STOP;
     free(frame);
-    s->io_stop = 1;
+    FLAG_SET(s->io_stop, 1);
     pthread_join(th, NULL);
     if (g_raw) { fclose(g_raw); g_raw = NULL; }
     slog(s, "parser: units %llu ok %llu truncated %llu bad_trailer %llu stray_markers %llu side_blocks %llu bad_hdr %llu side_too_long %llu discarded %llu",
@@ -432,13 +487,19 @@ static int stream_once(rs_session *s, const rs_batch *go)
 static int run_attempt(rs_session *s)
 {
     set_state(s, RS_STATE_INIT, RS_OK, "opening the card");
+    transcript_rotate_closed(s);
     s->log = fopen(s->transcript_path, "a");
     if (!s->log) return RS_ERR_ARG;
     int st = RS_OK;
     const char *detail = NULL;
-    rs_usb_info info;
-    s->t = rs_usb_open(s->log, &info, &st, &detail);
-    if (s->t) s->usb_speed = info.speed;
+    FLAG_SET(s->protected_flag, 0); /* a previous attempt may have ended on HDCP without protected_wait (unplug, stop) */
+    if (s->cfg.open_transport) {
+        s->t = s->cfg.open_transport(s->cfg.open_ctx, s->log, &st);
+    } else {
+        rs_usb_info info;
+        s->t = rs_usb_open(s->log, &info, &st, &detail);
+        if (s->t) s->usb_speed = info.speed;
+    }
     s->led_cur = -1;
     if (!s->t) {
         slog(s, "open failed: %s %s", rs_status_name(st), detail ? detail : "");
@@ -524,18 +585,18 @@ static int run_attempt(rs_session *s)
     for (;;) {
         if ((r = rs_run_batch(s->t, &pre, &failed)) != RS_OK) return r;
         int out = stream_once(s, &go);
-        if (out == RS_OUT_PROTECTED && !s->stop_req && s->io_status != RS_ERR_NO_DEVICE) {
+        if (out == RS_OUT_PROTECTED && !FLAG_GET(s->stop_req) && s->io_status != RS_ERR_NO_DEVICE) {
             int sr = rs_run_batch(s->t, &stop, &failed);
             slog(s, "stop sequence (HDCP): %s", rs_status_name(sr));
             return protected_wait(s, s->mode.width, s->mode.height);
         }
-        int result = s->stop_req ? RS_OK : (out == RS_OUT_STALL || out == RS_OUT_MODE) ? RS_ERR_TIMEOUT
+        int result = FLAG_GET(s->stop_req) ? RS_OK : (out == RS_OUT_STALL || out == RS_OUT_MODE) ? RS_ERR_TIMEOUT
                                                                                        : (s->io_status != RS_OK ? s->io_status : RS_ERR_IO);
         if (s->io_status == RS_ERR_NO_DEVICE) return result;
         int sr = rs_run_batch(s->t, &stop, &failed); /* approved stop: idle + flush */
         slog(s, "stop sequence: %s", rs_status_name(sr));
-        if (s->stop_req || out != RS_OUT_STALL || sr != RS_OK) {
-            if (!s->stop_req) led_update(s, RS_LEDSTATE_WAITING);
+        if (FLAG_GET(s->stop_req) || out != RS_OUT_STALL || sr != RS_OK) {
+            if (!FLAG_GET(s->stop_req)) led_update(s, RS_LEDSTATE_WAITING);
             return result;
         }
         /* quick restart? receiver still locked, same mode, not encrypted, not too often */
@@ -569,12 +630,12 @@ static void *worker(void *ctx)
                                 CFSTR("Ripsaw capture"), &pm);
 #endif
     unsigned fails = 0; /* consecutive attempts without streaming */
-    while (!s->stop_req) {
+    while (!FLAG_GET(s->stop_req)) {
         uint64_t starts_before = s->cnt.starts;
         int r = run_attempt(s);
-        if (s->stop_req) led_update(s, RS_LEDSTATE_STOPPED); /* red steady, like power-on */
+        if (FLAG_GET(s->stop_req)) led_update(s, RS_LEDSTATE_STOPPED); /* red steady, like power-on */
         close_attempt(s);
-        if (s->stop_req) break;
+        if (FLAG_GET(s->stop_req)) break;
         fails = s->cnt.starts != starts_before ? 1 : fails + 1;
         set_state(s, RS_STATE_ERROR, r, rs_status_name(r));
         set_state(s, RS_STATE_RECOVERING, r, "retrying");
@@ -617,7 +678,7 @@ int rs_session_start(rs_session *s)
 {
     if (!s) return RS_ERR_ARG;
     if (s->worker_running) return RS_ERR_STATE;
-    s->stop_req = 0;
+    FLAG_SET(s->stop_req, 0);
     if (pthread_create(&s->worker, NULL, worker, s) != 0) return RS_ERR_IO;
     s->worker_running = 1;
     return RS_OK;
@@ -626,8 +687,8 @@ int rs_session_start(rs_session *s)
 void rs_session_stop(rs_session *s)
 {
     if (!s || !s->worker_running) return;
-    s->stop_req = 1;
-    s->io_stop = 1;
+    FLAG_SET(s->stop_req, 1);
+    FLAG_SET(s->io_stop, 1);
     pthread_join(s->worker, NULL);
     s->worker_running = 0;
 }
