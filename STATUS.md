@@ -189,3 +189,4 @@ New feature requests (user, 2026-11-22):
 - **LED helper installed** (approved): the LaunchAgent `local.ripsaw.led-agent` is running and logged in `docs/system-changes.md`. At 19:53:19 it found the card and sent "off". The next read-back showed the "off" registers (`F1 00 … 11`). `OBSERVED` (registers); the user hasn't confirmed by eye yet.
 - **L3 step 1 run:** green 100/30/100/70/100/30 %, 31 packets OK, 0 refused. The LED is left at green 30 %.
 - **User:** did the LED get visibly dimmer at 30 % and 70 %? Is it dim green now? If yes, step 2 (rule L3 plus the OBS slider) needs approval.
+- **L3 step 1 result (user):** "Yes, it dimmed". 0x81 = LED brightness, `OBSERVED`. Step 2 waits for approval.

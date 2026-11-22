@@ -1,6 +1,6 @@
 # Batch L3: LED brightness slider (proposal)
 
-Status: **proposal, waiting for the user's approval.** Nothing below has been sent.
+Status: **step 1 approved, run and confirmed (it dims). Step 2 waits for approval.**
 
 ## Evidence (static, `~/Code/ripsaw-build/ghidra/out/decomp.c`, in my own words)
 - The Windows app picks LED presets by number through the driver's property handler (`0x1f164`). The handler never passes a brightness value from the app: every write to FPGA reg **0x81** is a constant. `OBSERVED`
@@ -24,4 +24,5 @@ Risk: low. These are the LED PWM registers the driver writes on every start. A w
 ## Step 1 run (2026-11-22 19:53, approved by the user: "Both: yes")
 - `ripsawctl leddim 5 --send` (`captures/transcripts/2026-11-22-195359-l3-leddim.txt`, sha256 a5384331…bc03). Sequence: L2 init, then green steady at 100, 30, 100, 70, 100, 30 %, 5 s each. 31 packets, all OK, 0 refused. The LED was left at green 30 %.
 - Read-back before the run: `F1 00 00 03 E8 00 11 03 00 03`. That is the "off" preset the LED helper had sent at 19:53:19, so the helper's writes reached the card. `OBSERVED` (registers)
-- **What the LED looked like:** waiting for the user. Step 2 (rule L3) is decided on that answer.
+- **What the LED looked like (user, 2026-11-22):** "Yes, it dimmed". Green at 30 % and 70 % was visibly dimmer than at 100 %. So reg 0x81 is the LED brightness: `OBSERVED` for 30/70/100. Values in between are `INFERRED` to dim proportionally.
+- Step 2 (rule L3 + slider) still needs the user's approval.
