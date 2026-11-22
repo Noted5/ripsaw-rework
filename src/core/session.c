@@ -54,7 +54,8 @@ struct rs_session {
     volatile int pic_b, pic_c, pic_s; /* picture adjustment requested by the host (S1) */
     volatile unsigned pic_gen;        /* bumped on every change */
     unsigned pic_applied;             /* pic_gen applied in this attempt; pic_gen + 1 = none yet */
-    volatile int vol_cap, vol_pt;     /* volume requested by the host (V1), percent */
+    volatile int vol_cap, vol_pt;     /* console volume requested by the host (V2), percent */
+    volatile int aux_cap, aux_pt;     /* 3.5 mm input volume requested by the host (V1), percent */
     volatile unsigned vol_gen;
     unsigned vol_applied;
     rs_input input;        /* guarded by mu */
@@ -154,10 +155,13 @@ static void vol_update(rs_session *s)
     if (!s->t) return;
     unsigned gen = s->vol_gen;
     if (gen == s->vol_applied) return;
-    int c = s->vol_cap, p = s->vol_pt;
+    int c = s->vol_cap, p = s->vol_pt, ac = s->aux_cap, ap = s->aux_pt;
     int r = rs_mixer_set_volume(s->t, c, p);
+    if (r == RS_OK) r = rs_mixer_set_aux_volume(s->t, ac, ap);
     s->vol_applied = gen;
-    if (r == RS_OK) slog(s, "volume: capture %d%% (code 0x%02X), pass-through %d%% (code 0x%02X)", c, rs_volume_code(c), p, rs_volume_code(p));
+    if (r == RS_OK)
+        slog(s, "volume: console capture %d%% (0x%02X), console HDMI OUT %d%% (0x%02X), aux capture %d%% (0x%02X), aux HDMI OUT %d%% (0x%02X)",
+             c, rs_volume_code(c), p, rs_volume_code(p), ac, rs_volume_code(ac), ap, rs_volume_code(ap));
     else slog(s, "volume: %s", rs_status_name(r));
 }
 
@@ -450,7 +454,7 @@ static int run_attempt(rs_session *s)
     if (s->pic_b || s->pic_c != 128 || s->pic_s != 128) s->pic_applied = s->pic_gen + 1;
     else s->pic_applied = s->pic_gen;
     pic_update(s);
-    if (s->vol_cap != 100 || s->vol_pt != 100) s->vol_applied = s->vol_gen + 1;
+    if (s->vol_cap != 100 || s->vol_pt != 100 || s->aux_cap != 100 || s->aux_pt != 100) s->vol_applied = s->vol_gen + 1;
     else s->vol_applied = s->vol_gen;
     vol_update(s);
 
@@ -604,6 +608,8 @@ rs_session *rs_session_create(const rs_session_config *cfg, const rs_session_cal
     s->pic_s = 128;
     s->vol_cap = 100;
     s->vol_pt = 100;
+    s->aux_cap = 100;
+    s->aux_pt = 100;
     return s;
 }
 
@@ -713,6 +719,17 @@ void rs_session_set_volume(rs_session *s, int capture_pct, int passthrough_pct)
     if (capture_pct == s->vol_cap && passthrough_pct == s->vol_pt) return;
     s->vol_cap = capture_pct;
     s->vol_pt = passthrough_pct;
+    s->vol_gen++;
+}
+
+void rs_session_set_aux_volume(rs_session *s, int capture_pct, int passthrough_pct)
+{
+    if (!s) return;
+    capture_pct = capture_pct < 0 ? 0 : capture_pct > 100 ? 100 : capture_pct;
+    passthrough_pct = passthrough_pct < 0 ? 0 : passthrough_pct > 100 ? 100 : passthrough_pct;
+    if (capture_pct == s->aux_cap && passthrough_pct == s->aux_pt) return;
+    s->aux_cap = capture_pct;
+    s->aux_pt = passthrough_pct;
     s->vol_gen++;
 }
 

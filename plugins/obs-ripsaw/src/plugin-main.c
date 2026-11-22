@@ -307,6 +307,8 @@ static void apply_options(struct ripsaw_src *s, obs_data_t *settings)
                                (int)obs_data_get_int(settings, "card_saturation"));
         rs_session_set_volume(s->session, (int)obs_data_get_int(settings, "vol_capture"),
                               (int)obs_data_get_int(settings, "vol_passthrough"));
+        rs_session_set_aux_volume(s->session, (int)obs_data_get_int(settings, "aux_capture"),
+                                  (int)obs_data_get_int(settings, "aux_passthrough"));
     }
 }
 
@@ -389,6 +391,8 @@ static void ripsaw_defaults(obs_data_t *settings)
     obs_data_set_default_int(settings, "card_saturation", 128);
     obs_data_set_default_int(settings, "vol_capture", 100);
     obs_data_set_default_int(settings, "vol_passthrough", 100);
+    obs_data_set_default_int(settings, "aux_capture", 100);
+    obs_data_set_default_int(settings, "aux_passthrough", 100);
 }
 
 static obs_properties_t *ripsaw_properties(void *data)
@@ -422,6 +426,10 @@ static obs_properties_t *ripsaw_properties(void *data)
     obs_property_int_set_suffix(vc, " %");
     obs_property_t *vp = obs_properties_add_int_slider(props, "vol_passthrough", obs_module_text("VolPassthrough"), 0, 100, 1);
     obs_property_int_set_suffix(vp, " %");
+    obs_property_t *ac = obs_properties_add_int_slider(props, "aux_capture", obs_module_text("AuxCapture"), 0, 100, 1);
+    obs_property_int_set_suffix(ac, " %");
+    obs_property_t *ap = obs_properties_add_int_slider(props, "aux_passthrough", obs_module_text("AuxPassthrough"), 0, 100, 1);
+    obs_property_int_set_suffix(ap, " %");
     return props;
 }
 

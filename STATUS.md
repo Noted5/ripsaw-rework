@@ -116,9 +116,9 @@ Next agreed order (user, 2026-11-20): **audio** (in progress: receiver audio wor
   - The stop is noticed after 20 ms instead of 100 ms.
   - Rejected-unit sizes are logged by class (16 KiB blocks vs whole lines), and so is the freeze length ("picture back N ms").
   - Tests: test_capture 51, test_core 833, test_parser 21, all pass. Plugin installed.
-- **Volume sliders:** V1 set the analog 3.5 mm ("external") input, not HDMI. My error: it relied on G4, which ran before M1. Fix proposed as **V2** (`docs/batches/V2-hdmi-volume.md`): 0x47/0x48 and 0x4F/0x50. **Waiting for approval.** The M2 and X1 premises are withdrawn; Aux may already be mixed with the console.
+- **Volume sliders:** V1 set the analog 3.5 mm ("external") input, not HDMI. My error: it relied on G4, which ran before M1. Fixed as **V2** (`docs/batches/V2-hdmi-volume.md`): 0x47/0x48 and 0x4F/0x50. **Approved and installed 2026-11-22; register round trip verified on the card.** The old V1 registers are now the "Aux / 3.5 mm" sliders. Still to check by ear. The M2 and X1 premises are withdrawn; Aux may already be mixed with the console.
 - **59.94:** not verified. The info line said 60p.
 - **What the user must do:**
-  1. Approve or decline V2.
+  1. With the console on, move "Console volume: capture" (only the OBS meter should change) and "Console volume: HDMI OUT" (only the Lenovo's headphones).
   2. Play a long session again with the new plugin, then quit OBS. I'll read "rejected units … last sizes", "quick restart" and "picture back" from the log.
   3. Optional: say whether the card feels hot after an hour (heat is a guess for the rise over time).

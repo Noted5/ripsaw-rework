@@ -1581,8 +1581,18 @@ static void test_v1_volume(void)
         CHECK(rs_allowlist_check(0x01, ok, 5, &id));
         CHECK(!rs_allowlist_check(0x01, hi, 5, &id));
     }
-    uint8_t other[5] = {0x01, 0x4A, 0x01, 0x47, 0x20}; /* XSP input: not part of V1 */
-    CHECK(!rs_allowlist_check(0x01, other, 5, &id));
+    static const uint8_t v2[4] = {0x47, 0x48, 0x4F, 0x50}; /* V2: HDMI ("game") input */
+    for (int i = 0; i < 4; i++) {
+        uint8_t ok[5] = {0x01, 0x4A, 0x01, v2[i], 0x20}, hi[5] = {0x01, 0x4A, 0x01, v2[i], 0x40};
+        CHECK(rs_allowlist_check(0x01, ok, 5, &id) && strcmp(id, "V2") == 0);
+        CHECK(!rs_allowlist_check(0x01, hi, 5, &id));
+    }
+    static const uint8_t outside[4] = {0x44, 0x49, 0x4C, 0x51}; /* neighbours stay refused */
+    for (int i = 0; i < 4; i++) {
+        uint8_t no[5] = {0x01, 0x4A, 0x01, outside[i], 0x20};
+        CHECK(!rs_allowlist_check(0x01, no, 5, &id));
+    }
+    CHECK(rs_mixer_set_aux_volume(NULL, 100, 100) != RS_OK);
     CHECK(rs_volume_code(100) == 0x00 && rs_volume_code(150) == 0x00);
     CHECK(rs_volume_code(0) == 0x3F && rs_volume_code(-5) == 0x3F);
     CHECK(rs_volume_code(50) == 6 && rs_volume_code(25) == 12 && rs_volume_code(10) == 20 && rs_volume_code(1) == 40);

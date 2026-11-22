@@ -157,7 +157,7 @@ static const char *speed_name(int s)
 
 static int usage(void)
 {
-    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|i2cdump1 ADDR FROM COUNT (bus 1)|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send|capture FILE N|live --send FILE N|run SECONDS [FRAME_FILE]|audiofmt --send|glreset --send|glinit --send|glvol --send|txinit --send|txunmute --send|txformat --send|txcsc --send|glset REG VAL --send|codecinit --send|audiomux --send|up [EDID_FILE]|session SECONDS [EDID_FILE]|latency SECONDS|cycles N|txaudio --send|txup --send|txwatch SECONDS|ledread|led PRESET --send|ledtour SECONDS --send|cpadjust BRIGHTNESS CONTRAST SATURATION --send|volume CAPTURE%% PASSTHROUGH%% --send|x1 on|off --send\n");
+    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|i2cdump1 ADDR FROM COUNT (bus 1)|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send|capture FILE N|live --send FILE N|run SECONDS [FRAME_FILE]|audiofmt --send|glreset --send|glinit --send|glvol --send|txinit --send|txunmute --send|txformat --send|txcsc --send|glset REG VAL --send|codecinit --send|audiomux --send|up [EDID_FILE]|session SECONDS [EDID_FILE]|latency SECONDS|cycles N|txaudio --send|txup --send|txwatch SECONDS|ledread|led PRESET --send|ledtour SECONDS --send|cpadjust BRIGHTNESS CONTRAST SATURATION --send|volume CAPTURE%% PASSTHROUGH%% --send (console)|auxvolume CAPTURE%% PASSTHROUGH%% --send (3.5 mm)|x1 on|off --send\n");
     return 2;
 }
 
@@ -416,7 +416,8 @@ int main(int argc, char **argv)
     int is_led = strcmp(cmd, "led") == 0;
     int is_ledtour = strcmp(cmd, "ledtour") == 0;
     int is_cpadjust = strcmp(cmd, "cpadjust") == 0;
-    int is_volume = strcmp(cmd, "volume") == 0;
+    int is_auxvol = strcmp(cmd, "auxvolume") == 0;
+    int is_volume = strcmp(cmd, "volume") == 0 || is_auxvol;
     int is_x1 = strcmp(cmd, "x1") == 0;
     if (strcmp(cmd, "list") != 0 && strcmp(cmd, "probe") != 0 && !is_get && !is_release && !is_rxreset &&
         !is_rxstatus && !is_dump && !is_edid && !is_rxpower && !is_stream && !is_v1 && !is_v2 && !is_capture && !is_live && !is_run && !is_afmt && !is_glreset && !is_glinit && !is_glvol && !is_txinit && !is_txunmute && !is_txformat && !is_txcsc && !is_txup && !is_txwatch && !is_txaudio && !is_glset && !is_codecinit && !is_audiomux && !is_up && !is_ledread && !is_led && !is_ledtour && !is_cpadjust && !is_volume && !is_x1)
@@ -693,14 +694,17 @@ int main(int argc, char **argv)
         }
     }
     if (is_volume) {
-        static const uint8_t vr[4] = {0x45, 0x46, 0x4D, 0x4E};
+        static const uint8_t vr2[4] = {0x47, 0x48, 0x4F, 0x50}, vr1[4] = {0x45, 0x46, 0x4D, 0x4E};
+        const uint8_t *vr = is_auxvol ? vr1 : vr2;
         uint8_t before[4] = {0}, after[4] = {0}, out1 = 0;
         int r = rs_i2c_read8(t, 0xE8, 0x03, &out1);
         if (r == RS_OK && out1 != 0xCF) { printf("guard: PCA port 1 = 0x%02X, not 0xCF (mixer in reset?). Nothing sent.\n", out1); rc = 1; }
         for (int k = 0; k < 4 && r == RS_OK && rc == 0; k++) r = rs_i2c_read8(t, 0x94, vr[k], &before[k]);
-        if (r == RS_OK && rc == 0) r = rs_mixer_set_volume(t, atoi(args[0]), atoi(args[1]));
+        if (r == RS_OK && rc == 0)
+            r = is_auxvol ? rs_mixer_set_aux_volume(t, atoi(args[0]), atoi(args[1])) : rs_mixer_set_volume(t, atoi(args[0]), atoi(args[1]));
         for (int k = 0; k < 4 && r == RS_OK && rc == 0; k++) r = rs_i2c_read8(t, 0x94, vr[k], &after[k]);
-        if (rc == 0) printf("V1 mixer 45 46 4D 4E: %02X %02X %02X %02X -> %02X %02X %02X %02X (%s)\n", before[0], before[1], before[2],
+        if (rc == 0) printf("%s mixer %02X %02X %02X %02X: %02X %02X %02X %02X -> %02X %02X %02X %02X (%s)\n", is_auxvol ? "V1 aux" : "V2 console",
+                            vr[0], vr[1], vr[2], vr[3], before[0], before[1], before[2],
                             before[3], after[0], after[1], after[2], after[3], rs_status_name(r));
         if (r != RS_OK) rc = 1;
     }

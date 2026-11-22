@@ -285,6 +285,13 @@ bool rs_allowlist_check(uint8_t ep, const uint8_t *pkt, size_t len, const char *
         if (id) *id = "V1";
         return true;
     }
+    /* Batch V2 (docs/batches/V2-hdmi-volume.md), approved by the user 2026-11-22: CS42L73 mixer (wire 0x4A)
+     * HDMI ("game") input: to USB capture 0x47/0x48, to HDMI OUT 0x4F/0x50, attenuation 0x00..0x3F. */
+    if (ep == 0x01 && len == 5 && pkt[0] == 0x01 && pkt[1] == 0x4A && pkt[2] == 0x01 &&
+        (pkt[3] == 0x47 || pkt[3] == 0x48 || pkt[3] == 0x4F || pkt[3] == 0x50) && pkt[4] <= 0x3F) {
+        if (id) *id = "V2";
+        return true;
+    }
     /* Batch X1 (docs/batches/X1-aux-mix-test.md), approved by the user 2026-11-21: TI AIC3101 (wire 0x18)
      * LINE2 -> ADC mix on at 0 dB (0x11 := 0x0F, 0x12 := 0xF0) and back off (0xFF). Exactly these four packets. */
     if (ep == 0x01 && len == 5 && pkt[0] == 0x01 && pkt[1] == 0x18 && pkt[2] == 0x01 &&

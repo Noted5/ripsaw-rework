@@ -1,6 +1,6 @@
 # Batch V2: volume sliders on the HDMI ("game") mixer input (proposal)
 
-Status: **proposed, not approved.** Nothing new has been sent.
+Status: **approved by the user 2026-11-22; in code; register round trip verified.** The audible check with the console is still to do.
 
 ## Why V1 did nothing (user, 2026-11-22: "the volume sliders do not work at all")
 - The OBS log shows the slider writes went out and were acknowledged (`2026-11-21 13-25-00.txt`, 21:06:58–21:07:09, capture down to 0 % = code 0x3F; transcript `transcript-2026-11-21-132501.txt`). `OBSERVED`
@@ -27,3 +27,12 @@ Risk: low. These are digital attenuators the driver already sets to 0x00 and 0x3
 ## OBS after approval
 - "Console volume (capture)" and "Console volume (HDMI OUT)" → V2 registers.
 - "Aux/line-in volume (capture)" and "(HDMI OUT)" → the V1 registers (unchanged).
+
+## Results (2026-11-22) `OBSERVED`
+`captures/transcripts/2026-11-22-013913-v2-volume.txt`, after `scripts/ripsaw-up.sh`:
+- `ripsawctl volume 50 25 --send`: mixer 0x47/48/4F/50 `00 00 00 00` → `06 06 0C 0C` (−6 dB capture, −12 dB HDMI OUT).
+- `volume 0 0`: → `3F 3F 3F 3F` (mute). `volume 100 100`: → `00 00 00 00`.
+- `auxvolume 50 50` / `100 100` (V1 registers): `00…` → `06 06 06 06` → `00…`.
+- 4 writes matched V2, the 0x3F writes matched G2, the 0x00 writes matched G3, and none were refused. Every read-back matches.
+- OBS now has four sliders: "Console volume: capture", "Console volume: HDMI OUT", "Aux / 3.5 mm input: capture", "Aux / 3.5 mm input: HDMI OUT". Saved values of the two old sliders now apply to the console.
+- Still to check by ear: console capture at 0 % must silence the console in OBS only, and console HDMI OUT only the Lenovo's headphones.

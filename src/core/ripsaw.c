@@ -159,13 +159,23 @@ uint8_t rs_volume_code(int percent)
     return (uint8_t)(a > 62 ? 62 : a);
 }
 
-int rs_mixer_set_volume(rs_transport *t, int capture_pct, int passthrough_pct)
+static int mixer_pairs(rs_transport *t, uint8_t cap_reg, uint8_t pt_reg, int capture_pct, int passthrough_pct)
 {
     if (!t) return RS_ERR_ARG;
     uint8_t c = rs_volume_code(capture_pct), p = rs_volume_code(passthrough_pct);
-    int r = i2c_write8(t, 0x94, 0x45, c);
-    if (r == RS_OK) r = i2c_write8(t, 0x94, 0x46, c);
-    if (r == RS_OK) r = i2c_write8(t, 0x94, 0x4D, p);
-    if (r == RS_OK) r = i2c_write8(t, 0x94, 0x4E, p);
+    int r = i2c_write8(t, 0x94, cap_reg, c);
+    if (r == RS_OK) r = i2c_write8(t, 0x94, (uint8_t)(cap_reg + 1), c);
+    if (r == RS_OK) r = i2c_write8(t, 0x94, pt_reg, p);
+    if (r == RS_OK) r = i2c_write8(t, 0x94, (uint8_t)(pt_reg + 1), p);
     return r;
+}
+
+int rs_mixer_set_volume(rs_transport *t, int capture_pct, int passthrough_pct)
+{
+    return mixer_pairs(t, 0x47, 0x4F, capture_pct, passthrough_pct); /* V2 */
+}
+
+int rs_mixer_set_aux_volume(rs_transport *t, int capture_pct, int passthrough_pct)
+{
+    return mixer_pairs(t, 0x45, 0x4D, capture_pct, passthrough_pct); /* V1 */
 }

@@ -22,8 +22,10 @@ int rs_fpga_read_version(rs_transport *t, uint8_t *version);
 int rs_rx_cp_adjust(rs_transport *t, int brightness, int contrast, int saturation);
 /* Batch V1: volume in percent (0..100) -> CS42L73 attenuation code (0x00 = 0 dB, 1 dB steps, 0x3F = mute). */
 uint8_t rs_volume_code(int percent);
-/* Batch V1: capture (USB) and pass-through (HDMI OUT) volume, 0..100 %. */
+/* Batch V2: console (HDMI "game" input) volume to capture (USB, 0x47/48) and pass-through (HDMI OUT, 0x4F/50), 0..100 %. */
 int rs_mixer_set_volume(rs_transport *t, int capture_pct, int passthrough_pct);
+/* Batch V1: analog 3.5 mm ("external") input volume to capture (0x45/46) and pass-through (0x4D/4E), 0..100 %. */
+int rs_mixer_set_aux_volume(rs_transport *t, int capture_pct, int passthrough_pct);
 
 /* Reads ADV7604 IO-map register 0xFB (reset default 0x68 on an ADV7604)
  * with allowlist entry P2. */

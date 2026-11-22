@@ -93,9 +93,11 @@ void rs_session_set_tx_watch(rs_session *s, int on);
 /* Card picture adjustment (batch S1): brightness -128..127 (0), contrast and saturation 0..255 (128).
  * Applied by the worker within 100 ms and again after every bring-up. Any thread. */
 void rs_session_set_picture(rs_session *s, int brightness, int contrast, int saturation);
-/* Volume (batch V1): capture (USB) and pass-through (HDMI OUT), 0..100 % (100 = today's level).
+/* Console (HDMI) volume (batch V2): capture (USB) and pass-through (HDMI OUT), 0..100 % (100 = full level).
  * Applied within 100 ms and after every bring-up. Any thread. */
 void rs_session_set_volume(rs_session *s, int capture_pct, int passthrough_pct);
+/* Volume of the card's 3.5 mm input (batch V1), same scale and timing. Any thread. */
+void rs_session_set_aux_volume(rs_session *s, int capture_pct, int passthrough_pct);
 /* Host activity shown on the card's LED: RS_ACT_RECORDING | RS_ACT_STREAMING (led.h). Any thread. */
 void rs_session_set_activity(rs_session *s, int activity);
 
