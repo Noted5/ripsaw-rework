@@ -28,7 +28,7 @@ enum { PAT_GOOD, PAT_ALTERNATE, PAT_BAD_BURST };
 typedef struct {
     pthread_mutex_t mu;
     uint8_t reg[128][256]; /* [7-bit address][register] */
-    atomic_int opens, refused, unplug_pending, encrypted, pattern, streams, log_big;
+    atomic_int opens, refused, unplug_pending, encrypted, pattern, streams, log_big, edid_reads_left;
     atomic_uint_fast64_t units_sent;
     unsigned burst_at; /* PAT_BAD_BURST: units before the burst */
     uint8_t reply;     /* last read result, returned by the next bulk_in */
@@ -77,6 +77,10 @@ static int fake_out(rs_transport *t, uint8_t ep, const uint8_t *d, size_t len, s
     sync_encryption(c);
     if (len == 5 && (d[0] == 0x02 || d[0] == 0x04) && d[2] == 1 && d[3] == 1) { /* one-byte read */
         c->reply = c->reg[d[1] & 0x7F][d[4]];
+        if (d[1] == 0x3D && d[4] == 0x96) { /* TX: the sink EDID becomes ready after a few reads */
+            if (atomic_load(&c->edid_reads_left) > 0) { atomic_fetch_sub(&c->edid_reads_left, 1); c->reply = 0x00; }
+            else c->reply = 0x04;
+        }
         c->have_reply = 1;
         if (d[1] == 0x20 && d[4] == 0x6F && (c->reply & 1) && atomic_load(&c->unplug_pending) == 1)
             atomic_store(&c->unplug_pending, 2); /* encryption seen: the card goes away now */
@@ -193,7 +197,7 @@ static rs_transport *fake_open(void *ctx, FILE *log, int *status)
 
 /* ---- host side ---- */
 typedef struct {
-    atomic_uint_fast64_t video, audio_frames;
+    atomic_uint_fast64_t video, audio_frames, last_video_ns, max_gap_ns, count_gaps;
     atomic_int last_state, saw_protected, saw_streaming;
     pthread_mutex_t mu;
     char log[1 << 16];
@@ -203,7 +207,13 @@ typedef struct {
 static void h_video(void *ctx, const rs_video_frame *f)
 {
     (void)f;
-    atomic_fetch_add(&((host *)ctx)->video, 1);
+    host *h = ctx;
+    atomic_fetch_add(&h->video, 1);
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    uint64_t now = (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
+    uint64_t last = atomic_exchange(&h->last_video_ns, now);
+    if (last && atomic_load(&h->count_gaps) && now - last > atomic_load(&h->max_gap_ns)) atomic_store(&h->max_gap_ns, now - last);
 }
 static void h_audio(void *ctx, const rs_audio_buffer *a) { atomic_fetch_add(&((host *)ctx)->audio_frames, a->frames); }
 static void h_state(void *ctx, rs_state st, int status, const char *detail)
@@ -245,11 +255,14 @@ static void sleep_ms(unsigned ms)
 static char g_edid[1024];
 static char g_tr[1024];
 
+static unsigned g_retry_ms = 50;
+static int g_tx_watch = 0;
+
 static rs_session *start(fake_card *c, host *h)
 {
     memset(h, 0, sizeof *h);
     pthread_mutex_init(&h->mu, NULL);
-    rs_session_config cfg = {g_edid, g_tr, 50, 1, 1, fake_open, c};
+    rs_session_config cfg = {g_edid, g_tr, g_retry_ms, !g_tx_watch, 1, fake_open, c};
     rs_session_callbacks cb = {h_video, h_audio, h_state, h_log, h};
     rs_session *s = rs_session_create(&cfg, &cb);
     CHECK(s != NULL);
@@ -270,6 +283,17 @@ static void test_good_stream_delivers_frames_and_stops(void)
     CHECK(atomic_load(&h.video) >= 100);
     CHECK(rs_session_state(s) == RS_STATE_STREAMING);
     CHECK(atomic_load(&h.audio_frames) > 0);
+    /* host-thread calls while streaming (TSan build: must be race-free) */
+    char info[256];
+    for (int i = 0; i < 20; i++) {
+        rs_session_set_volume(s, 100 - i, 50 + i);
+        rs_session_set_aux_volume(s, i, 100 - i);
+        rs_session_set_picture(s, i, 128, 128 + i);
+        rs_session_set_activity(s, i & 3);
+        rs_session_describe(s, info, sizeof info);
+        sleep_ms(20);
+    }
+    CHECK(strstr(info, "640x480 60p") != NULL);
     rs_session_counters k;
     rs_session_get_counters(s, &k);
     CHECK(k.frames_rejected == 0 && k.quick_restarts == 0);
@@ -327,7 +351,12 @@ static void test_hdcp_shows_protected_frame_and_resumes(void)
     CHECK(atomic_load(&h.video) >= v_prot + 1); /* the generated "protected" frame keeps coming (twice a second) */
     atomic_store(&c.encrypted, 0);
     atomic_store(&h.saw_streaming, 0);
+    struct timespec t0, t1;
+    clock_gettime(CLOCK_MONOTONIC, &t0);
     WAIT_FOR(atomic_load(&h.saw_streaming), 5000);
+    clock_gettime(CLOCK_MONOTONIC, &t1);
+    long resume_ms = (long)(t1.tv_sec - t0.tv_sec) * 1000 + (t1.tv_nsec - t0.tv_nsec) / 1000000;
+    CHECK(resume_ms < 1200); /* protected check every 500 ms, then a 100 ms retry, not the 2 s pause */
     uint64_t v0 = atomic_load(&h.video);
     sleep_ms(300);
     CHECK(atomic_load(&h.video) > v0 + 20);
@@ -383,6 +412,41 @@ static void test_transcript_rotates_while_streaming(void)
     CHECK(access(g_tr, F_OK) == 0); /* the current file */
 }
 
+/* A monitor appears on HDMI OUT while streaming: the transmitter re-init and HDMI-audio step run in
+ * small pieces, so the picture keeps coming (the blocking path paused ~100 ms per EDID check). */
+static void test_monitor_hotplug_does_not_freeze_the_picture(void)
+{
+    fake_card c; card_init(&c);
+    uint8_t *tx = c.reg[0x3D], *cea = c.reg[0x3F];
+    tx[0xF5] = 0x75; tx[0xF6] = 0x11;
+    tx[0x41] = 0x50; tx[0x42] = 0x00; /* powered down, no monitor yet */
+    cea[0x80] = 0x02; cea[0x82] = 0x20;               /* CEA extension, DTDs at 0x20 */
+    cea[0x84] = 0x65; cea[0x85] = 0x03; cea[0x86] = 0x0C; cea[0x87] = 0x00; cea[0x88] = 0x10; cea[0x89] = 0x00; /* HDMI VSDB */
+    atomic_store(&c.edid_reads_left, 6);
+    host h;
+    g_tx_watch = 1;
+    rs_session *s = start(&c, &h);
+    g_tx_watch = 0;
+    if (!s) return;
+    WAIT_FOR(atomic_load(&h.video) >= 100, 3000);
+    atomic_store(&h.count_gaps, 1);
+    pthread_mutex_lock(&c.mu);
+    tx[0x42] = 0x50; /* monitor plugged in: HPD */
+    pthread_mutex_unlock(&c.mu);
+    WAIT_FOR(log_has(&h, "pass-through: HDMI mode + audio"), 5000);
+    CHECK(log_has(&h, "pass-through re-init after monitor hot-plug: OK"));
+    CHECK(log_has(&h, "pass-through: HDMI mode + audio"));
+    pthread_mutex_lock(&c.mu);
+    CHECK(tx[0xAF] == 0x06 && tx[0x44] == 0x69); /* T5 sent */
+    pthread_mutex_unlock(&c.mu);
+    CHECK(atomic_load(&h.max_gap_ns) < 150000000ull); /* no freeze while the monitor was set up */
+    rs_session_counters k;
+    rs_session_get_counters(s, &k);
+    CHECK(k.tx_reinits == 1);
+    rs_session_destroy(s);
+    CHECK(atomic_load(&c.refused) == 0);
+}
+
 int main(void)
 {
     const char *src = getenv("RS_SOURCE_DIR");
@@ -396,9 +460,12 @@ int main(void)
     test_good_stream_delivers_frames_and_stops();
     test_three_bad_units_in_a_row_restart_in_place();
     test_steady_stutter_restarts();
+    g_retry_ms = 2000; /* the real pause: resuming after HDCP must not wait for it */
     test_hdcp_shows_protected_frame_and_resumes();
+    g_retry_ms = 50;
     test_hdcp_then_unplug_does_not_leave_picture_off();
     test_transcript_rotates_while_streaming();
+    test_monitor_hotplug_does_not_freeze_the_picture();
     unlink(g_tr);
     printf("%d checks, %d failures\n", checks, failures);
     return failures != 0;

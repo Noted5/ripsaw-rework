@@ -39,11 +39,27 @@ int rs_edid_cea_has_hdmi_vsdb(const uint8_t cea[128]);
 typedef struct {
     unsigned polls, reinits, failures;
     int last_status; /* status of the last bring-up attempt */
+    /* rs_tx_poll_step only: HDMI-audio step after a re-init, done a little at a time */
+    int phase;          /* 0 idle, 1 waiting for the sink EDID (0x96 bit 2), 2 reading the CEA block */
+    unsigned edid_checks; /* 0x96 reads left before giving up (DVI) */
+    unsigned cea_n;     /* CEA bytes read so far */
+    uint8_t cea[128];
+    int hdmi_audio;     /* result of the last finished step: 1 = T5 sent */
 } rs_tx_watch;
 
 /* One supervision step: read status; if HPD is high and the chip is powered down
  * (fresh power-up or reset by a hot-plug drop), run rs_tx_bringup().
  * *did_bringup (optional) is set to 1 when a bring-up was attempted. */
 int rs_tx_poll(rs_transport *t, rs_tx_watch *w, int *did_bringup);
+
+/* As rs_tx_poll followed by rs_tx_enable_hdmi_audio, but never blocks for long: the wait for the
+ * sink EDID and the 128-byte CEA read are spread over later calls (at most RS_TX_STEP_READS reads
+ * each), so a capture loop keeps taking frames. Sends exactly the same packets as the blocking path.
+ * Call about once a second while idle and about every 100 ms while rs_tx_busy().
+ * *event: 0 nothing, 1 the transmitter was re-initialised (audio step started),
+ * 2 the audio step finished (w->hdmi_audio, w->last_status). */
+#define RS_TX_STEP_READS 16
+int rs_tx_poll_step(rs_transport *t, rs_tx_watch *w, int *event);
+static inline int rs_tx_busy(const rs_tx_watch *w) { return w && w->phase != 0; }
 
 #endif

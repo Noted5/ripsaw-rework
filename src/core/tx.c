@@ -46,7 +46,7 @@ int rs_tx_bringup(rs_transport *t, size_t *failed_write)
     if ((r = rs_tx_read_status(t, &s)) != RS_OK) return r;
     if (!rs_tx_powered_down(&s) || !rs_tx_hpd(&s)) return RS_ERR_STATE;
 
-    static rs_batch b; /* single owner thread per device */
+    rs_batch b; /* on the caller's stack: no state shared between sessions */
     memset(&b, 0, sizeof b);
     if (rs_tx_bringup_len() > RS_BATCH_MAX) return RS_ERR_ARG;
     for (size_t i = 0; i < RS_BATCH_T1_COUNT; i++) add_write(&b, RS_BATCH_T1[i][0], RS_BATCH_T1[i][1]);
@@ -92,6 +92,62 @@ int rs_edid_cea_has_hdmi_vsdb(const uint8_t cea[128])
 /* Batch T5: HDMI mode, audio input, audio InfoFrame / N-CTS / sample packets (driver order). */
 static const uint8_t T5[][2] = {{0xAF, 0x06}, {0x0B, 0x8E}, {0x0C, 0xC4}, {0x44, 0x09}, {0x44, 0x49}, {0x44, 0x69}};
 
+static int send_t5(rs_transport *t)
+{
+    rs_batch b;
+    memset(&b, 0, sizeof b);
+    for (size_t i = 0; i < sizeof T5 / sizeof T5[0]; i++) add_write(&b, T5[i][0], T5[i][1]);
+    size_t failed = 0;
+    return rs_run_batch(t, &b, &failed);
+}
+
+static void step_done(rs_tx_watch *w, int r, int audio)
+{
+    w->phase = 0;
+    w->last_status = r;
+    w->hdmi_audio = audio;
+    if (r == RS_OK) w->reinits++;
+    else w->failures++;
+}
+
+int rs_tx_poll_step(rs_transport *t, rs_tx_watch *w, int *event)
+{
+    if (event) *event = 0;
+    if (t == NULL || w == NULL) return RS_ERR_ARG;
+    int r = RS_OK;
+    if (w->phase == 1) { /* one 0x96 read per call, like the blocking path's 100 ms pauses */
+        uint8_t irq = 0;
+        if ((r = rs_i2c_read8(t, TX_ADDR, 0x96, &irq)) != RS_OK) { step_done(w, r, 0); if (event) *event = 2; return r; }
+        if (irq & 0x04) { w->phase = 2; w->cea_n = 0; }
+        else if (--w->edid_checks == 0) { step_done(w, RS_OK, 0); if (event) *event = 2; } /* EDID not ready: stay in DVI */
+        return RS_OK;
+    }
+    if (w->phase == 2) {
+        for (unsigned k = 0; k < RS_TX_STEP_READS && w->cea_n < 128; k++, w->cea_n++)
+            if ((r = rs_i2c_read8(t, 0x7E, (uint8_t)(0x80 + w->cea_n), &w->cea[w->cea_n])) != RS_OK) {
+                step_done(w, r, 0);
+                if (event) *event = 2;
+                return r;
+            }
+        if (w->cea_n < 128) return RS_OK;
+        int hdmi = rs_edid_cea_has_hdmi_vsdb(w->cea);
+        r = hdmi ? send_t5(t) : RS_OK; /* DVI sink: no audio, keep DVI */
+        step_done(w, r, hdmi && r == RS_OK);
+        if (event) *event = 2;
+        return r;
+    }
+    w->polls++;
+    rs_tx_status st;
+    if ((r = rs_tx_read_status(t, &st)) != RS_OK) return r;
+    if (!rs_tx_hpd(&st) || !rs_tx_powered_down(&st)) return RS_OK;
+    if (event) *event = 1;
+    r = rs_tx_bringup(t, NULL);
+    if (r != RS_OK) { w->last_status = r; w->failures++; return r; }
+    w->phase = 1;
+    w->edid_checks = 10;
+    return RS_OK;
+}
+
 int rs_tx_enable_hdmi_audio(rs_transport *t, int *enabled)
 {
     if (enabled) *enabled = 0;
@@ -109,11 +165,7 @@ int rs_tx_enable_hdmi_audio(rs_transport *t, int *enabled)
     for (int i = 0; i < 128; i++)
         if ((r = rs_i2c_read8(t, 0x7E, (uint8_t)(0x80 + i), &cea[i])) != RS_OK) return r;
     if (!rs_edid_cea_has_hdmi_vsdb(cea)) return RS_OK; /* DVI sink: no audio, keep DVI */
-    static rs_batch b;
-    memset(&b, 0, sizeof b);
-    for (size_t i = 0; i < sizeof T5 / sizeof T5[0]; i++) add_write(&b, T5[i][0], T5[i][1]);
-    size_t failed = 0;
-    r = rs_run_batch(t, &b, &failed);
+    r = send_t5(t);
     if (r == RS_OK && enabled) *enabled = 1;
     return r;
 }

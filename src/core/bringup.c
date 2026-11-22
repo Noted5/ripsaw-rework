@@ -87,7 +87,7 @@ int rs_bu_boardcfg(rs_transport *t)
     uint8_t o1 = 0, c1 = 0;
     int r = read2(t, PCA, 0x03, &o1, 0x07, &c1);
     if (r != RS_OK) return r;
-    static rs_batch b;
+    rs_batch b;
     if (o1 != 0xCF || c1 != 0x89 || rs_build_v1_batch(o1, c1, &b) != 0) return RS_ERR_STATE;
     size_t failed = 0;
     return rs_run_batch(t, &b, &failed);
@@ -111,7 +111,7 @@ int rs_bu_edid(rs_transport *t, const uint8_t edid[256])
     int r = read2(t, PCA, 0x06, &cfg, 0x02, &out);
     if (r == RS_OK) r = rs_i2c_read8(t, 0x64, 0x77, &r77);
     if (r != RS_OK) return r;
-    static rs_batch b;
+    rs_batch b;
     if (cfg != 0x00 || r77 != 0x00 || rs_build_edid_batch(edid, out, &b) != 0) return RS_ERR_STATE;
     rs_allowlist_set_edid(edid);
     size_t failed = 0;
@@ -128,13 +128,13 @@ int rs_bu_edid(rs_transport *t, const uint8_t edid[256])
 
 int rs_bu_rxpower(rs_transport *t)
 {
-    static rs_regval regs[128];
+    rs_regval regs[128];
     int nr = rs_rmw_registers(RS_BATCH_P, RS_BATCH_P_COUNT, regs, 128);
     if (nr < 0) return RS_ERR_ARG;
     int r = RS_OK;
     for (int k = 0; k < nr && r == RS_OK; k++) r = rs_i2c_read8(t, regs[k].addr8, regs[k].reg, &regs[k].value);
     if (r != RS_OK) return r;
-    static rs_batch b;
+    rs_batch b;
     if (rs_plan_rmw(RS_BATCH_P, RS_BATCH_P_COUNT, regs, (size_t)nr, &b) != 0) return RS_ERR_ARG;
     int ok = (size_t)nr == RS_BATCH_P_EXPECTED_INIT_COUNT && b.n == RS_BATCH_P_APPROVED_COUNT;
     for (int k = 0; ok && k < nr; k++)
@@ -152,7 +152,7 @@ int rs_bu_vxmode(rs_transport *t)
     int r = read2(t, PCA, 0x02, &o0, 0x06, &c0);
     if (r == RS_OK) r = read2(t, CODEC, 0x8A, &v8a, 0x0D, &v0d);
     if (r != RS_OK) return r;
-    static rs_batch b;
+    rs_batch b;
     if (o0 != 0x72 || c0 != 0x00 || v8a != 0x00 || v0d != 0x00 || rs_build_v2_batch(o0, v8a, v0d, &b) != 0) return RS_ERR_STATE;
     size_t failed = 0;
     return rs_run_batch(t, &b, &failed);
@@ -173,7 +173,7 @@ int rs_bu_glreset(rs_transport *t)
     int r = read2(t, PCA, 0x03, &o1, 0x07, &c1);
     if (r != RS_OK) return r;
     if (o1 != 0x4F || c1 != 0x09) return RS_ERR_STATE;
-    static rs_batch b;
+    rs_batch b;
     memset(&b, 0, sizeof b);
     add_w(&b, PCA, 0x03, 0xCF); add_sleep(&b, 5);
     add_w(&b, PCA, 0x03, 0x4F); add_sleep(&b, 5);
@@ -197,7 +197,7 @@ static int gl_table(rs_transport *t, const uint8_t (*tab)[2], size_t n)
 {
     int r = gl_guard(t);
     if (r != RS_OK) return r;
-    static rs_batch b;
+    rs_batch b;
     memset(&b, 0, sizeof b);
     for (size_t k = 0; k < n && b.n < RS_BATCH_MAX; k++) add_w(&b, GL730, tab[k][0], tab[k][1]);
     if (b.n != n) return RS_ERR_ARG;
@@ -218,7 +218,7 @@ int rs_bu_codecinit(rs_transport *t)
     static const uint8_t cw[][2] = {{0x03, 0x91}, {0x04, 0x10}, {0x05, 0x00}, {0x06, 0x00}, {0x0B, 0x01}, {0x08, 0xC0},
                                     {0x09, 0x30}, {0x0C, 0x00}, {0x15, 0x78}, {0x18, 0x78}, {0x0F, 0x0D}, {0x16, 0x1C},
                                     {0x10, 0x0D}, {0x13, 0x1C}, {0x0F, 0x0D}, {0x10, 0x0D}};
-    static rs_batch b;
+    rs_batch b;
     memset(&b, 0, sizeof b);
     static const uint8_t pin[3] = {0x72, 0x52, 0x72}; /* codec reset: P0 pin 5 1, 0, 1 */
     for (int k = 0; k < 3; k++) { add_w(&b, PCA, 0x02, pin[k]); add_sleep(&b, 10); }

@@ -1104,6 +1104,44 @@ static void test_tx_poll_reinits_after_hotplug_reset(void)
     t->close(t);
 }
 
+/* Same packets as the blocking path, spread over calls of at most RS_TX_STEP_READS reads. */
+static void test_tx_poll_step_spreads_the_audio_step(void)
+{
+    tx_buf[0] = 0;
+    tx_rd(tx_buf, sizeof tx_buf, 0x41, 0x50); tx_rd(tx_buf, sizeof tx_buf, 0x42, 0x50); /* powered down, HPD */
+    tx_rd(tx_buf, sizeof tx_buf, 0xF5, 0x75); tx_rd(tx_buf, sizeof tx_buf, 0xF6, 0x11);
+    tx_rd(tx_buf, sizeof tx_buf, 0x41, 0x50); tx_rd(tx_buf, sizeof tx_buf, 0x42, 0x50);
+    tx_bringup_lines(tx_buf, sizeof tx_buf);
+    tx_rd(tx_buf, sizeof tx_buf, 0x96, 0x00); /* sink EDID not ready yet */
+    tx_rd(tx_buf, sizeof tx_buf, 0x96, 0x04); /* ready */
+    for (int i = 0; i < 128; i++) {
+        size_t n = strlen(tx_buf);
+        snprintf(tx_buf + n, sizeof tx_buf - n, "OUT ep=0x01 len=5 data=023f0101%02x status=OK transferred=5\n"
+                 "IN ep=0x81 cap=1024 status=OK transferred=1 data=00\n", 0x80 + i);
+    }
+    rs_transport *t = rs_replay_open_mem(tx_buf);
+    CHECK(t != NULL);
+    if (!t) return;
+    rs_tx_watch w = {0};
+    int ev = -1;
+    CHECK(rs_tx_poll_step(t, &w, &ev) == RS_OK && ev == 1 && rs_tx_busy(&w)); /* bring-up writes */
+    CHECK(rs_tx_poll_step(t, &w, &ev) == RS_OK && ev == 0 && w.phase == 1); /* 0x96: not ready */
+    CHECK(rs_tx_poll_step(t, &w, &ev) == RS_OK && ev == 0 && w.phase == 2); /* 0x96: ready */
+    int calls = 0;
+    while (rs_tx_busy(&w) && calls < 20) {
+        unsigned before = w.cea_n;
+        CHECK(rs_tx_poll_step(t, &w, &ev) == RS_OK);
+        CHECK(w.cea_n - before <= RS_TX_STEP_READS);
+        calls++;
+    }
+    CHECK(calls == 128 / RS_TX_STEP_READS);
+    CHECK(ev == 2 && w.hdmi_audio == 0 && w.reinits == 1 && w.failures == 0); /* zero CEA block: DVI, no T5 */
+    uint8_t extra[4];
+    size_t got = 0;
+    CHECK(t->bulk_in(t, 0x81, extra, sizeof extra, &got, 0) == RS_ERR_MISMATCH); /* every recorded packet used, no more */
+    t->close(t);
+}
+
 static void test_tx_poll_does_nothing_without_hpd_or_when_running(void)
 {
     tx_buf[0] = 0;
@@ -1618,15 +1656,14 @@ static void test_ntsc_detection(void)
 
 static void test_x1_aux(void)
 {
+    /* X1 was withdrawn (2026-11-22): its four packets are refused again */
     const char *id = NULL;
     uint8_t a[5] = {0x01, 0x18, 0x01, 0x11, 0x0F}, b[5] = {0x01, 0x18, 0x01, 0x12, 0xF0};
     uint8_t c[5] = {0x01, 0x18, 0x01, 0x11, 0xFF}, d[5] = {0x01, 0x18, 0x01, 0x12, 0xFF};
-    uint8_t bad1[5] = {0x01, 0x18, 0x01, 0x11, 0x00}, bad2[5] = {0x01, 0x18, 0x01, 0x12, 0x0F}, bad3[5] = {0x01, 0x18, 0x01, 0x19, 0x40};
-    CHECK(rs_allowlist_check(0x01, a, 5, &id) && strcmp(id, "X1") == 0);
-    CHECK(rs_allowlist_check(0x01, b, 5, &id) && rs_allowlist_check(0x01, c, 5, &id) && rs_allowlist_check(0x01, d, 5, &id));
-    CHECK(!rs_allowlist_check(0x01, bad1, 5, &id));
-    CHECK(!rs_allowlist_check(0x01, bad2, 5, &id));
-    CHECK(!rs_allowlist_check(0x01, bad3, 5, &id)); /* mic bias: not part of X1 */
+    CHECK(!rs_allowlist_check(0x01, a, 5, &id));
+    CHECK(!rs_allowlist_check(0x01, b, 5, &id));
+    CHECK(!rs_allowlist_check(0x01, c, 5, &id));
+    CHECK(!rs_allowlist_check(0x01, d, 5, &id));
 }
 
 static void write_file(const char *p, const char *text)
@@ -1700,6 +1737,7 @@ int main(void)
     test_allowlist_t3_input_format();
     test_allowlist_t4_csc_latch();
     test_tx_poll_reinits_after_hotplug_reset();
+    test_tx_poll_step_spreads_the_audio_step();
     test_tx_poll_does_nothing_without_hpd_or_when_running();
     test_tx_bringup_guard_refuses_wrong_chip();
     test_allowlist_r10_tx_edid_reads();

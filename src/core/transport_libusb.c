@@ -123,12 +123,14 @@ static int usb_in(rs_transport *t, uint8_t ep, uint8_t *buf, size_t cap, size_t 
 #define RS_INFLIGHT_MAX 64
 #define RS_INFLIGHT_DEFAULT 32
 #define RS_MAX_CONSEC_TIMEOUTS 16
+#define RS_MAX_CONSEC_ERRORS 64       /* failed transfers in a row (not timeouts) that end the stream */
+#define RS_MAX_EVENT_ERRORS 100       /* event-loop failures in a row before giving up on the transfers */
 
 typedef struct {
     rs_usb *u;
     rs_stream_sink sink;
     void *ctx;
-    unsigned count, submitted, completed, inflight, consec_timeouts;
+    unsigned count, submitted, completed, inflight, consec_timeouts, consec_errors;
     int stopping, fatal;
     volatile int *stop; /* continuous mode when count == 0 */
     size_t bytes, ok, timeouts, errors;
@@ -150,9 +152,9 @@ static void LIBUSB_CALL stream_cb(struct libusb_transfer *x)
     if (x->status != LIBUSB_TRANSFER_CANCELLED && run->sink)
         run->sink(run->ctx, x->buffer, (size_t)(x->actual_length > 0 ? x->actual_length : 0), st);
     run->bytes += (size_t)(x->actual_length > 0 ? x->actual_length : 0);
-    if (st == RS_OK) { run->ok++; run->consec_timeouts = 0; }
+    if (st == RS_OK) { run->ok++; run->consec_timeouts = 0; run->consec_errors = 0; }
     else if (st == RS_ERR_TIMEOUT) { run->timeouts++; run->consec_timeouts++; }
-    else if (x->status != LIBUSB_TRANSFER_CANCELLED) run->errors++;
+    else if (x->status != LIBUSB_TRANSFER_CANCELLED) { run->errors++; run->consec_errors++; }
     if (st != RS_OK && x->status != LIBUSB_TRANSFER_CANCELLED) {
         char note[96];
         snprintf(note, sizeof note, "transfer %u status %d actual %d", run->completed, (int)x->status, x->actual_length);
@@ -160,6 +162,7 @@ static void LIBUSB_CALL stream_cb(struct libusb_transfer *x)
     }
     if (st == RS_ERR_NO_DEVICE) { run->fatal = RS_ERR_NO_DEVICE; run->stopping = 1; }
     if (run->consec_timeouts >= RS_MAX_CONSEC_TIMEOUTS) { run->stopping = 1; if (!run->fatal) run->fatal = RS_ERR_TIMEOUT; }
+    if (run->consec_errors >= RS_MAX_CONSEC_ERRORS) { run->stopping = 1; if (!run->fatal) run->fatal = RS_ERR_IO; } /* no endless resubmit loop */
     if (run->stop && __atomic_load_n(run->stop, __ATOMIC_ACQUIRE)) run->stopping = 1;
     if (!run->stopping && (run->count == 0 || run->submitted < run->count)) {
         if (libusb_submit_transfer(x) == 0) { run->submitted++; run->inflight++; }
@@ -185,6 +188,7 @@ static int usb_stream_common(rs_transport *t, uint8_t ep, unsigned count, size_t
     struct libusb_transfer *xf[RS_INFLIGHT_MAX] = {0};
     unsigned char *bufs[RS_INFLIGHT_MAX] = {0};
     int result = RS_OK;
+    int abandoned = 0; /* before any goto out */
     char note[160];
     snprintf(note, sizeof note, "start: ep 0x%02x, %u transfers of %zu bytes, %u in flight", ep, count, size, inflight);
     log_note(u, "stream", note);
@@ -201,6 +205,7 @@ static int usb_stream_common(rs_transport *t, uint8_t ep, unsigned count, size_t
         run.inflight++;
     }
     int cancelled = 0;
+    unsigned event_errors = 0;
     while (run.inflight > 0) {
         if (!cancelled && (run.stopping || (stop && __atomic_load_n(stop, __ATOMIC_ACQUIRE)))) {
             run.stopping = 1;
@@ -213,10 +218,20 @@ static int usb_stream_common(rs_transport *t, uint8_t ep, unsigned count, size_t
             log_note(u, "stream events:", libusb_error_name(r));
             run.stopping = 1;
             for (unsigned i = 0; i < inflight; i++) libusb_cancel_transfer(xf[i]);
+            if (++event_errors >= RS_MAX_EVENT_ERRORS) {
+                /* the event loop keeps failing: stop waiting. Transfers still in flight are left
+                 * allocated on purpose (freeing them while libusb may still use them is unsafe). */
+                log_note(u, "stream events:", "giving up; in-flight transfers abandoned");
+                abandoned = 1;
+                if (!run.fatal) run.fatal = RS_ERR_IO;
+                break;
+            }
+        } else {
+            event_errors = 0;
         }
     }
 out:
-    for (unsigned i = 0; i < inflight; i++) {
+    for (unsigned i = 0; i < inflight && !abandoned; i++) {
         if (xf[i]) libusb_free_transfer(xf[i]);
         free(bufs[i]);
     }

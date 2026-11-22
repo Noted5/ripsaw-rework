@@ -28,6 +28,10 @@
 /* Flags shared between the host, worker and I/O threads: always accessed atomically. */
 #define FLAG_GET(x) __atomic_load_n(&(x), __ATOMIC_ACQUIRE)
 #define FLAG_SET(x, v) __atomic_store_n(&(x), (v), __ATOMIC_RELEASE)
+/* Counters: written by the worker and I/O threads, read by the host. */
+#define CNT_ADD(f, n) __atomic_fetch_add(&s->cnt.f, (uint64_t)(n), __ATOMIC_RELAXED)
+#define CNT_SET(f, v) __atomic_store_n(&s->cnt.f, (uint64_t)(v), __ATOMIC_RELAXED)
+#define CNT_GET(f) __atomic_load_n(&s->cnt.f, __ATOMIC_RELAXED)
 
 struct rs_session {
     rs_session_config cfg;
@@ -52,6 +56,7 @@ struct rs_session {
     rs_mode mode;
     size_t frame_bytes;
     volatile int protected_flag; /* set as soon as encryption is seen: drop audio */
+    int retry_soon;              /* worker thread: the next attempt should follow after 100 ms (HDCP ended) */
     uint8_t audio_tail[4];
     size_t audio_tail_n;
     volatile int activity; /* RS_ACT_* from the host */
@@ -72,6 +77,7 @@ struct rs_session {
     int led_cur;           /* preset applied in this attempt, -1 = none yet (card may have been replugged) */
     uint64_t rej_base, ring_drop_base; /* rejected units and ring drops of earlier streams (session totals) */
     uint64_t gap_from_ns;  /* last good frame before a stall, 0 = none pending (for "picture back" log) */
+    struct { unsigned width, height, fps; int ntsc, usb_speed; uint64_t start_ns; } desc; /* for rs_session_describe; guarded by mu */
 };
 
 const char *rs_state_name(rs_state s)
@@ -128,7 +134,7 @@ static void msleep_interruptible(rs_session *s, unsigned ms)
 static void led_update(rs_session *s, rs_led_state st)
 {
     if (s->cfg.no_led || !s->t) return;
-    rs_led_preset want = s->led_off ? RS_LED_OFF : rs_led_choose(st, s->mode.height, s->activity);
+    rs_led_preset want = FLAG_GET(s->led_off) ? RS_LED_OFF : rs_led_choose(st, s->mode.height, FLAG_GET(s->activity));
     if ((int)want == s->led_cur) return;
     int r = RS_OK;
     if (s->led_cur < 0) r = rs_led_init(s->t);
@@ -141,9 +147,9 @@ static void led_update(rs_session *s, rs_led_state st)
 static void pic_update(rs_session *s)
 {
     if (!s->t) return;
-    unsigned gen = s->pic_gen;
+    unsigned gen = FLAG_GET(s->pic_gen);
     if (gen == s->pic_applied) return;
-    int b = s->pic_b, c = s->pic_c, sat = s->pic_s;
+    int b = FLAG_GET(s->pic_b), c = FLAG_GET(s->pic_c), sat = FLAG_GET(s->pic_s);
     int r = rs_rx_cp_adjust(s->t, b, c, sat);
     if (r == RS_OK) {
         s->pic_applied = gen;
@@ -159,9 +165,9 @@ static void pic_update(rs_session *s)
 static void vol_update(rs_session *s)
 {
     if (!s->t) return;
-    unsigned gen = s->vol_gen;
+    unsigned gen = FLAG_GET(s->vol_gen);
     if (gen == s->vol_applied) return;
-    int c = s->vol_cap, p = s->vol_pt, ac = s->aux_cap, ap = s->aux_pt;
+    int c = FLAG_GET(s->vol_cap), p = FLAG_GET(s->vol_pt), ac = FLAG_GET(s->aux_cap), ap = FLAG_GET(s->aux_pt);
     int r = rs_mixer_set_volume(s->t, c, p);
     if (r == RS_OK) r = rs_mixer_set_aux_volume(s->t, ac, ap);
     s->vol_applied = gen;
@@ -192,7 +198,7 @@ static void side_cb(void *ctx, const uint8_t *p, size_t n)
             if (++frames == sizeof s->pcm / sizeof s->pcm[0] / 2) {
                 rs_audio_buffer ab = {pcm, frames, 48000, 2, rs_monotonic_ns()};
                 s->cb.on_audio(s->cb.ctx, &ab);
-                s->cnt.audio_frames += frames;
+                CNT_ADD(audio_frames, frames);
                 frames = 0;
             }
         }
@@ -200,7 +206,7 @@ static void side_cb(void *ctx, const uint8_t *p, size_t n)
     if (frames) {
         rs_audio_buffer ab = {pcm, frames, 48000, 2, rs_monotonic_ns()};
         s->cb.on_audio(s->cb.ctx, &ab);
-        s->cnt.audio_frames += frames;
+        CNT_ADD(audio_frames, frames);
     }
 }
 
@@ -210,9 +216,9 @@ static void io_sink(void *ctx, const uint8_t *data, size_t len, int status)
 {
     rs_session *s = ctx;
     if (g_raw && len) fwrite(data, 1, len, g_raw);
-    if (status == RS_OK) s->cnt.usb_ok++;
-    else if (status == RS_ERR_TIMEOUT) s->cnt.usb_timeouts++;
-    else s->cnt.usb_errors++;
+    if (status == RS_OK) CNT_ADD(usb_ok, 1);
+    else if (status == RS_ERR_TIMEOUT) CNT_ADD(usb_timeouts, 1);
+    else CNT_ADD(usb_errors, 1);
     if (len) rs_asm_feed(&s->a, data, len);
 }
 
@@ -273,7 +279,7 @@ static void close_attempt(rs_session *s)
 static int protected_wait(rs_session *s, unsigned w, unsigned h)
 {
     FLAG_SET(s->protected_flag, 1);
-    s->cnt.protected_events++;
+    CNT_ADD(protected_events, 1);
     set_input(s, RS_INPUT_PROTECTED, NULL);
     set_state(s, RS_STATE_PROTECTED, RS_OK, "HDCP-encrypted input: not captured");
     slog(s, "input is HDCP-encrypted: showing the protected-content frame");
@@ -291,7 +297,7 @@ static int protected_wait(rs_session *s, unsigned w, unsigned h)
     }
     free(f);
     FLAG_SET(s->protected_flag, 0);
-    if (!enc) slog(s, "HDCP encryption ended: resuming");
+    if (!enc) { slog(s, "HDCP encryption ended: resuming"); s->retry_soon = 1; }
     return r == RS_OK ? RS_ERR_STATE : r;
 }
 
@@ -334,6 +340,19 @@ static void log_rejects(rs_session *s, const char *why)
          st->bad_run, n ? list : "none");
 }
 
+/* Pass-through supervision step (see rs_tx_poll_step). */
+static void tx_step(rs_session *s, rs_tx_watch *w)
+{
+    int ev = 0, tr = rs_tx_poll_step(s->t, w, &ev);
+    if (ev == 1) {
+        CNT_ADD(tx_reinits, 1);
+        slog(s, "pass-through re-init after monitor hot-plug: %s", rs_status_name(tr));
+    } else if (ev == 2) {
+        slog(s, "pass-through: %s (%s)", w->hdmi_audio ? "HDMI mode + audio" : "DVI (no HDMI block or EDID not ready)",
+             rs_status_name(tr));
+    }
+}
+
 /* One stream: fresh ring and assembler, I/O thread, work mode, frames until stop or a reason to end.
  * The caller has run the `pre` steps and sends the stop sequence afterwards. */
 static int stream_once(rs_session *s, const rs_batch *go)
@@ -350,18 +369,31 @@ static int stream_once(rs_session *s, const rs_batch *go)
     const char *rawp = getenv("RS_RAW_FILE");
     if (rawp && !g_raw) g_raw = fopen(rawp, "wb");
     pthread_t th;
-    pthread_create(&th, NULL, io_thread, s);
+    if (pthread_create(&th, NULL, io_thread, s) != 0) {
+        slog(s, "could not start the USB stream thread");
+        rs_ring_destroy(s->ring);
+        s->ring = NULL;
+        return RS_OUT_IO;
+    }
     struct timespec qd = {0, 50 * 1000000L};
     nanosleep(&qd, NULL);
     size_t failed = 0;
     int r = rs_run_batch(s->t, go, &failed);
     if (r != RS_OK) FLAG_SET(s->io_stop, 1);
     else {
-        s->cnt.starts++;
+        CNT_ADD(starts, 1);
         char det[96];
         if (s->mode.ntsc) snprintf(det, sizeof det, "%ux%u UYVY 59.94p, 48 kHz stereo", s->mode.width, s->mode.height);
         else snprintf(det, sizeof det, "%ux%u UYVY %up, 48 kHz stereo", s->mode.width, s->mode.height, s->mode.fps);
         if (!s->stream_start_ns) s->stream_start_ns = rs_monotonic_ns();
+        pthread_mutex_lock(&s->mu);
+        s->desc.width = s->mode.width;
+        s->desc.height = s->mode.height;
+        s->desc.fps = s->mode.fps;
+        s->desc.ntsc = s->mode.ntsc;
+        s->desc.usb_speed = s->usb_speed;
+        s->desc.start_ns = s->stream_start_ns;
+        pthread_mutex_unlock(&s->mu);
         set_input(s, RS_INPUT_OK, NULL);
         set_state(s, RS_STATE_STREAMING, RS_OK, det);
         led_update(s, RS_LEDSTATE_CAPTURING);
@@ -391,13 +423,13 @@ static int stream_once(rs_session *s, const rs_batch *go)
     uint8_t last_id = 0;
     while (!FLAG_GET(s->io_stop) && !FLAG_GET(s->stop_req) && frame) {
         if (rs_ring_pop_swap(s->ring, &frame, &fi, 20)) { /* no copy: buffers are exchanged */
-            s->cnt.frames++;
+            CNT_ADD(frames, 1);
             if (s->gap_from_ns) {
                 slog(s, "picture back %llu ms after the last good frame", (unsigned long long)((fi.t_ns - s->gap_from_ns) / 1000000ull));
                 s->gap_from_ns = 0;
             }
             last_frame = fi.t_ns;
-            if (have_id) s->cnt.id_gaps += rs_frame_id_gap(last_id, fi.id);
+            if (have_id) CNT_ADD(id_gaps, rs_frame_id_gap(last_id, fi.id));
             last_id = fi.id;
             have_id = 1;
             if (s->cb.on_video && !FLAG_GET(s->protected_flag)) {
@@ -413,6 +445,7 @@ static int stream_once(rs_session *s, const rs_batch *go)
             led_update(s, RS_LEDSTATE_CAPTURING); /* follows recording/streaming within 100 ms; writes only on change */
             pic_update(s);
             vol_update(s);
+            if (rs_tx_busy(&txw)) tx_step(s, &txw); /* pass-through re-init in small steps: frames keep flowing */
         }
         unsigned run = rs_asm_take_bad_run_peak(&s->a);
         if (bad_run_max && run >= bad_run_max) { /* the card keeps sending whole units of the wrong size: restart now */
@@ -436,9 +469,9 @@ static int stream_once(rs_session *s, const rs_batch *go)
         }
         if (now >= next_poll) {
             next_poll = now + 1000000000ull;
-            s->cnt.frames_rejected = s->rej_base + s->a.st.frames_incomplete + s->a.st.frames_bad_trailer +
-                                     s->a.st.frames_truncated + s->a.st.frames_oversize;
-            s->cnt.ring_drops = s->ring_drop_base + rs_ring_dropped(s->ring);
+            CNT_SET(frames_rejected, s->rej_base + s->a.st.frames_incomplete + s->a.st.frames_bad_trailer +
+                                     s->a.st.frames_truncated + s->a.st.frames_oversize);
+            CNT_SET(ring_drops, s->ring_drop_base + rs_ring_dropped(s->ring));
             rs_mode now_mode; /* mode change without a stall (same size, other rate): restart in the new mode */
             if (mode_poll && rs_rx_read_mode(s->t, &now_mode) == RS_OK && now_mode.tmds_mhz &&
                 (now_mode.width != s->mode.width || now_mode.height != s->mode.height || now_mode.fps != s->mode.fps ||
@@ -450,10 +483,7 @@ static int stream_once(rs_session *s, const rs_batch *go)
                 break;
             }
             transcript_rotate_open(s);
-            if (!s->cfg.no_tx_watch && !s->tx_off) {
-                int did = 0, tr = rs_tx_poll(s->t, &txw, &did);
-                if (did) { s->cnt.tx_reinits++; slog(s, "pass-through re-init after monitor hot-plug: %s", rs_status_name(tr)); }
-            }
+            if (!s->cfg.no_tx_watch && !FLAG_GET(s->tx_off) && !rs_tx_busy(&txw)) tx_step(s, &txw);
         }
     }
     if (FLAG_GET(s->stop_req)) out = RS_OUT_STOP;
@@ -470,13 +500,13 @@ static int stream_once(rs_session *s, const rs_batch *go)
     if (out == RS_OUT_STALL) log_rejects(s, "before the stall");
     const rs_asm_stats *st = &s->a.st;
     s->rej_base += st->frames_incomplete + st->frames_bad_trailer + st->frames_truncated + st->frames_oversize;
-    s->cnt.frames_rejected = s->rej_base;
-    s->cnt.rej_block16k += st->rej_block16k;
-    s->cnt.rej_lines += st->rej_lines;
-    s->cnt.rej_other += st->rej_other;
-    s->cnt.rej_long += st->rej_long;
+    CNT_SET(frames_rejected, s->rej_base);
+    CNT_ADD(rej_block16k, st->rej_block16k);
+    CNT_ADD(rej_lines, st->rej_lines);
+    CNT_ADD(rej_other, st->rej_other);
+    CNT_ADD(rej_long, st->rej_long);
     s->ring_drop_base += rs_ring_dropped(s->ring);
-    s->cnt.ring_drops = s->ring_drop_base;
+    CNT_SET(ring_drops, s->ring_drop_base);
     rs_ring_destroy(s->ring);
     s->ring = NULL;
     return out;
@@ -498,7 +528,7 @@ static int run_attempt(rs_session *s)
     } else {
         rs_usb_info info;
         s->t = rs_usb_open(s->log, &info, &st, &detail);
-        if (s->t) s->usb_speed = info.speed;
+        if (s->t) { pthread_mutex_lock(&s->mu); s->usb_speed = info.speed; pthread_mutex_unlock(&s->mu); }
     }
     s->led_cur = -1;
     if (!s->t) {
@@ -512,11 +542,11 @@ static int run_attempt(rs_session *s)
     memset(&s->mode, 0, sizeof s->mode);
     led_update(s, RS_LEDSTATE_WAITING);
     /* the chip may have been power-cycled: re-apply only when the host asked for an adjustment */
-    if (s->pic_b || s->pic_c != 128 || s->pic_s != 128) s->pic_applied = s->pic_gen + 1;
-    else s->pic_applied = s->pic_gen;
+    if (s->pic_b || FLAG_GET(s->pic_c) != 128 || FLAG_GET(s->pic_s) != 128) s->pic_applied = FLAG_GET(s->pic_gen) + 1;
+    else s->pic_applied = FLAG_GET(s->pic_gen);
     pic_update(s);
-    if (s->vol_cap != 100 || s->vol_pt != 100 || s->aux_cap != 100 || s->aux_pt != 100) s->vol_applied = s->vol_gen + 1;
-    else s->vol_applied = s->vol_gen;
+    if (s->vol_cap != 100 || FLAG_GET(s->vol_pt) != 100 || FLAG_GET(s->aux_cap) != 100 || FLAG_GET(s->aux_pt) != 100) s->vol_applied = FLAG_GET(s->vol_gen) + 1;
+    else s->vol_applied = FLAG_GET(s->vol_gen);
     vol_update(s);
 
     /* guard as in `ripsawctl run`: FPGA idle, receiver locked at 1920 x 1080 */
@@ -532,7 +562,12 @@ static int run_attempt(rs_session *s)
     if (r != RS_OK) return r;
     if (locked && s->mode.fps == 60) { /* 60 vs 59.94 (CP measurement, R5 reads) */
         unsigned lines = 0;
-        if (rs_rx_read_cp_lines(s->t, &lines) == RS_OK) s->mode.ntsc = rs_mode_is_ntsc(s->mode.width, s->mode.height, 60, lines) == 1;
+        if (rs_rx_read_cp_lines(s->t, &lines) == RS_OK) {
+            int k = rs_mode_is_ntsc(s->mode.width, s->mode.height, 60, lines);
+            s->mode.ntsc = k == 1;
+            /* diagnostic (review item 12): the 60 / 59.94 references are only a few counts apart */
+            slog(s, "frame rate check: CP measurement %u -> %s", lines, k == 1 ? "59.94" : k == 0 ? "60" : "unknown (treated as 60)");
+        }
     }
     uint8_t res = 0, fr = 0;
     int supported = locked && rs_mode_fpga_codes(&s->mode, &res, &fr) == 0;
@@ -562,13 +597,13 @@ static int run_attempt(rs_session *s)
     if ((r = rs_rx_read_hdcp(s->t, &enc0)) != RS_OK) return r;
     if (enc0) return protected_wait(s, s->mode.width, s->mode.height);
     if (r05 != 0x00) { /* left in work mode by a previous run: approved stop first */
-        static rs_batch stop;
+        rs_batch stop;
         rs_build_run_stop(&stop);
         size_t f = 0;
         if ((r = rs_run_batch(s->t, &stop, &f)) != RS_OK) return r;
     }
 
-    static rs_batch start, stop;
+    rs_batch start, stop;
     if (rs_build_run_start_mode(&start, res, fr) != 0) return RS_ERR_ARG;
     rs_build_run_stop(&stop);
     rs_batch pre = start, go = start;
@@ -616,7 +651,7 @@ static int run_attempt(rs_session *s)
             return result;
         }
         quick_t[quick_n++ % RS_QUICK_MAX] = now;
-        s->cnt.quick_restarts++;
+        CNT_ADD(quick_restarts, 1);
         slog(s, "quick restart (receiver still locked at %ux%u)", s->mode.width, s->mode.height);
     }
 }
@@ -631,15 +666,16 @@ static void *worker(void *ctx)
 #endif
     unsigned fails = 0; /* consecutive attempts without streaming */
     while (!FLAG_GET(s->stop_req)) {
-        uint64_t starts_before = s->cnt.starts;
+        uint64_t starts_before = CNT_GET(starts);
         int r = run_attempt(s);
         if (FLAG_GET(s->stop_req)) led_update(s, RS_LEDSTATE_STOPPED); /* red steady, like power-on */
         close_attempt(s);
         if (FLAG_GET(s->stop_req)) break;
-        fails = s->cnt.starts != starts_before ? 1 : fails + 1;
+        fails = (CNT_GET(starts) != starts_before || s->retry_soon) ? 1 : fails + 1;
+        s->retry_soon = 0;
         set_state(s, RS_STATE_ERROR, r, rs_status_name(r));
         set_state(s, RS_STATE_RECOVERING, r, "retrying");
-        s->cnt.recoveries++;
+        CNT_ADD(recoveries, 1);
         /* first retry after a stream ended (stall, mode change, signal loss): 100 ms; then the normal pace */
         msleep_interruptible(s, fails == 1 ? 100 : (s->cfg.retry_ms ? s->cfg.retry_ms : 2000));
     }
@@ -665,12 +701,12 @@ rs_session *rs_session_create(const rs_session_config *cfg, const rs_session_cal
     if (rs_edid_load(s->edid_path, s->edid) != RS_OK) { free(s); return NULL; }
     pthread_mutex_init(&s->mu, NULL);
     s->state = RS_STATE_IDLE;
-    s->pic_c = 128;
-    s->pic_s = 128;
-    s->vol_cap = 100;
-    s->vol_pt = 100;
-    s->aux_cap = 100;
-    s->aux_pt = 100;
+    FLAG_SET(s->pic_c, 128);
+    FLAG_SET(s->pic_s, 128);
+    FLAG_SET(s->vol_cap, 100);
+    FLAG_SET(s->vol_pt, 100);
+    FLAG_SET(s->aux_cap, 100);
+    FLAG_SET(s->aux_pt, 100);
     return s;
 }
 
@@ -715,8 +751,13 @@ void rs_session_describe(rs_session *s, char *out, size_t cap)
     if (!s) { snprintf(out, cap, "no session"); return; }
     char in_detail[64];
     rs_input in = rs_session_input(s, in_detail, sizeof in_detail);
-    const char *speed = s->usb_speed == 5 ? "USB 10 Gb/s" : s->usb_speed == 4 ? "USB 5 Gb/s" : s->usb_speed == 3 ? "USB 2.0 (too slow)"
-                      : s->usb_speed ? "USB (slow)" : "USB ?";
+    pthread_mutex_lock(&s->mu);
+    unsigned dw = s->desc.width, dh = s->desc.height, dfps = s->desc.fps;
+    int dntsc = s->desc.ntsc, usb_speed = s->desc.usb_speed ? s->desc.usb_speed : s->usb_speed;
+    uint64_t start_ns = s->desc.start_ns;
+    pthread_mutex_unlock(&s->mu);
+    const char *speed = usb_speed == 5 ? "USB 10 Gb/s" : usb_speed == 4 ? "USB 5 Gb/s" : usb_speed == 3 ? "USB 2.0 (too slow)"
+                      : usb_speed ? "USB (slow)" : "USB ?";
     if (in != RS_INPUT_OK) {
         const char *what = in == RS_INPUT_NO_SIGNAL ? "No HDMI signal" : in == RS_INPUT_OUT_OF_RANGE ? "Unsupported input"
                          : in == RS_INPUT_PROTECTED ? "HDCP-protected input (not captured)" : in == RS_INPUT_NO_DEVICE ? "Card not found"
@@ -725,15 +766,15 @@ void rs_session_describe(rs_session *s, char *out, size_t cap)
         return;
     }
     char rate[16];
-    if (s->mode.ntsc) snprintf(rate, sizeof rate, "59.94p");
-    else snprintf(rate, sizeof rate, "%up", s->mode.fps);
-    double mins = s->stream_start_ns ? (double)(rs_monotonic_ns() - s->stream_start_ns) / 60e9 : 0;
-    double gaps = (double)s->cnt.id_gaps;
+    if (dntsc) snprintf(rate, sizeof rate, "59.94p");
+    else snprintf(rate, sizeof rate, "%up", dfps);
+    double mins = start_ns ? (double)(rs_monotonic_ns() - start_ns) / 60e9 : 0;
+    double gaps = (double)CNT_GET(id_gaps);
     if (mins >= 1.0)
-        snprintf(out, cap, "%ux%u %s, 48 kHz stereo, %s, %.1f missing frames/min, %llu restarts", s->mode.width, s->mode.height, rate,
-                 speed, gaps / mins, (unsigned long long)(s->cnt.recoveries));
+        snprintf(out, cap, "%ux%u %s, 48 kHz stereo, %s, %.1f missing frames/min, %llu restarts", dw, dh, rate,
+                 speed, gaps / mins, (unsigned long long)(CNT_GET(recoveries) + CNT_GET(quick_restarts)));
     else
-        snprintf(out, cap, "%ux%u %s, 48 kHz stereo, %s", s->mode.width, s->mode.height, rate, speed);
+        snprintf(out, cap, "%ux%u %s, 48 kHz stereo, %s", dw, dh, rate, speed);
 }
 
 rs_input rs_session_input(rs_session *s, char *detail, size_t cap)
@@ -748,12 +789,12 @@ rs_input rs_session_input(rs_session *s, char *detail, size_t cap)
 
 void rs_session_set_led_enabled(rs_session *s, int on)
 {
-    if (s) s->led_off = !on;
+    if (s) FLAG_SET(s->led_off, !on);
 }
 
 void rs_session_set_tx_watch(rs_session *s, int on)
 {
-    if (s) s->tx_off = !on;
+    if (s) FLAG_SET(s->tx_off, !on);
 }
 
 void rs_session_set_picture(rs_session *s, int brightness, int contrast, int saturation)
@@ -765,11 +806,11 @@ void rs_session_set_picture(rs_session *s, int brightness, int contrast, int sat
     if (contrast > 255) contrast = 255;
     if (saturation < 0) saturation = 0;
     if (saturation > 255) saturation = 255;
-    if (brightness == s->pic_b && contrast == s->pic_c && saturation == s->pic_s) return;
-    s->pic_b = brightness;
-    s->pic_c = contrast;
-    s->pic_s = saturation;
-    s->pic_gen++;
+    if (brightness == FLAG_GET(s->pic_b) && contrast == FLAG_GET(s->pic_c) && saturation == FLAG_GET(s->pic_s)) return;
+    FLAG_SET(s->pic_b, brightness);
+    FLAG_SET(s->pic_c, contrast);
+    FLAG_SET(s->pic_s, saturation);
+    __atomic_fetch_add(&s->pic_gen, 1u, __ATOMIC_RELEASE);
 }
 
 void rs_session_set_volume(rs_session *s, int capture_pct, int passthrough_pct)
@@ -777,10 +818,10 @@ void rs_session_set_volume(rs_session *s, int capture_pct, int passthrough_pct)
     if (!s) return;
     capture_pct = capture_pct < 0 ? 0 : capture_pct > 100 ? 100 : capture_pct;
     passthrough_pct = passthrough_pct < 0 ? 0 : passthrough_pct > 100 ? 100 : passthrough_pct;
-    if (capture_pct == s->vol_cap && passthrough_pct == s->vol_pt) return;
-    s->vol_cap = capture_pct;
-    s->vol_pt = passthrough_pct;
-    s->vol_gen++;
+    if (capture_pct == FLAG_GET(s->vol_cap) && passthrough_pct == FLAG_GET(s->vol_pt)) return;
+    FLAG_SET(s->vol_cap, capture_pct);
+    FLAG_SET(s->vol_pt, passthrough_pct);
+    __atomic_fetch_add(&s->vol_gen, 1u, __ATOMIC_RELEASE);
 }
 
 void rs_session_set_aux_volume(rs_session *s, int capture_pct, int passthrough_pct)
@@ -788,19 +829,23 @@ void rs_session_set_aux_volume(rs_session *s, int capture_pct, int passthrough_p
     if (!s) return;
     capture_pct = capture_pct < 0 ? 0 : capture_pct > 100 ? 100 : capture_pct;
     passthrough_pct = passthrough_pct < 0 ? 0 : passthrough_pct > 100 ? 100 : passthrough_pct;
-    if (capture_pct == s->aux_cap && passthrough_pct == s->aux_pt) return;
-    s->aux_cap = capture_pct;
-    s->aux_pt = passthrough_pct;
-    s->vol_gen++;
+    if (capture_pct == FLAG_GET(s->aux_cap) && passthrough_pct == FLAG_GET(s->aux_pt)) return;
+    FLAG_SET(s->aux_cap, capture_pct);
+    FLAG_SET(s->aux_pt, passthrough_pct);
+    __atomic_fetch_add(&s->vol_gen, 1u, __ATOMIC_RELEASE);
 }
 
 void rs_session_set_activity(rs_session *s, int activity)
 {
-    if (s) s->activity = activity & (RS_ACT_RECORDING | RS_ACT_STREAMING);
+    if (s) FLAG_SET(s->activity, activity & (RS_ACT_RECORDING | RS_ACT_STREAMING));
 }
 
 void rs_session_get_counters(rs_session *s, rs_session_counters *c)
 {
     if (!s || !c) return;
-    *c = s->cnt; /* plain counters; momentary inconsistency between fields is acceptable */
+    /* every field is a uint64_t: copy each atomically (momentary inconsistency between fields is fine) */
+    _Static_assert(sizeof s->cnt % sizeof(uint64_t) == 0, "counters must be uint64_t fields");
+    const uint64_t *src = (const uint64_t *)&s->cnt;
+    uint64_t *dst = (uint64_t *)c;
+    for (size_t i = 0; i < sizeof s->cnt / sizeof(uint64_t); i++) dst[i] = __atomic_load_n(&src[i], __ATOMIC_RELAXED);
 }

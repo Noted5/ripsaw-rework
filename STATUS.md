@@ -129,17 +129,17 @@ Code review findings, most important first. 1-4 fixed 2026-11-22 (decision 014, 
 2. **DONE** Rotate and clean up the USB transcripts (one OBS session wrote 119 MB; the log folder holds 207 MB). Keep logging every transfer.
 3. **DONE** Clear `protected_flag` at the start of every attempt (HDCP + unplug or stop can leave picture and audio switched off).
 4. **DONE** Session tests: `stream_run` in the replay transport, tests for stalls, quick restarts and HDCP; add a ThreadSanitizer build.
-5. Command replies: after an IN timeout, drain EP 0x81 before the next command (never observed: 0 timeouts in all OBS transcripts). Confirm with the user first.
-6. Picture comes back 2 s after HDCP ends; should be about 0.1 s.
-7. Monitor hot-plug re-init runs on the frame loop (picture freezes up to about 1 s).
-8. Check the `pthread_create` result in `stream_once`.
-9. Atomics for counters and settings shared between threads.
-10. libusb event loop: stop after persistent errors; limit error resubmits.
-11. `static rs_batch` in `run_attempt` and `tx.c` (one session per process today).
-12. 59.94 reference counts are only 2 lines apart (label only).
-13. Info line "restarts" leaves out quick restarts.
-14. Remove the X1 allowlist rule (X1 dropped).
-15. `ripsawctl volume` accepts non-numbers as 0 (mute).
+5. **WAITING FOR OK** Command replies: after an IN timeout, drain EP 0x81 before the next command (never observed: 0 timeouts in all OBS transcripts). Confirm with the user first.
+6. **DONE** Picture comes back 2 s after HDCP ends; should be about 0.1 s.
+7. **DONE** Monitor hot-plug re-init runs on the frame loop (picture freezes up to about 1 s).
+8. **DONE** Check the `pthread_create` result in `stream_once`.
+9. **DONE** Atomics for counters and settings shared between threads.
+10. **DONE** libusb event loop: stop after persistent errors; limit error resubmits.
+11. **DONE** `static rs_batch` in `run_attempt` and `tx.c` (one session per process today).
+12. **DONE** 59.94 reference counts are only 2 lines apart (label only).
+13. **DONE** Info line "restarts" leaves out quick restarts.
+14. **DONE** Remove the X1 allowlist rule (X1 dropped).
+15. **DONE** `ripsawctl volume` accepts non-numbers as 0 (mute).
 
 New feature requests (user, 2026-11-22):
 16. **LED off when OBS isn't running (toggle).** With the setting on, the plugin sets the existing approved "off" preset when OBS quits, instead of steady red. No new USB packets. When the card is plugged in while OBS is closed, the card starts steady red (power-on default, `OBSERVED`), and nothing on the Mac talks to it. Covering that needs a small background helper (a per-user LaunchAgent, no sudo). It would wait for 1532:0D00, set "off", release the card and stay out of OBS's way. Note: an unpowered or replugged card always starts red again until something writes to it.
@@ -155,3 +155,19 @@ New feature requests (user, 2026-11-22):
 - **Test results:** test_core 859, test_capture 62, test_parser 21, test_session 40 checks, 0 failures, in both the ASan/UBSan and the TSan builds.
 - **Not proven:** whether a restart actually clears the card's intermittent bad units in a real session (`INFERRED`).
 - **User:** play a long session with the new plugin, then quit OBS. The log lines to look for are "rejected units in the last second", "quick restart" and "picture back N ms".
+
+### Work block 2026-11-22 (review fixes 6-15, decision 015)
+- **Fixes:**
+  - HDCP end resumes after about 0.6 s instead of 2 s (test: under 1.2 s with the real 2 s retry pause).
+  - The monitor re-init on HDMI OUT runs in small steps (test: no frame gap over 150 ms; same packets as before, replay test).
+  - Stream-thread start is checked.
+  - Atomics for flags, settings and counters (TSan clean, including slider moves while streaming).
+  - No shared static batches.
+  - libusb error limits (not testable without the card).
+  - The raw 59.94 measurement is logged at each start.
+  - The info line counts quick restarts.
+  - X1 rule, command and script removed.
+  - `ripsawctl volume/cpadjust` reject non-numbers.
+- **Test results:** test_core 881, test_capture 62, test_parser 21, test_session 50 checks, 0 failures, in both the ASan/UBSan and the TSan builds.
+- **Plugin NOT installed yet:** OBS was running. User: quit OBS, then run `scripts/install-obs-plugin.sh`.
+- **Open:** item 5 (needs the user's OK); items 16-17 (LED features).
