@@ -170,7 +170,7 @@ static int parse_int(const char *v, long lo, long hi, int *out)
 
 static int usage(void)
 {
-    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|i2cdump1 ADDR FROM COUNT (bus 1)|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send|capture FILE N|live --send FILE N|run SECONDS [FRAME_FILE]|audiofmt --send|glreset --send|glinit --send|glvol --send|txinit --send|txunmute --send|txformat --send|txcsc --send|glset REG VAL --send|codecinit --send|audiomux --send|up [EDID_FILE]|session SECONDS [EDID_FILE]|latency SECONDS|cycles N|txaudio --send|txup --send|txwatch SECONDS|ledread|led PRESET --send|ledtour SECONDS --send|cpadjust BRIGHTNESS CONTRAST SATURATION --send|volume CAPTURE%% PASSTHROUGH%% --send (console)|auxvolume CAPTURE%% PASSTHROUGH%% --send (3.5 mm)\n");
+    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|i2cdump1 ADDR FROM COUNT (bus 1)|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send|capture FILE N|live --send FILE N|run SECONDS [FRAME_FILE]|audiofmt --send|glreset --send|glinit --send|glvol --send|txinit --send|txunmute --send|txformat --send|txcsc --send|glset REG VAL --send|codecinit --send|audiomux --send|up [EDID_FILE]|session SECONDS [EDID_FILE]|latency SECONDS|cycles N|txaudio --send|txup --send|txwatch SECONDS|ledread|led PRESET --send|ledtour SECONDS --send|leddim SECONDS --send|cpadjust BRIGHTNESS CONTRAST SATURATION --send|volume CAPTURE%% PASSTHROUGH%% --send (console)|auxvolume CAPTURE%% PASSTHROUGH%% --send (3.5 mm)\n");
     return 2;
 }
 
@@ -427,12 +427,13 @@ int main(int argc, char **argv)
     int is_rxstatus = strcmp(cmd, "rxstatus") == 0;
     int is_ledread = strcmp(cmd, "ledread") == 0;
     int is_led = strcmp(cmd, "led") == 0;
+    int is_leddim = strcmp(cmd, "leddim") == 0; /* batch L3 step 1: green steady at 100 / 30 / 70 % */
     int is_ledtour = strcmp(cmd, "ledtour") == 0;
     int is_cpadjust = strcmp(cmd, "cpadjust") == 0;
     int is_auxvol = strcmp(cmd, "auxvolume") == 0;
     int is_volume = strcmp(cmd, "volume") == 0 || is_auxvol;
     if (strcmp(cmd, "list") != 0 && strcmp(cmd, "probe") != 0 && !is_get && !is_release && !is_rxreset &&
-        !is_rxstatus && !is_dump && !is_edid && !is_rxpower && !is_stream && !is_v1 && !is_v2 && !is_capture && !is_live && !is_run && !is_afmt && !is_glreset && !is_glinit && !is_glvol && !is_txinit && !is_txunmute && !is_txformat && !is_txcsc && !is_txup && !is_txwatch && !is_txaudio && !is_glset && !is_codecinit && !is_audiomux && !is_up && !is_ledread && !is_led && !is_ledtour && !is_cpadjust && !is_volume)
+        !is_rxstatus && !is_dump && !is_edid && !is_rxpower && !is_stream && !is_v1 && !is_v2 && !is_capture && !is_live && !is_run && !is_afmt && !is_glreset && !is_glinit && !is_glvol && !is_txinit && !is_txunmute && !is_txformat && !is_txcsc && !is_txup && !is_txwatch && !is_txaudio && !is_glset && !is_codecinit && !is_audiomux && !is_up && !is_ledread && !is_led && !is_ledtour && !is_leddim && !is_cpadjust && !is_volume)
         return usage();
     unsigned long gaddr = 0, greg = 0, gcount = 1;
     int iarg[3] = {0, 0, 0}; /* checked numeric arguments (volume, cpadjust) */
@@ -460,7 +461,7 @@ int main(int argc, char **argv)
             fprintf(stderr, "\n");
             return usage();
         }
-    } else if (is_ledtour) {
+    } else if (is_ledtour || is_leddim) {
         char *e = NULL;
         if (nargs != 2 || strcmp(args[1], "--send") != 0) return usage();
         gcount = strtoul(args[0], &e, 10);
@@ -717,7 +718,7 @@ int main(int argc, char **argv)
                before[3], before[4], after[0], after[1], after[2], after[3], after[4], rs_status_name(r));
         if (r != RS_OK) rc = 1;
     }
-    if (is_ledread || is_led || is_ledtour) {
+    if (is_ledread || is_led || is_ledtour || is_leddim) {
         uint8_t ver = 0, regs[10] = {0};
         int r = rs_fpga_read_version(t, &ver);
         if (r != RS_OK) { printf("guard: FPGA version read failed (%s). Nothing sent.\n", rs_status_name(r)); rc = 1; }
@@ -728,7 +729,7 @@ int main(int argc, char **argv)
             printf("\n");
             if (r != RS_OK) rc = 1;
         }
-        if (rc == 0 && (is_led || is_ledtour)) {
+        if (rc == 0 && (is_led || is_ledtour || is_leddim)) {
             r = rs_led_init(t);
             printf("L2 init (0x87 := 3, 0x89 := 3): %s\n", rs_status_name(r));
             if (r != RS_OK) rc = 1;
@@ -738,6 +739,20 @@ int main(int argc, char **argv)
             r = rs_led_apply(t, (rs_led_preset)p);
             printf("L2 preset %s: %s\n", args[0], rs_status_name(r));
             if (r != RS_OK) rc = 1;
+        }
+        if (rc == 0 && is_leddim) {
+            /* L3 step 1 (docs/batches/L3-led-brightness.md): channel 2 (green) steady, level 0x81 only from the
+             * driver's own values (L2 pairs); ends at 30 % so the user can look at it */
+            static const uint8_t level[] = {0x64, 0x1E, 0x64, 0x46, 0x64, 0x1E};
+            for (size_t k = 0; k < sizeof level && rc == 0; k++) {
+                r = rs_i2c_write8(t, RS_FPGA_I2C_ADDR, 0x80, 0x21);
+                if (r == RS_OK) r = rs_i2c_write8(t, RS_FPGA_I2C_ADDR, 0x81, level[k]);
+                if (r == RS_OK) r = rs_i2c_write8(t, RS_FPGA_I2C_ADDR, 0x86, 0x11);
+                printf("[%zu/%zu] green steady %u %%: %s\n", k + 1, sizeof level, (unsigned)level[k], rs_status_name(r));
+                fflush(stdout);
+                if (r != RS_OK) { rc = 1; break; }
+                if (k + 1 < sizeof level) { struct timespec ts = {(time_t)gcount, 0}; nanosleep(&ts, NULL); }
+            }
         }
         if (rc == 0 && is_ledtour) {
             static const rs_led_preset order[] = {RS_LED_C1, RS_LED_C2, RS_LED_BOTH, RS_LED_OFF, RS_LED_C2_SLOW,

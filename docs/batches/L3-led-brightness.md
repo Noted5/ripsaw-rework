@@ -20,3 +20,8 @@ Each of these packets is already allowed (L2 pairs), but the driver never sends 
 - `ripsawctl led PRESET --brightness N --send` for testing.
 
 Risk: low. These are the LED PWM registers the driver writes on every start. A wrong value only changes the LED, and a replug restores the power-on red. Values above 100 stay refused.
+
+## Step 1 run (2026-11-22 19:53, approved by the user: "Both: yes")
+- `ripsawctl leddim 5 --send` (`captures/transcripts/2026-11-22-195359-l3-leddim.txt`, sha256 a5384331…bc03). Sequence: L2 init, then green steady at 100, 30, 100, 70, 100, 30 %, 5 s each. 31 packets, all OK, 0 refused. The LED was left at green 30 %.
+- Read-back before the run: `F1 00 00 03 E8 00 11 03 00 03`. That is the "off" preset the LED helper had sent at 19:53:19, so the helper's writes reached the card. `OBSERVED` (registers)
+- **What the LED looked like:** waiting for the user. Step 2 (rule L3) is decided on that answer.

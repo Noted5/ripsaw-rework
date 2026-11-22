@@ -1,0 +1,80 @@
+# ripsawctl leddim
+# 2026-11-22T19:54:00.079 open 1532:0D00: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-22T19:54:00.080 GET_DESCRIPTOR(string, serial): OK
+# 2026-11-22T19:54:00.080 kernel driver active on interface 0: no
+# 2026-11-22T19:54:00.080 claim interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-22T19:54:00.081 allowlist P1
+OUT ep=0x01 len=5 data=0210010100 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=64
+# 2026-11-22T19:54:00.081 allowlist R12
+OUT ep=0x01 len=5 data=0210010180 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=f1
+# 2026-11-22T19:54:00.082 allowlist R12
+OUT ep=0x01 len=5 data=0210010181 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-22T19:54:00.082 allowlist R12
+OUT ep=0x01 len=5 data=0210010182 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-22T19:54:00.083 allowlist R12
+OUT ep=0x01 len=5 data=0210010183 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=03
+# 2026-11-22T19:54:00.084 allowlist R12
+OUT ep=0x01 len=5 data=0210010184 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=e8
+# 2026-11-22T19:54:00.084 allowlist R12
+OUT ep=0x01 len=5 data=0210010185 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-22T19:54:00.085 allowlist R12
+OUT ep=0x01 len=5 data=0210010186 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=11
+# 2026-11-22T19:54:00.085 allowlist R12
+OUT ep=0x01 len=5 data=0210010187 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=03
+# 2026-11-22T19:54:00.086 allowlist R12
+OUT ep=0x01 len=5 data=0210010188 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=00
+# 2026-11-22T19:54:00.086 allowlist R12
+OUT ep=0x01 len=5 data=0210010189 status=OK transferred=5
+IN ep=0x81 cap=1024 status=OK transferred=1 data=03
+# 2026-11-22T19:54:00.087 allowlist L2
+OUT ep=0x01 len=5 data=0110018703 status=OK transferred=5
+# 2026-11-22T19:54:00.087 allowlist L2
+OUT ep=0x01 len=5 data=0110018903 status=OK transferred=5
+# 2026-11-22T19:54:00.087 allowlist L2
+OUT ep=0x01 len=5 data=0110018021 status=OK transferred=5
+# 2026-11-22T19:54:00.087 allowlist L2
+OUT ep=0x01 len=5 data=0110018164 status=OK transferred=5
+# 2026-11-22T19:54:00.087 allowlist L2
+OUT ep=0x01 len=5 data=0110018611 status=OK transferred=5
+# 2026-11-22T19:54:05.091 allowlist L2
+OUT ep=0x01 len=5 data=0110018021 status=OK transferred=5
+# 2026-11-22T19:54:05.092 allowlist L2
+OUT ep=0x01 len=5 data=011001811e status=OK transferred=5
+# 2026-11-22T19:54:05.092 allowlist L2
+OUT ep=0x01 len=5 data=0110018611 status=OK transferred=5
+# 2026-11-22T19:54:10.096 allowlist L2
+OUT ep=0x01 len=5 data=0110018021 status=OK transferred=5
+# 2026-11-22T19:54:10.097 allowlist L2
+OUT ep=0x01 len=5 data=0110018164 status=OK transferred=5
+# 2026-11-22T19:54:10.097 allowlist L2
+OUT ep=0x01 len=5 data=0110018611 status=OK transferred=5
+# 2026-11-22T19:54:15.100 allowlist L2
+OUT ep=0x01 len=5 data=0110018021 status=OK transferred=5
+# 2026-11-22T19:54:15.100 allowlist L2
+OUT ep=0x01 len=5 data=0110018146 status=OK transferred=5
+# 2026-11-22T19:54:15.100 allowlist L2
+OUT ep=0x01 len=5 data=0110018611 status=OK transferred=5
+# 2026-11-22T19:54:20.104 allowlist L2
+OUT ep=0x01 len=5 data=0110018021 status=OK transferred=5
+# 2026-11-22T19:54:20.104 allowlist L2
+OUT ep=0x01 len=5 data=0110018164 status=OK transferred=5
+# 2026-11-22T19:54:20.104 allowlist L2
+OUT ep=0x01 len=5 data=0110018611 status=OK transferred=5
+# 2026-11-22T19:54:25.108 allowlist L2
+OUT ep=0x01 len=5 data=0110018021 status=OK transferred=5
+# 2026-11-22T19:54:25.109 allowlist L2
+OUT ep=0x01 len=5 data=011001811e status=OK transferred=5
+# 2026-11-22T19:54:25.109 allowlist L2
+OUT ep=0x01 len=5 data=0110018611 status=OK transferred=5
+# 2026-11-22T19:54:25.110 release interface 0: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+# 2026-11-22T19:54:25.112 closed
