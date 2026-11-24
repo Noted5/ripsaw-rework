@@ -252,3 +252,14 @@ New feature requests (user, 2026-11-22):
 - **After the cold replug (still on the hub; the user has no USB-C to USB-A 3 adapter):** 13 and then 23 rejected units per minute from the start. So it isn't only heat. `OBSERVED`
 - The internet runs over the dock's Ethernet (en10, about 150 KB/s while I measured) on the same hub as the card.
 - **Done:** 64 stream transfers in flight instead of 32 (16 ms of slack instead of 8; 64 was tested safe in decision 006). Tests pass. **Installed 2026-11-24** (OBS closed). Check in the next transcript: "stream start: ..., 64 in flight".
+
+### Work block 2026-11-24 (night): long session with 64 transfers in flight, audio delay fix
+- **Log:** OBS `2026-11-24 19-11-38.txt` (sha256 d887db4e…072e238c). OBS ran 19:11–23:39 with about 3 h 35 min of picture; the console was off or in standby 20:54–21:42 and after 23:36. Every stream started with "64 in flight". `OBSERVED`
+- **Much better on the same hub:**
+  - rejected units: 0–11 per 10 min (one 26), 89 in total. Earlier the same day it was 13–40 **per minute**;
+  - 14 stalls in about 3.6 h (12 no-frame, 2 three-in-a-row), against 23 in 24 min earlier that day;
+  - freezes: median 470 ms (451–523);
+  - no USB errors, no card resets.
+  The deeper queue (decision 017) fits this result. The card had also cooled, so heat or power can't be fully ruled out as a contributor. `INFERRED`
+- **22:12:30:** a three-in-a-row stall could not restart quickly because the receiver was not locked, so the picture was back only after 45 s. It looks like the console signal dropped. Ask the user.
+- **Audio delay found and fixed (decision 018):** OBS buffering grew 21 → 149 → 298 → 960 ms (max) because of two plugin timing bugs: the silence fill never stopped, and late audio was stamped in the past. The fix is the new `src/core/aclock.c` with `tests/test_aclock.c`. All tests pass in both builds. **Not installed yet:** OBS has to be closed.

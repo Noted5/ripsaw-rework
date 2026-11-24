@@ -42,7 +42,8 @@ add_library(ripsaw_core STATIC
   src/core/mode.c
   src/core/protect.c
   src/core/parser.c
-  src/core/capture.c)
+  src/core/capture.c
+  src/core/aclock.c)
 target_include_directories(ripsaw_core PUBLIC src/core)
 target_compile_options(ripsaw_core PRIVATE ${RS_WARN} ${RS_SAN})
 
@@ -79,6 +80,12 @@ add_executable(ripsaw-parse src/tools/ripsaw-parse.c)
 target_link_libraries(ripsaw-parse PRIVATE ripsaw_core)
 target_compile_options(ripsaw-parse PRIVATE ${RS_WARN} ${RS_SAN})
 target_link_options(ripsaw-parse PRIVATE ${RS_SAN_LINK})
+
+add_executable(test_aclock tests/test_aclock.c)
+target_link_libraries(test_aclock PRIVATE ripsaw_core)
+target_compile_options(test_aclock PRIVATE ${RS_WARN} ${RS_SAN})
+target_link_options(test_aclock PRIVATE ${RS_SAN_LINK})
+add_test(NAME aclock COMMAND test_aclock)
 
 add_executable(test_capture tests/test_capture.c)
 target_link_libraries(test_capture PRIVATE ripsaw_core)

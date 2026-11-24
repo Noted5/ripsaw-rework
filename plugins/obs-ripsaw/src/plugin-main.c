@@ -12,6 +12,7 @@
 #include <sys/stat.h>
 #include <time.h>
 
+#include "aclock.h"
 #include "led.h"
 #include "screens.h"
 #include "session.h"
@@ -35,24 +36,21 @@ struct ripsaw_src {
     uint64_t next_stats_ns; /* counters are logged once a minute */
     /* hiding stalls: the last frame stays on screen through a short stall (blanked after
      * RS_HOLD_NS without frames); missing audio is filled with silence so OBS sees one
-     * continuous audio stream and does not add audio buffering after each restart */
+     * continuous audio stream and does not add audio buffering after each restart. The timestamp
+     * rules are in aclock.h (2026-11-24: never backwards, never older than 40 ms, fill at most 3 s) */
     pthread_mutex_t amu;
-    uint64_t audio_end_ns;   /* timestamp just after the last audio sample handed to OBS, 0 = none */
+    rs_aclock ac;            /* audio timestamps (amu) */
     uint64_t last_video_ns;  /* when the last real frame was handed to OBS, 0 = none or blanked */
-    int last_was_fill;       /* the last audio handed to OBS was generated silence */
     /* status screens (screens.h) shown while there is no picture */
     int opt_screens, opt_hold;    /* settings: show status screens, hold the last frame on short stalls */
     uint8_t *screen_buf;          /* 1920x1080 UYVY, allocated on first use */
     int screen_shown;             /* rs_screen on screen now, -1 = none */
     char screen_detail[64];
     float scr_matrix[16], scr_min[3], scr_max[3]; /* screens are drawn in BT.709 full range */
-    uint64_t silence_frames, audio_shifts, audio_trimmed, blanks; /* counters for the log */
+    uint64_t blanks; /* counter for the log */
 };
 
 #define RS_HOLD_NS 3000000000ull     /* keep the last frame up to 3 s without new frames */
-#define RS_FILL_MAX_NS 3000000000ull /* fill audio gaps up to 3 s; longer = signal gone, stop */
-#define RS_FILL_AFTER_NS 40000000ull /* start filling when audio is 40 ms overdue */
-#define RS_SHIFT_MAX_NS 100000000ull /* audio up to 100 ms earlier than the stream end is moved up to it */
 
 /* Card LED follows OBS recording/streaming (batch L2 scheme). Sources register their session here;
  * frontend events arrive on the UI thread. */
@@ -118,14 +116,15 @@ static void on_video(void *ctx, const rs_video_frame *f)
             blog(LOG_INFO,
                  "[obs-ripsaw] stats: %ux%u frames %llu rejected %llu ring_drops %llu id_gaps %llu audio_frames %llu "
                  "usb_ok %llu usb_timeouts %llu usb_errors %llu starts %llu recoveries %llu protected %llu tx_reinits %llu "
-                 "silence_frames %llu audio_trimmed %llu audio_shifts %llu blanks %llu quick_restarts %llu "
+                 "silence_frames %llu audio_trimmed %llu audio_shifts %llu audio_late_skips %llu blanks %llu quick_restarts %llu "
                  "rej_16k %llu rej_lines %llu rej_other %llu rej_long %llu gaps_100ms %llu gap_max_ms %llu",
                  f->width, f->height, (unsigned long long)c.frames, (unsigned long long)c.frames_rejected,
                  (unsigned long long)c.ring_drops, (unsigned long long)c.id_gaps, (unsigned long long)c.audio_frames,
                  (unsigned long long)c.usb_ok, (unsigned long long)c.usb_timeouts, (unsigned long long)c.usb_errors,
                  (unsigned long long)c.starts, (unsigned long long)c.recoveries, (unsigned long long)c.protected_events,
-                 (unsigned long long)c.tx_reinits, (unsigned long long)s->silence_frames,
-                 (unsigned long long)s->audio_trimmed, (unsigned long long)s->audio_shifts, (unsigned long long)s->blanks,
+                 (unsigned long long)c.tx_reinits, (unsigned long long)s->ac.silence,
+                 (unsigned long long)s->ac.trimmed, (unsigned long long)s->ac.shifts,
+                 (unsigned long long)s->ac.late_skips, (unsigned long long)s->blanks,
                  (unsigned long long)c.quick_restarts, (unsigned long long)c.rej_block16k, (unsigned long long)c.rej_lines,
                  (unsigned long long)c.rej_other, (unsigned long long)c.rej_long,
                  (unsigned long long)c.gaps_100ms, (unsigned long long)c.gap_max_ms);
@@ -168,31 +167,12 @@ static void on_audio(void *ctx, const rs_audio_buffer *a)
 {
     struct ripsaw_src *s = ctx;
     if (a->rate != 48000 || a->channels != 2 || a->frames == 0) return;
-    /* timestamp of the first sample: now minus the buffer's duration */
-    uint64_t dur = (uint64_t)a->frames * 1000000000ull / a->rate;
     uint64_t now = os_gettime_ns();
-    uint64_t ts = now > dur ? now - dur : now;
-    const int16_t *pcm = a->pcm;
-    uint32_t frames = (uint32_t)a->frames;
     pthread_mutex_lock(&s->amu);
-    if (s->audio_end_ns && ts < s->audio_end_ns && s->audio_end_ns - ts <= RS_SHIFT_MAX_NS) {
-        if (s->last_was_fill) {
-            /* after a silence fill: drop the overlapping samples so the audio stays on real time
-             * (shifting would add the overlap as permanent delay at every stall) */
-            uint64_t skip = (s->audio_end_ns - ts) * 48000ull / 1000000000ull;
-            s->audio_trimmed += skip < frames ? skip : frames;
-            if (skip >= frames) { pthread_mutex_unlock(&s->amu); return; }
-            pcm += 2 * skip;
-            frames -= (uint32_t)skip;
-            dur = (uint64_t)frames * 1000000000ull / 48000ull;
-        } else {
-            s->audio_shifts++; /* arrival jitter: keep samples back to back */
-        }
-        ts = s->audio_end_ns;
-    }
-    s->audio_end_ns = ts + dur;
-    s->last_was_fill = 0;
-    emit_audio(s, pcm, frames, ts);
+    uint64_t ts;
+    uint32_t skip;
+    uint32_t n = rs_aclock_place(&s->ac, now, (uint32_t)a->frames, &ts, &skip);
+    if (n) emit_audio(s, a->pcm + 2 * skip, n, ts);
     pthread_mutex_unlock(&s->amu);
 }
 
@@ -202,27 +182,13 @@ static void ripsaw_video_tick(void *data, float seconds)
 {
     (void)seconds;
     struct ripsaw_src *s = data;
-    static const int16_t zeros[2 * 4800]; /* 100 ms of stereo silence */
+    static const int16_t zeros[2 * RS_AC_FILL_CHUNK]; /* 100 ms of stereo silence */
     uint64_t now = os_gettime_ns();
     int blank = 0;
     pthread_mutex_lock(&s->amu);
-    if (s->audio_end_ns && now > s->audio_end_ns + RS_FILL_AFTER_NS) {
-        if (now - s->audio_end_ns > RS_FILL_MAX_NS) {
-            s->audio_end_ns = 0; /* signal gone: stop filling; the next real audio starts fresh */
-        } else {
-            uint64_t upto = now - RS_FILL_AFTER_NS / 2; /* stay a little behind real time */
-            while (s->audio_end_ns + 1000000ull < upto) {
-                uint64_t gap = upto - s->audio_end_ns;
-                uint32_t n = (uint32_t)(gap * 48000ull / 1000000000ull);
-                if (n > 4800) n = 4800;
-                if (n == 0) break;
-                emit_audio(s, zeros, n, s->audio_end_ns);
-                s->audio_end_ns += (uint64_t)n * 1000000000ull / 48000ull;
-                s->silence_frames += n;
-                s->last_was_fill = 1;
-            }
-        }
-    }
+    uint64_t ats;
+    uint32_t n;
+    while ((n = rs_aclock_fill(&s->ac, now, &ats)) != 0) emit_audio(s, zeros, n, ats);
     long st = os_atomic_load_long(&s->state);
     uint64_t hold = s->opt_hold ? RS_HOLD_NS : 0;
     int no_picture = st != RS_STATE_STREAMING && st != RS_STATE_PROTECTED && st != RS_STATE_IDLE &&
@@ -277,7 +243,7 @@ static void on_state(void *ctx, rs_state st, int status, const char *detail)
         obs_source_output_video2(s->source, NULL);
         pthread_mutex_lock(&s->amu);
         s->last_video_ns = 0;
-        s->audio_end_ns = 0;
+        rs_aclock_reset(&s->ac);
         s->screen_shown = -1;
         pthread_mutex_unlock(&s->amu);
     }
