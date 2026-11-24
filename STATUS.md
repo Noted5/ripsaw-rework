@@ -251,4 +251,4 @@ New feature requests (user, 2026-11-22):
 ### Work block 2026-11-24 (evening): deeper USB queue (decision 017)
 - **After the cold replug (still on the hub; the user has no USB-C to USB-A 3 adapter):** 13 and then 23 rejected units per minute from the start. So it isn't only heat. `OBSERVED`
 - The internet runs over the dock's Ethernet (en10, about 150 KB/s while I measured) on the same hub as the card.
-- **Done:** 64 stream transfers in flight instead of 32 (16 ms of slack instead of 8; 64 was tested safe in decision 006). Tests pass and the plugin is built. **Not installed yet:** OBS has to be closed first.
+- **Done:** 64 stream transfers in flight instead of 32 (16 ms of slack instead of 8; 64 was tested safe in decision 006). Tests pass. **Installed 2026-11-24** (OBS closed). Check in the next transcript: "stream start: ..., 64 in flight".
