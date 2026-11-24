@@ -33,7 +33,7 @@ find_package(PkgConfig REQUIRED)
 pkg_get_variable(LIBUSB_PREFIX libusb-1.0 prefix)
 pkg_check_modules(LIBUSB REQUIRED libusb-1.0)
 
-add_library(obs-ripsaw MODULE src/plugin-main.c ${RS_CORE_SRC})
+add_library(obs-ripsaw MODULE src/plugin-main.c src/screen-render.c ${RS_CORE_SRC})
 set_target_properties(obs-ripsaw PROPERTIES
   BUNDLE TRUE
   BUNDLE_EXTENSION plugin
@@ -47,7 +47,8 @@ target_link_libraries(obs-ripsaw PRIVATE
   "${LIBUSB_PREFIX}/lib/libusb-1.0.a"
   "-F${OBS_APP}/Contents/Frameworks" "-framework libobs"
   "${OBS_APP}/Contents/Frameworks/obs-frontend-api.dylib"
-  "-framework IOKit" "-framework CoreFoundation" "-framework Security")
+  "-framework IOKit" "-framework CoreFoundation" "-framework Security"
+  "-framework CoreGraphics" "-framework CoreText")
 
 # data (locale) into Contents/Resources
 file(GLOB_RECURSE RS_LOCALE "${CMAKE_CURRENT_SOURCE_DIR}/data/locale/*.ini")
@@ -55,3 +56,9 @@ foreach(f ${RS_LOCALE})
   target_sources(obs-ripsaw PRIVATE ${f})
   set_source_files_properties(${f} PROPERTIES MACOSX_PACKAGE_LOCATION Resources/locale)
 endforeach()
+
+# status screen renderer check: renders PNGs and times a frame (no OBS needed)
+add_executable(render-screens tools/render-screens.c src/screen-render.c)
+target_include_directories(render-screens PRIVATE ${RS_ROOT}/src/core src)
+target_compile_options(render-screens PRIVATE -Wall -Wextra -Werror -Wno-unused-parameter)
+target_link_libraries(render-screens PRIVATE "-framework CoreFoundation" "-framework CoreGraphics" "-framework CoreText" "-framework ImageIO")

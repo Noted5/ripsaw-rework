@@ -273,3 +273,16 @@ New feature requests (user, 2026-11-22):
   - **Cause (`OBSERVED`):** at the 23:44:56 quit, OBS was between retries (console off, receiver not locked). The card was closed during the 2 s pause, so the stop sent nothing. The last LED writes, at 23:44:54, were the waiting pattern. The earlier quits at 18:51 and 19:08 happened with the card open, and those sent "off" (`81=00`).
   - **Fix:** if a stop comes while the card is closed, the session opens it once more and sends the stop preset. That is P1 (version guard 0x64) plus L2, the same packets as before; no new rules. New session test: no signal, stop in the pause, LED ends "off" with exactly one extra open. It fails without the fix.
   - **Tests:** test_session 88, test_aclock 14,877, test_core 1408, test_capture 62, test_parser 21, with 0 failures in the ASan/UBSan and TSan builds. **Installed 2026-11-25.**
+
+### Work block 2026-11-25: new status screens (decision 019)
+- **Design** chosen by the user over several mockup rounds (`docs/design/status-screens-mockup.html`):
+  - open layout with a large icon tile and a soft status-colour glow;
+  - system font and smoothed corners;
+  - 32 rounded shapes drifting at 60 fps;
+  - sentence-case copy.
+- **Built:** `plugins/obs-ripsaw/src/screen-render.c` (CoreGraphics/CoreText) and a 60 fps render thread in the plugin. Protected content now uses the native screen too.
+- **Checked:**
+  - `render-screens`: 26 checks, 0 failures, 1.2 ms per frame;
+  - core tests unchanged and passing;
+  - installed, and OBS showed the new "No signal" screen with moving shapes (console off), at 60/60 fps, OBS CPU meter 2.4 %.
+- **Not seen yet:** the other screens live (starting, unsupported mode, protected, card not found).

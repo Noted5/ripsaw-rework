@@ -14,6 +14,7 @@
 
 #include "aclock.h"
 #include "led.h"
+#include "screen-render.h"
 #include "screens.h"
 #include "session.h"
 #include "transcript.h"
@@ -41,12 +42,15 @@ struct ripsaw_src {
     pthread_mutex_t amu;
     rs_aclock ac;            /* audio timestamps (amu) */
     uint64_t last_video_ns;  /* when the last real frame was handed to OBS, 0 = none or blanked */
-    /* status screens (screens.h) shown while there is no picture */
+    /* status screens shown while there is no picture (screen-render.h, decision 019): video_tick picks
+     * the screen, a render thread draws it at 60 fps (drifting shapes) and hands the frames to OBS */
     int opt_screens, opt_hold;    /* settings: show status screens, hold the last frame on short stalls */
-    uint8_t *screen_buf;          /* 1920x1080 UYVY, allocated on first use */
-    int screen_shown;             /* rs_screen on screen now, -1 = none */
-    char screen_detail[64];
-    float scr_matrix[16], scr_min[3], scr_max[3]; /* screens are drawn in BT.709 full range */
+    pthread_mutex_t smu;          /* guards scr_want/scr_detail and orders screen vs. card frames */
+    int scr_want;                 /* rs_screen to show, -1 = none (smu) */
+    char scr_detail[96];          /* its detail line (smu) */
+    pthread_t scr_thread;
+    volatile long scr_run;
+    int scr_started;
     uint64_t blanks; /* counter for the log */
 };
 
@@ -108,6 +112,8 @@ static const char *ripsaw_get_name(void *unused)
 static void on_video(void *ctx, const rs_video_frame *f)
 {
     struct ripsaw_src *s = ctx;
+    /* while protected the session sends a generated frame; the native "Protected content" screen replaces it */
+    if (s->opt_screens && os_atomic_load_long(&s->state) == RS_STATE_PROTECTED) return;
     uint64_t now = os_gettime_ns();
     if (s->session && now >= s->next_stats_ns) {
         if (s->next_stats_ns) {
@@ -143,10 +149,12 @@ static void on_video(void *ctx, const rs_video_frame *f)
     memcpy(frame.color_matrix, s->matrix, sizeof s->matrix);
     memcpy(frame.color_range_min, s->range_min, sizeof s->range_min);
     memcpy(frame.color_range_max, s->range_max, sizeof s->range_max);
+    pthread_mutex_lock(&s->smu); /* the screen stops before the first card frame, never after it */
+    s->scr_want = -1;
     obs_source_output_video2(s->source, &frame);
+    pthread_mutex_unlock(&s->smu);
     pthread_mutex_lock(&s->amu);
     s->last_video_ns = frame.timestamp;
-    s->screen_shown = -1;
     pthread_mutex_unlock(&s->amu);
 }
 
@@ -191,8 +199,9 @@ static void ripsaw_video_tick(void *data, float seconds)
     while ((n = rs_aclock_fill(&s->ac, now, &ats)) != 0) emit_audio(s, zeros, n, ats);
     long st = os_atomic_load_long(&s->state);
     uint64_t hold = s->opt_hold ? RS_HOLD_NS : 0;
-    int no_picture = st != RS_STATE_STREAMING && st != RS_STATE_PROTECTED && st != RS_STATE_IDLE &&
-                     (s->last_video_ns == 0 || now - s->last_video_ns > hold);
+    int protected_now = st == RS_STATE_PROTECTED && s->opt_screens;
+    int no_picture = protected_now || (st != RS_STATE_STREAMING && st != RS_STATE_PROTECTED && st != RS_STATE_IDLE &&
+                                       (s->last_video_ns == 0 || now - s->last_video_ns > hold));
     if (no_picture && s->last_video_ns) {
         s->last_video_ns = 0;
         s->blanks++;
@@ -204,32 +213,67 @@ static void ripsaw_video_tick(void *data, float seconds)
         if (blank) obs_source_output_video2(s->source, NULL);
         return;
     }
-    /* status screen for the reason there is no picture; redrawn only when it changes */
-    char detail[64] = "";
+    /* status screen for the reason there is no picture; the render thread draws it */
+    char detail[96] = "";
     rs_input in = s->session ? rs_session_input(s->session, detail, sizeof detail) : RS_INPUT_NO_DEVICE;
-    rs_screen kind = in == RS_INPUT_NO_DEVICE ? RS_SCREEN_NO_DEVICE
-                     : in == RS_INPUT_NO_SIGNAL ? RS_SCREEN_NO_SIGNAL
+    rs_screen kind = protected_now                 ? RS_SCREEN_PROTECTED
+                     : in == RS_INPUT_NO_DEVICE    ? RS_SCREEN_NO_DEVICE
+                     : in == RS_INPUT_NO_SIGNAL    ? RS_SCREEN_NO_SIGNAL
                      : in == RS_INPUT_OUT_OF_RANGE ? RS_SCREEN_OUT_OF_RANGE
-                     : in == RS_INPUT_PROTECTED ? RS_SCREEN_PROTECTED
-                                                : RS_SCREEN_CONNECTING;
-    if ((int)kind == s->screen_shown && strcmp(detail, s->screen_detail) == 0) return;
-    if (!s->screen_buf) s->screen_buf = bmalloc(1920u * 1080u * 2u);
-    rs_make_screen(s->screen_buf, 1920, 1080, kind, detail[0] ? detail : NULL);
-    struct obs_source_frame2 frame;
-    memset(&frame, 0, sizeof frame);
-    frame.data[0] = s->screen_buf;
-    frame.linesize[0] = 1920 * 2;
-    frame.width = 1920;
-    frame.height = 1080;
-    frame.timestamp = now;
-    frame.format = VIDEO_FORMAT_UYVY;
-    frame.range = VIDEO_RANGE_FULL;
-    memcpy(frame.color_matrix, s->scr_matrix, sizeof s->scr_matrix);
-    memcpy(frame.color_range_min, s->scr_min, sizeof s->scr_min);
-    memcpy(frame.color_range_max, s->scr_max, sizeof s->scr_max);
-    obs_source_output_video2(s->source, &frame);
-    s->screen_shown = (int)kind;
-    snprintf(s->screen_detail, sizeof s->screen_detail, "%s", detail);
+                     : in == RS_INPUT_PROTECTED    ? RS_SCREEN_PROTECTED
+                                                   : RS_SCREEN_CONNECTING;
+    pthread_mutex_lock(&s->smu);
+    s->scr_want = (int)kind;
+    snprintf(s->scr_detail, sizeof s->scr_detail, "%s", detail);
+    pthread_mutex_unlock(&s->smu);
+}
+
+/* Draws the selected status screen at 60 fps while one is wanted; idles otherwise. */
+static void *screen_thread(void *data)
+{
+    struct ripsaw_src *s = data;
+    os_set_thread_name("ripsaw-screens");
+    rs_scr *r = NULL;
+    uint64_t t0 = os_gettime_ns(), next = 0;
+    while (os_atomic_load_long(&s->scr_run)) {
+        char detail[96];
+        pthread_mutex_lock(&s->smu);
+        int want = s->scr_want;
+        memcpy(detail, s->scr_detail, sizeof detail);
+        pthread_mutex_unlock(&s->smu);
+        if (want < 0) {
+            next = 0;
+            os_sleep_ms(15);
+            continue;
+        }
+        if (!r && !(r = rs_scr_create(1920, 1080))) {
+            blog(LOG_ERROR, "[obs-ripsaw] status screen renderer could not start");
+            os_sleep_ms(1000);
+            continue;
+        }
+        rs_scr_set(r, (rs_screen)want, detail);
+        uint64_t now = os_gettime_ns();
+        size_t stride = 0;
+        const uint8_t *px = rs_scr_frame(r, (double)(now - t0) / 1e9, &stride);
+        struct obs_source_frame2 frame;
+        memset(&frame, 0, sizeof frame);
+        frame.data[0] = (uint8_t *)px;
+        frame.linesize[0] = (uint32_t)stride;
+        frame.width = 1920;
+        frame.height = 1080;
+        frame.timestamp = now;
+        frame.format = VIDEO_FORMAT_BGRA;
+        frame.range = VIDEO_RANGE_FULL;
+        pthread_mutex_lock(&s->smu);
+        if (s->scr_want == want) obs_source_output_video2(s->source, &frame);
+        pthread_mutex_unlock(&s->smu);
+        next = next ? next + 16666667ull : now + 16666667ull; /* 60 fps */
+        uint64_t after = os_gettime_ns();
+        if (next > after) os_sleepto_ns(next);
+        else next = after;
+    }
+    rs_scr_destroy(r);
+    return NULL;
 }
 
 static void on_state(void *ctx, rs_state st, int status, const char *detail)
@@ -240,11 +284,13 @@ static void on_state(void *ctx, rs_state st, int status, const char *detail)
          detail ? detail : "");
     /* short stalls keep the last frame (video_tick blanks after RS_HOLD_NS); a stop blanks at once */
     if (st == RS_STATE_IDLE) {
+        pthread_mutex_lock(&s->smu);
+        s->scr_want = -1;
         obs_source_output_video2(s->source, NULL);
+        pthread_mutex_unlock(&s->smu);
         pthread_mutex_lock(&s->amu);
         s->last_video_ns = 0;
         rs_aclock_reset(&s->ac);
-        s->screen_shown = -1;
         pthread_mutex_unlock(&s->amu);
     }
 }
@@ -266,7 +312,11 @@ static void apply_options(struct ripsaw_src *s, obs_data_t *settings)
 {
     s->opt_screens = obs_data_get_bool(settings, "status_screens");
     s->opt_hold = obs_data_get_bool(settings, "hold_frame");
-    s->screen_shown = -1; /* redraw */
+    if (!s->opt_screens) { /* screens switched off: stop drawing them */
+        pthread_mutex_lock(&s->smu);
+        s->scr_want = -1;
+        pthread_mutex_unlock(&s->smu);
+    }
     if (s->session) {
         rs_session_set_led_enabled(s->session, obs_data_get_bool(settings, "led_status"));
         rs_session_set_led_off_on_stop(s->session, obs_data_get_bool(settings, "led_off_on_quit"));
@@ -301,11 +351,13 @@ static void *ripsaw_create(obs_data_t *settings, obs_source_t *source)
     struct ripsaw_src *s = bzalloc(sizeof *s);
     s->source = source;
     pthread_mutex_init(&s->amu, NULL);
-    s->screen_shown = -1;
-    video_format_get_parameters_for_format(VIDEO_CS_709, VIDEO_RANGE_FULL, VIDEO_FORMAT_UYVY, s->scr_matrix, s->scr_min,
-                                           s->scr_max);
+    pthread_mutex_init(&s->smu, NULL);
+    s->scr_want = -1;
     apply_color(s, settings);
     apply_options(s, settings);
+    os_atomic_set_long(&s->scr_run, 1);
+    s->scr_started = pthread_create(&s->scr_thread, NULL, screen_thread, s) == 0;
+    if (!s->scr_started) blog(LOG_ERROR, "[obs-ripsaw] could not start the status screen thread");
     /* capture card: show each frame as soon as it arrives instead of buffering for smooth timing (lower latency) */
     obs_source_set_async_unbuffered(source, true);
     char *edid = obs_module_file("ripsaw-edid.bin");
@@ -337,8 +389,12 @@ static void ripsaw_destroy(void *data)
         register_session(s->session, 0);
         rs_session_destroy(s->session); /* stops streaming (LED back to red) and joins threads */
     }
+    if (s->scr_started) {
+        os_atomic_set_long(&s->scr_run, 0);
+        pthread_join(s->scr_thread, NULL);
+    }
+    pthread_mutex_destroy(&s->smu);
     pthread_mutex_destroy(&s->amu);
-    if (s->screen_buf) bfree(s->screen_buf);
     bfree(s);
 }
 

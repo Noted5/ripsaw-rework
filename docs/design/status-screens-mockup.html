@@ -1,0 +1,353 @@
+<title>Ripsaw Status Screens</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap">
+<style>
+/* Layout: a short intro, three design directions as tabs, each showing the five screens as 16:9 frames.
+   The frames are drawn as SVG at 1920x1080, the same coordinates the plugin will draw with. */
+:root {
+  --bg: #f4f5f8;
+  --surface: #ffffff;
+  --fg: #15171c;
+  --muted: #5d6472;
+  --line: #e2e5ec;
+  --accent: #3a6fd8;
+  --tab-on: #15171c;
+  --tab-on-fg: #ffffff;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d0f13; --surface: #161920; --fg: #eef0f4; --muted: #9aa1ad; --line: #262a33;
+    --accent: #7aa6ff; --tab-on: #eef0f4; --tab-on-fg: #0d0f13; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d0f13; --surface: #161920; --fg: #eef0f4; --muted: #9aa1ad; --line: #262a33;
+  --accent: #7aa6ff; --tab-on: #eef0f4; --tab-on-fg: #0d0f13; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 15px; line-height: 1.45;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 64px;
+  letter-spacing: -0.01em;
+}
+.wrap { max-width: 1240px; margin: 0 auto; display: grid; gap: 24px; }
+header { display: grid; gap: 8px; }
+h1 { font-size: 28px; font-weight: 500; letter-spacing: -0.03em; line-height: 1.1; margin: 0; text-wrap: balance; }
+.lede { color: var(--muted); margin: 0; max-width: 68ch; }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.tab {
+  font: inherit; font-weight: 500; border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+  border-radius: 14px; padding: 10px 16px; cursor: pointer; display: grid; text-align: left; gap: 2px;
+}
+.tab small { color: var(--muted); font-weight: 400; font-size: 13px; }
+.tab[aria-selected="true"] { background: var(--tab-on); color: var(--tab-on-fg); border-color: var(--tab-on); }
+.tab[aria-selected="true"] small { color: inherit; opacity: .7; }
+.tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 16px; }
+figure { margin: 0; display: grid; gap: 8px; min-width: 0; }
+.frame { border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: #000; aspect-ratio: 16 / 9; max-width: 100%; }
+.frame svg { display: block; width: 100%; height: 100%; }
+figcaption { color: var(--muted); font-size: 13px; }
+figcaption b { color: var(--fg); font-weight: 500; }
+.big { grid-column: 1 / -1; }
+.note { color: var(--muted); font-size: 13px; margin: 0; }
+/* shapes drift: up to about 26 px, up to 16 degrees of turn and a slight swell, each on its own 5 to 9 s period */
+.fl { animation: drift var(--d) ease-in-out var(--dl) infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes drift {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  50% { transform: translate(var(--ax), var(--ay)) rotate(var(--r)) scale(1.06); }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Ripsaw status screens</h1>
+    <p class="lede">Direction C (open, no card) with A's colour glow, now with a soft background pattern. Three patterns to compare, plus the plain version. The pattern stays faint behind the text and picks up the status colour near the glow.</p>
+  </header>
+  <div class="tabs" role="tablist" aria-label="Background pattern">
+    <button class="tab" role="tab" id="tab-dots" aria-selected="true" data-dir="dots">Dots<small>Soft dot grid, fades toward the middle</small></button>
+    <button class="tab" role="tab" id="tab-shapes" aria-selected="false" data-dir="shapes">Shapes<small>Rounded shapes drifting at the edges</small></button>
+    <button class="tab" role="tab" id="tab-waves" aria-selected="false" data-dir="waves">Waves<small>Gentle wave lines in the glow colour</small></button>
+    <button class="tab" role="tab" id="tab-plain" aria-selected="false" data-dir="plain">No pattern<small>C with A's glow, for comparison</small></button>
+  </div>
+  <div class="grid" id="grid"></div>
+  <p class="note">Corners use 60 % smoothing (squircle) throughout; inner corners follow the outer radius minus the padding. Text is shown in the system font where available, Inter otherwise.</p>
+</div>
+
+<script>
+// ---- screens and copy (sentence case, one line of help, optional detail) ----
+const SCREENS = [
+  { id: "nosignal", name: "No signal", tone: "amber", icon: "cable",
+    title: "No signal", body: ["Check that the HDMI cable is connected", "and your console or PC is turned on."] },
+  { id: "range", name: "Unsupported mode", tone: "amber", icon: "monitor",
+    title: "Unsupported video mode", body: ["The card captures up to 1080p at 60 Hz.", "Set the source to 1080p or 720p."], detail: "Source: 3840 × 2160 at 60 Hz" },
+  { id: "connecting", name: "Connecting", tone: "blue", icon: "spinner",
+    title: "Starting the capture card", body: ["This takes a few seconds."] },
+  { id: "protected", name: "Protected content", tone: "rose", icon: "lock",
+    title: "Protected content", body: ["The source is sending HDCP-protected video,", "which can't be captured. Turn off HDCP in its settings."] },
+  { id: "nodevice", name: "Card not found", tone: "slate", icon: "usb",
+    title: "Capture card not found", body: ["Connect the Ripsaw to a USB 3 port.", "It's picked up automatically."] },
+];
+const TONES = {
+  dark:  { amber: "#F5B547", blue: "#6EA8FF", rose: "#FF7A8E", slate: "#A3AEC2" },
+  light: { amber: "#C7860E", blue: "#2F6FE0", rose: "#D93A54", slate: "#5E6B82" },
+};
+const FONT = `-apple-system, BlinkMacSystemFont, 'SF Pro Display', Inter, 'Helvetica Neue', Arial, sans-serif`;
+
+// ---- squircle path (corner smoothing, Figma-style) ----
+function squircle(x, y, w, h, r, s = 0.6) {
+  r = Math.min(r, w / 2, h / 2);
+  const p = Math.min((1 + s) * r, w / 2, h / 2);
+  const rad = d => d * Math.PI / 180;
+  const arcMeasure = 90 * (1 - s);
+  const arcLen = Math.sin(rad(arcMeasure / 2)) * r * Math.SQRT2;
+  const alpha = (90 - arcMeasure) / 2;
+  const p3p4 = r * Math.tan(rad(alpha / 2));
+  const beta = 45 * s;
+  const c = p3p4 * Math.cos(rad(beta));
+  const d = c * Math.tan(rad(beta));
+  const b = (p - arcLen - c - d) / 3;
+  const a = 2 * b;
+  const f = n => +n.toFixed(2);
+  return [
+    `M ${f(x + w - p)} ${f(y)}`,
+    `c ${f(a)} 0 ${f(a + b)} 0 ${f(a + b + c)} ${f(d)}`,
+    `a ${f(r)} ${f(r)} 0 0 1 ${f(arcLen)} ${f(arcLen)}`,
+    `c ${f(d)} ${f(c)} ${f(d)} ${f(b + c)} ${f(d)} ${f(a + b + c)}`,
+    `L ${f(x + w)} ${f(y + h - p)}`,
+    `c 0 ${f(a)} 0 ${f(a + b)} ${f(-d)} ${f(a + b + c)}`,
+    `a ${f(r)} ${f(r)} 0 0 1 ${f(-arcLen)} ${f(arcLen)}`,
+    `c ${f(-c)} ${f(d)} ${f(-(b + c))} ${f(d)} ${f(-(a + b + c))} ${f(d)}`,
+    `L ${f(x + p)} ${f(y + h)}`,
+    `c ${f(-a)} 0 ${f(-(a + b))} 0 ${f(-(a + b + c))} ${f(-d)}`,
+    `a ${f(r)} ${f(r)} 0 0 1 ${f(-arcLen)} ${f(-arcLen)}`,
+    `c ${f(-d)} ${f(-c)} ${f(-d)} ${f(-(b + c))} ${f(-d)} ${f(-(a + b + c))}`,
+    `L ${f(x)} ${f(y + p)}`,
+    `c 0 ${f(-a)} 0 ${f(-(a + b))} ${f(d)} ${f(-(a + b + c))}`,
+    `a ${f(r)} ${f(r)} 0 0 1 ${f(arcLen)} ${f(-arcLen)}`,
+    `c ${f(c)} ${f(-d)} ${f(b + c)} ${f(-d)} ${f(a + b + c)} ${f(-d)}`,
+    "Z",
+  ].join(" ");
+}
+
+// ---- line icons, drawn on a 48 x 48 grid (simple strokes, easy to redraw natively) ----
+function icon(kind, cx, cy, size, color, sw) {
+  const k = size / 48, t = `translate(${cx - size / 2} ${cy - size / 2}) scale(${k})`;
+  const st = `fill="none" stroke="${color}" stroke-width="${sw / k}" stroke-linecap="round" stroke-linejoin="round"`;
+  const g = inner => `<g transform="${t}" ${st}>${inner}</g>`;
+  switch (kind) {
+    case "cable": // HDMI plug and cable, crossed out
+      return g(`<path d="M12 9h24v8l-3.5 5h-17L12 17z"/><path d="M18 13h12"/><path d="M24 22v7c0 6 -4 9 -10 9h-2"/><path d="M8 6l34 36"/>`);
+    case "monitor":
+      return g(`<path d="${squircle(5, 8, 38, 26, 5, 0.6)}"/><path d="M18 42h12M24 34v8"/><path d="M24 15v8M24 27.5v.5"/>`);
+    case "spinner":
+      return g(`<circle cx="24" cy="24" r="16" opacity=".25"/><path d="M24 8a16 16 0 0 1 16 16"><animateTransform attributeName="transform" type="rotate" from="0 24 24" to="360 24 24" dur="1.1s" repeatCount="indefinite"/></path>`);
+    case "lock":
+      return g(`<path d="${squircle(9, 21, 30, 21, 6, 0.6)}"/><path d="M16 21v-5a8 8 0 0 1 16 0v5"/><path d="M24 29v5"/>`);
+    case "usb":
+      return g(`<path d="M24 5v30"/><path d="M19 10l5-5 5 5"/><path d="M24 26l-9-6v-5"/><path d="M24 22l9-6v-4"/><circle cx="15" cy="13" r="2.4"/><path d="M30.5 9.5h5v5h-5z"/><circle cx="24" cy="38.5" r="4"/>`);
+  }
+  return "";
+}
+
+// ---- text helpers ----
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+function lines(arr, x, y, size, lh, color, anchor = "middle", weight = 400) {
+  return arr.map((l, i) => `<text x="${x}" y="${y + i * lh}" text-anchor="${anchor}" font-family="${FONT}" font-size="${size}" font-weight="${weight}" fill="${color}" letter-spacing="-0.01em">${esc(l)}</text>`).join("");
+}
+function chip(text, cx, y, color, fill, stroke, size = 26) {
+  const w = Math.round(text.length * size * 0.56 + 56), h = size + 30;
+  return `<path d="${squircle(cx - w / 2, y, w, h, h / 2, 0.6)}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>` +
+    `<text x="${cx}" y="${y + h / 2 + size * 0.36}" text-anchor="middle" font-family="${FONT}" font-size="${size}" font-weight="500" fill="${color}" style="font-variant-numeric: tabular-nums">${esc(text)}</text>`;
+}
+function hexA(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`;
+}
+
+// ---- direction A: dark, frosted card, status glow ----
+function dirA(s, uid) {
+  const tone = TONES.dark[s.tone];
+  const pad = 72, textH = 74 + 46 * s.body.length + (s.detail ? 92 : 0);
+  const W = 1120, H = pad * 2 + Math.max(128, textH) + 8, x = (1920 - W) / 2, y = (1080 - H) / 2;
+  const R = 56, tile = 128, tileR = R - pad + 16 > 20 ? 36 : 36;
+  const tx = x + pad, ty = y + pad;
+  const textX = tx + tile + 48;
+  return `<svg viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(s.title)}">
+    <defs>
+      <radialGradient id="g${uid}" cx="50%" cy="46%" r="60%"><stop offset="0" stop-color="${hexA(tone, .22)}"/><stop offset=".55" stop-color="${hexA(tone, .05)}"/><stop offset="1" stop-color="rgba(0,0,0,0)"/></radialGradient>
+      <linearGradient id="bg${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14161B"/><stop offset="1" stop-color="#0C0D11"/></linearGradient>
+      <linearGradient id="card${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(255,255,255,.085)"/><stop offset="1" stop-color="rgba(255,255,255,.045)"/></linearGradient>
+      <filter id="sh${uid}" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="28" stdDeviation="40" flood-color="#000" flood-opacity=".45"/></filter>
+    </defs>
+    <rect width="1920" height="1080" fill="url(#bg${uid})"/>
+    <rect width="1920" height="1080" fill="url(#g${uid})"/>
+    <path d="${squircle(x, y, W, H, R)}" fill="url(#card${uid})" stroke="rgba(255,255,255,.10)" stroke-width="2" filter="url(#sh${uid})"/>
+    <path d="${squircle(tx, ty, tile, tile, tileR)}" fill="${hexA(tone, .14)}" stroke="${hexA(tone, .28)}" stroke-width="2"/>
+    ${icon(s.icon, tx + tile / 2, ty + tile / 2, 80, tone, 4)}
+    ${lines([s.title], textX, ty + 56, 60, 70, "#F3F4F7", "start", 500)}
+    ${lines(s.body, textX, ty + 122, 31, 46, "#A0A7B4", "start")}
+    ${s.detail ? `<g>${(() => { const w = Math.round(s.detail.length * 26 * 0.56 + 56), h = 56; const cy0 = ty + 122 + 46 * s.body.length - 8; return `<path d="${squircle(textX, cy0, w, h, 28)}" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.10)" stroke-width="1.5"/><text x="${textX + 28}" y="${cy0 + 37}" font-family="${FONT}" font-size="26" font-weight="500" fill="#D7DBE3">${esc(s.detail)}</text>`; })()}</g>` : ""}
+  </svg>`;
+}
+
+// ---- direction B: light, white card, soft shadow ----
+function dirB(s, uid) {
+  const tone = TONES.light[s.tone];
+  const W = 960, H = s.detail ? 600 : 520, x = (1920 - W) / 2, y = (1080 - H) / 2;
+  const R = 56, tile = 120, tileR = 34, cx = 960;
+  return `<svg viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(s.title)}">
+    <defs>
+      <linearGradient id="bg${uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F3F5F9"/><stop offset="1" stop-color="#E7EBF2"/></linearGradient>
+      <radialGradient id="blob${uid}" cx="30%" cy="20%" r="55%"><stop offset="0" stop-color="${hexA(tone, .16)}"/><stop offset="1" stop-color="rgba(255,255,255,0)"/></radialGradient>
+      <radialGradient id="blob2${uid}" cx="78%" cy="85%" r="50%"><stop offset="0" stop-color="rgba(140,160,210,.18)"/><stop offset="1" stop-color="rgba(255,255,255,0)"/></radialGradient>
+      <filter id="sh${uid}" x="-20%" y="-20%" width="140%" height="170%"><feDropShadow dx="0" dy="30" stdDeviation="44" flood-color="#1B2640" flood-opacity=".14"/><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#1B2640" flood-opacity=".06"/></filter>
+    </defs>
+    <rect width="1920" height="1080" fill="url(#bg${uid})"/>
+    <rect width="1920" height="1080" fill="url(#blob${uid})"/>
+    <rect width="1920" height="1080" fill="url(#blob2${uid})"/>
+    <path d="${squircle(x, y, W, H, R)}" fill="#FFFFFF" filter="url(#sh${uid})"/>
+    <path d="${squircle(cx - tile / 2, y + 72, tile, tile, tileR)}" fill="${hexA(tone, .10)}"/>
+    ${icon(s.icon, cx, y + 72 + tile / 2, 76, tone, 4)}
+    ${lines([s.title], cx, y + 72 + tile + 96, 58, 68, "#141821", "middle", 500)}
+    ${lines(s.body, cx, y + 72 + tile + 160, 30, 44, "#5A6272")}
+    ${s.detail ? chip(s.detail, cx, y + 72 + tile + 160 + 44 * s.body.length + 12, "#2B3240", "#F1F3F7", "#E3E7EE") : ""}
+  </svg>`;
+}
+
+// ---- direction C: dark, no card, big icon tile with soft rings ----
+function dirC(s, uid) {
+  const tone = TONES.dark[s.tone];
+  const cx = 960, tile = 184, tileR = 52, ty = s.detail ? 250 : 290;
+  const icy = ty + tile / 2;
+  return `<svg viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(s.title)}">
+    <defs>
+      <radialGradient id="bg${uid}" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#1A1D24"/><stop offset="1" stop-color="#0B0C0F"/></radialGradient>
+      <radialGradient id="halo${uid}" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="${hexA(tone, .20)}"/><stop offset="1" stop-color="rgba(0,0,0,0)"/></radialGradient>
+      <linearGradient id="tile${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${hexA(tone, .22)}"/><stop offset="1" stop-color="${hexA(tone, .10)}"/></linearGradient>
+    </defs>
+    <rect width="1920" height="1080" fill="url(#bg${uid})"/>
+    <ellipse cx="${cx}" cy="${icy}" rx="360" ry="300" fill="url(#halo${uid})"/>
+    <path d="${squircle(cx - tile / 2 - 34, ty - 34, tile + 68, tile + 68, tileR + 34)}" fill="none" stroke="${hexA(tone, .10)}" stroke-width="2"/>
+    <path d="${squircle(cx - tile / 2, ty, tile, tile, tileR)}" fill="url(#tile${uid})" stroke="${hexA(tone, .32)}" stroke-width="2"/>
+    ${icon(s.icon, cx, icy, 112, tone, 4.5)}
+    ${lines([s.title], cx, ty + tile + 120, 66, 76, "#F4F5F8", "middle", 500)}
+    ${lines(s.body, cx, ty + tile + 190, 32, 48, "#9EA5B2")}
+    ${s.detail ? chip(s.detail, cx, ty + tile + 190 + 48 * s.body.length + 14, "#D9DDE5", "rgba(255,255,255,.06)", "rgba(255,255,255,.10)") : ""}
+  </svg>`;
+}
+
+// ---- C + A glow + pattern ----
+function rng(seed) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
+// fixed shape list (same every time, so it can be copied into the plugin as constants)
+const SHAPES = (() => {
+  const r = rng(7), out = [], kinds = ["squircle", "circle", "plus", "ring", "pill"];
+  let tries = 0;
+  // seed one shape near each corner first, so the corners never look empty
+  const seeds = [[110, 100], [1810, 100], [110, 980], [1810, 980], [330, 70], [1590, 1010], [70, 560], [1850, 520]];
+  for (const [sx, sy] of seeds) {
+    out.push({ x: sx, y: sy, size: Math.round(32 + r() * 36), kind: kinds[Math.floor(r() * kinds.length)], rot: Math.round(r() * 90 - 45), tinted: r() < .45,
+      dur: +(5 + r() * 4).toFixed(1), delay: +(-r() * 9).toFixed(1), ax: Math.round(r() * 28 - 14), ay: Math.round(-12 - r() * 14), turn: Math.round(r() * 32 - 16) });
+  }
+  while (out.length < 32 && tries++ < 4000) {
+    const x = 40 + r() * 1840, y = 40 + r() * 1000, size = 24 + r() * 46;
+    if (x > 540 && x < 1380 && y > 170 && y < 910) continue;          // keep the middle clear
+    if (out.some(o => Math.hypot(o.x - x, o.y - y) < (o.size + size) * 1.25)) continue;
+    out.push({ x: Math.round(x), y: Math.round(y), size: Math.round(size), kind: kinds[Math.floor(r() * kinds.length)], rot: Math.round(r() * 90 - 45), tinted: r() < .45,
+      dur: +(5 + r() * 4).toFixed(1), delay: +(-r() * 9).toFixed(1), ax: Math.round(r() * 28 - 14), ay: Math.round(-12 - r() * 14), turn: Math.round(r() * 32 - 16) });
+  }
+  return out;
+})();
+function shapeSvg(o, tone) {
+  const col = o.tinted ? hexA(tone, .30) : "rgba(255,255,255,.10)";
+  const st = `fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round"`;
+  const h = o.size / 2;
+  let d;
+  switch (o.kind) {
+    case "squircle": d = `<path d="${squircle(-h, -h, o.size, o.size, o.size * .3)}" ${st}/>`; break;
+    case "circle": d = `<circle r="${h * .55}" fill="${col}"/>`; break;
+    case "plus": d = `<path d="M${-h * .6} 0H${h * .6}M0 ${-h * .6}V${h * .6}" ${st}/>`; break;
+    case "ring": d = `<circle r="${h * .8}" ${st}/>`; break;
+    case "pill": d = `<path d="${squircle(-h, -h * .38, o.size, o.size * .76, o.size * .38)}" ${st}/>`; break;
+  }
+  return `<g transform="translate(${o.x} ${o.y}) rotate(${o.rot})"><g class="fl" style="--d:${o.dur}s;--dl:${o.delay}s;--ax:${o.ax}px;--ay:${o.ay}px;--r:${o.turn}deg">${d}</g></g>`;
+}
+function pattern(kind, tone, uid) {
+  if (kind === "dots") {
+    let dots = "";
+    for (let y = 36; y < 1080; y += 48) for (let x = 36 + ((y / 48) % 2) * 24; x < 1920; x += 48) dots += `<circle cx="${x}" cy="${y}" r="2.6"/>`;
+    return `<g mask="url(#m${uid})" fill="rgba(255,255,255,.16)">${dots}</g><g mask="url(#mt${uid})" fill="${hexA(tone, .55)}">${dots}</g>`;
+  }
+  if (kind === "shapes") return `<g mask="url(#me${uid})">${SHAPES.map(o => shapeSvg(o, tone)).join("")}</g>`;
+  if (kind === "waves") {
+    let w = "";
+    for (let i = 0; i < 9; i++) {
+      const y0 = 60 + i * 120, amp = 22, len = 360, ph = (i % 2) * 180;
+      let d = `M ${-ph} ${y0}`;
+      for (let x = -ph; x < 1920 + len; x += len) d += ` q ${len / 4} ${-amp} ${len / 2} 0 t ${len / 2} 0`;
+      w += `<path d="${d}" fill="none" stroke="${i % 3 === 1 ? hexA(tone, .35) : "rgba(255,255,255,.10)"}" stroke-width="3" stroke-linecap="round"/>`;
+    }
+    return `<g mask="url(#m${uid})">${w}</g>`;
+  }
+  return "";
+}
+function dirMix(s, uid, kind) {
+  const tone = TONES.dark[s.tone];
+  const cx = 960, tile = 184, tileR = 52, ty = s.detail ? 250 : 290;
+  const icy = ty + tile / 2;
+  return `<svg viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(s.title)}">
+    <defs>
+      <linearGradient id="bg${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#15171C"/><stop offset="1" stop-color="#0B0C10"/></linearGradient>
+      <radialGradient id="glow${uid}" cx="50%" cy="42%" r="78%"><stop offset="0" stop-color="${hexA(tone, .075)}"/><stop offset=".3" stop-color="${hexA(tone, .045)}"/><stop offset=".65" stop-color="${hexA(tone, .015)}"/><stop offset="1" stop-color="rgba(0,0,0,0)"/></radialGradient>
+      <radialGradient id="fade${uid}" cx="50%" cy="48%" r="58%"><stop offset="0" stop-color="#000"/><stop offset=".42" stop-color="#000"/><stop offset=".75" stop-color="#fff"/><stop offset="1" stop-color="#666"/></radialGradient>
+      <radialGradient id="tfade${uid}" cx="50%" cy="44%" r="50%"><stop offset="0" stop-color="#000"/><stop offset=".45" stop-color="#000"/><stop offset=".62" stop-color="#555"/><stop offset="1" stop-color="#000"/></radialGradient>
+      <radialGradient id="efade${uid}" cx="50%" cy="50%" r="70%"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#d8d8d8"/></radialGradient>
+      <mask id="m${uid}"><rect width="1920" height="1080" fill="url(#fade${uid})"/></mask>
+      <mask id="mt${uid}"><rect width="1920" height="1080" fill="url(#tfade${uid})"/></mask>
+      <mask id="me${uid}"><rect width="1920" height="1080" fill="url(#efade${uid})"/></mask>
+      <radialGradient id="halo${uid}" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="${hexA(tone, .065)}"/><stop offset=".5" stop-color="${hexA(tone, .028)}"/><stop offset="1" stop-color="rgba(0,0,0,0)"/></radialGradient>
+      <linearGradient id="tile${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${hexA(tone, .24)}"/><stop offset="1" stop-color="${hexA(tone, .10)}"/></linearGradient>
+    </defs>
+    <rect width="1920" height="1080" fill="url(#bg${uid})"/>
+    ${pattern(kind, tone, uid)}
+    <rect width="1920" height="1080" fill="url(#glow${uid})"/>
+    <ellipse cx="${cx}" cy="${icy}" rx="440" ry="360" fill="url(#halo${uid})"/>
+    <path d="${squircle(cx - tile / 2 - 34, ty - 34, tile + 68, tile + 68, tileR + 34)}" fill="none" stroke="${hexA(tone, .12)}" stroke-width="2"/>
+    <path d="${squircle(cx - tile / 2, ty, tile, tile, tileR)}" fill="url(#tile${uid})" stroke="${hexA(tone, .34)}" stroke-width="2"/>
+    ${icon(s.icon, cx, icy, 112, tone, 4.5)}
+    ${lines([s.title], cx, ty + tile + 120, 66, 76, "#F4F5F8", "middle", 500)}
+    ${lines(s.body, cx, ty + tile + 190, 32, 48, "#A3AAB6")}
+    ${s.detail ? chip(s.detail, cx, ty + tile + 190 + 48 * s.body.length + 14, "#D9DDE5", "rgba(255,255,255,.07)", "rgba(255,255,255,.12)") : ""}
+  </svg>`;
+}
+const DIRS = { dots: (s, u) => dirMix(s, u, "dots"), shapes: (s, u) => dirMix(s, u, "shapes"), waves: (s, u) => dirMix(s, u, "waves"), plain: (s, u) => dirMix(s, u, "plain") };
+const grid = document.getElementById("grid");
+function render(dir) {
+  grid.innerHTML = SCREENS.map((s, i) => `
+    <figure class="${i === 0 ? "big" : ""}">
+      <div class="frame">${DIRS[dir](s, dir + i)}</div>
+      <figcaption><b>${s.name}</b> &middot; ${captionFor(s)}</figcaption>
+    </figure>`).join("");
+}
+function captionFor(s) {
+  return { nosignal: "receiver not locked: cable out or source off",
+           range: "locked, but a mode the card can't capture (shows the detected mode)",
+           connecting: "card found, starting (spinner turns)",
+           protected: "HDCP input, never captured",
+           nodevice: "card not on USB, retried every few seconds" }[s.id];
+}
+document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => {
+  document.querySelectorAll(".tab").forEach(o => o.setAttribute("aria-selected", String(o === t)));
+  render(t.dataset.dir);
+  try { localStorage.setItem("ripsaw-pattern", t.dataset.dir); } catch (e) {}
+}));
+let start = "shapes";
+
+document.querySelectorAll(".tab").forEach(o => o.setAttribute("aria-selected", String(o.dataset.dir === start)));
+render(start);
+</script>
