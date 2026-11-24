@@ -242,3 +242,8 @@ New feature requests (user, 2026-11-22):
   - Self-ended pauses: gaps_100ms 2, gap_max_ms 119. So pauses that heal between 100 and 150 ms are rare, and the 150 ms threshold isn't causing extra restarts. `OBSERVED`
 - **LED helper at 18:29:27:** it saw the card reappear, tried to open it, got ACCESS (OBS had it), and left it alone. Working as designed.
 - **User:** what did "broke" look like (the 11 s black-out, or something still wrong)? Try the card in a port on the Mac itself, not the dock/hub.
+- **Follow-up (18:50), user: "still broken now" (freezes, black/frozen, sound):**
+  - OBS was still receiving 60 fps. I looked at the preview (computer use, OBS read only). The Switch home menu showed at normal brightness. The dark frame seen before it was the game's own dimmed scene, not a fault.
+  - **Damaged frames are rising steeply:** 2–9 per minute in the first 20 min, then 12/19/16/19/21, then **40 per minute at 18:50**. Freezes come every 30–70 s. The card is getting worse as it runs, which fits heat or power. `INFERRED`
+  - **Sound:** at 18:44:53 OBS added 128 ms of audio buffering for the Ripsaw source (total 149 ms) after a restart. OBS never removes it until it restarts, so the sound stays about 0.15 s late. `OBSERVED`. A possible code follow-up: keep the audio timestamps steady across a restart so OBS doesn't add buffering.
+  - **Advised:** quit OBS, unplug the card and let it cool for 5–10 min, then plug it straight into the Mac, not the dock, and restart OBS.
