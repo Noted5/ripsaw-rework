@@ -286,3 +286,4 @@ New feature requests (user, 2026-11-22):
   - core tests unchanged and passing;
   - installed, and OBS showed the new "No signal" screen with moving shapes (console off), at 60/60 fps, OBS CPU meter 2.4 %.
 - **Not seen yet:** the other screens live (starting, unsupported mode, protected, card not found).
+- **User (2026-11-25):** "now everything works": the new screens are confirmed in OBS.
