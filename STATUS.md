@@ -247,3 +247,8 @@ New feature requests (user, 2026-11-22):
   - **Damaged frames are rising steeply:** 2–9 per minute in the first 20 min, then 12/19/16/19/21, then **40 per minute at 18:50**. Freezes come every 30–70 s. The card is getting worse as it runs, which fits heat or power. `INFERRED`
   - **Sound:** at 18:44:53 OBS added 128 ms of audio buffering for the Ripsaw source (total 149 ms) after a restart. OBS never removes it until it restarts, so the sound stays about 0.15 s late. `OBSERVED`. A possible code follow-up: keep the audio timestamps steady across a restart so OBS doesn't add buffering.
   - **Advised:** quit OBS, unplug the card and let it cool for 5–10 min, then plug it straight into the Mac, not the dock, and restart OBS.
+
+### Work block 2026-11-24 (evening): deeper USB queue (decision 017)
+- **After the cold replug (still on the hub; the user has no USB-C to USB-A 3 adapter):** 13 and then 23 rejected units per minute from the start. So it isn't only heat. `OBSERVED`
+- The internet runs over the dock's Ethernet (en10, about 150 KB/s while I measured) on the same hub as the card.
+- **Done:** 64 stream transfers in flight instead of 32 (16 ms of slack instead of 8; 64 was tested safe in decision 006). Tests pass and the plugin is built. **Not installed yet:** OBS has to be closed first.

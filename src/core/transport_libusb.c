@@ -121,7 +121,7 @@ static int usb_in(rs_transport *t, uint8_t ep, uint8_t *buf, size_t cap, size_t 
 
 /* ---- overlapped stream reader ---- */
 #define RS_INFLIGHT_MAX 64
-#define RS_INFLIGHT_DEFAULT 32
+#define RS_INFLIGHT_DEFAULT 64 /* 4 MiB, about 16 ms of 1080p60 (was 32 until 2026-11-24, decision 017) */
 #define RS_MAX_CONSEC_TIMEOUTS 16
 #define RS_MAX_CONSEC_ERRORS 64       /* failed transfers in a row (not timeouts) that end the stream */
 #define RS_MAX_EVENT_ERRORS 100       /* event-loop failures in a row before giving up on the transfers */
