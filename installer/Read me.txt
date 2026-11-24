@@ -1,0 +1,37 @@
+Ripsaw for OBS
+==============
+
+Capture from a Razer Ripsaw (RZ20-0178) in OBS Studio on a Mac with Apple silicon.
+Independent implementation, not made or supported by Razer or AVerMedia.
+
+What you need
+- A Mac with Apple silicon (M1 or later) running macOS 26 or later
+- OBS Studio 33 (obsproject.com)
+- The Ripsaw, connected to a USB 3 port
+
+Install
+1. Quit OBS.
+2. Double-click "Install.command". A Terminal window opens and walks you through it.
+   It asks one question: whether to install the LED helper (turns the card's LED off
+   when the card is plugged in and OBS isn't using it).
+3. Open OBS, click + under Sources and choose "Razer Ripsaw".
+
+If macOS says Install.command "can't be opened" or "Apple could not verify" it:
+  open System Settings > Privacy & Security, scroll down and click "Open Anyway",
+  then double-click Install.command again.
+  Or open Terminal and run:  zsh <drag Install.command here>
+
+What gets installed (your user account only, no admin password)
+- ~/Library/Application Support/obs-studio/plugins/obs-ripsaw.plugin   (OBS plugin)
+- ~/Library/Application Support/ripsaw/                                 (LED helper, ripsawctl tool)
+- ~/Library/LaunchAgents/local.ripsaw.led-agent.plist                   (only with the LED helper)
+- Logs go to ~/Library/Logs/obs-ripsaw/ (USB transcripts older than 14 days are deleted automatically)
+
+Settings
+All options are in the Razer Ripsaw source's Properties in OBS: LED on/off and brightness,
+LED off when OBS closes, console and Aux volume, status screens, colour range.
+
+Uninstall
+Double-click "Uninstall.command". It removes everything above (it asks before deleting the logs).
+
+Please don't share this package publicly: it contains data from Razer's driver.

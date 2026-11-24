@@ -49,7 +49,17 @@ target_compile_options(ripsaw_core PRIVATE ${RS_WARN} ${RS_SAN})
 
 # Real USB transport (libusb), kept separate so tests never need hardware.
 add_library(ripsaw_usb STATIC src/core/transport_libusb.c src/core/session.c)
-target_link_libraries(ripsaw_usb PUBLIC ripsaw_core PkgConfig::LIBUSB "-framework IOKit" "-framework CoreFoundation")
+# -DRS_STATIC_LIBUSB=ON: libusb linked in statically, so the tools run on a Mac without Homebrew
+# (scripts/make-installer.sh). The static library sets the minimum macOS (26.0, as for the plugin).
+option(RS_STATIC_LIBUSB "Link libusb statically (portable tools for the installer)" OFF)
+if(RS_STATIC_LIBUSB)
+  pkg_get_variable(RS_LIBUSB_PREFIX libusb-1.0 prefix)
+  target_include_directories(ripsaw_usb PUBLIC ${LIBUSB_INCLUDE_DIRS})
+  target_link_libraries(ripsaw_usb PUBLIC ripsaw_core "${RS_LIBUSB_PREFIX}/lib/libusb-1.0.a"
+    "-framework IOKit" "-framework CoreFoundation" "-framework Security")
+else()
+  target_link_libraries(ripsaw_usb PUBLIC ripsaw_core PkgConfig::LIBUSB "-framework IOKit" "-framework CoreFoundation")
+endif()
 target_compile_options(ripsaw_usb PRIVATE ${RS_WARN} ${RS_SAN})
 
 add_executable(ripsawctl src/tools/ripsawctl.c)

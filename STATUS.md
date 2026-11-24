@@ -287,3 +287,7 @@ New feature requests (user, 2026-11-22):
   - installed, and OBS showed the new "No signal" screen with moving shapes (console off), at 60/60 fps, OBS CPU meter 2.4 %.
 - **Not seen yet:** the other screens live (starting, unsupported mode, protected, card not found).
 - **User (2026-11-25):** "now everything works": the new screens are confirmed in OBS.
+
+### Work block 2026-11-25: installer package (decision 020)
+- **Built:** `scripts/make-installer.sh` produces "Ripsaw for OBS" (`Install.command`, `Uninstall.command`, `Read me.txt`, `payload/`). The zip is on the Desktop. The plugin, LED helper and `ripsawctl` are self-contained, with libusb linked in, arm64, macOS 26 or later.
+- **Tested** in a throwaway home folder (install, reinstall without the helper, uninstall). **Not tested** on a real second Mac.
