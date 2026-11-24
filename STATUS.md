@@ -227,3 +227,18 @@ New feature requests (user, 2026-11-22):
 - **Expected on the card:** about 455 ms per freeze instead of about 620. `INFERRED`, not measured yet.
 - **User:** play again, then quit OBS. I'll read "picture back", "gaps_100ms" and "gap_max_ms".
 - **Card temperature (user, 2026-11-23):** after about 1 h 42 min of play the case was "a bit hot, but bearable". `OBSERVED` by the user, not measured. In that session stalls did not rise with play time: most came in the first hour and almost none after 23:30. So heat probably isn't the main cause of the stalls. `INFERRED`
+
+### Work block 2026-11-24: "it broke while I was playing" (log read, OBS still running)
+- **Log:** OBS `2026-11-24 18-21-44.txt` (sha256 aa463e65…5fcddb2f) and transcript `transcript-2026-11-24-182147.txt`.
+- **18:29:06, the card reset itself.** `OBSERVED`
+  - A bulk transfer failed, then an HDCP read failed with LIBUSB_ERROR_IO, then the device was gone (NO_DEVICE).
+  - It came back at 18:29:13 in the **power-on state** (PCA out0=0x31 cfg1=0x89, "video: power-on state"). The plugin ran the full bring-up and was streaming again at 18:29:17. So the picture was gone for about 11 s.
+  - The last packets before it were reads only (R1/R2 HDCP polls, R9 pass-through reads). There was no write since the quick restart at 18:29:01, 5 s earlier.
+  - A reset to power-on that happens without any command points to power or the connection, not to a command. `INFERRED`
+- **Connection:** the card is behind a USB 3.1 hub (a dock), together with an AX88179A Ethernet adapter and another 4-port hub. It is allocated 2 W (400 mA). The user said it gets "a bit hot". A bus-power dip through the dock is the most likely cause. `INFERRED`
+- **Freezes:**
+  - Shorter, as planned: 23 freezes, median **466 ms** (297–507), against 626 before. `OBSERVED`
+  - But **more often:** 23 in 24 min, against 22 in 102 min. Rejected units also rose, to about 7 per minute against about 3 before. Rejects don't depend on the stall threshold, so the card itself sent more damaged frames this session.
+  - Self-ended pauses: gaps_100ms 2, gap_max_ms 119. So pauses that heal between 100 and 150 ms are rare, and the 150 ms threshold isn't causing extra restarts. `OBSERVED`
+- **LED helper at 18:29:27:** it saw the card reappear, tried to open it, got ACCESS (OBS had it), and left it alone. Working as designed.
+- **User:** what did "broke" look like (the 11 s black-out, or something still wrong)? Try the card in a port on the Mac itself, not the dock/hub.
