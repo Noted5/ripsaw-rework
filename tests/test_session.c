@@ -557,6 +557,34 @@ static void test_led_on_quit(int off_option)
 }
 
 /* Brightness slider (batch L3): presets go out scaled; a change while capturing applies within 100 ms. */
+/* Console off: the session waits between retries with the card closed. Quitting then must still
+ * turn the LED off (2026-11-25: it stayed on the waiting pattern). */
+static void test_led_off_on_quit_without_signal(void)
+{
+    fake_card c; card_init(&c);
+    c.reg[0x20][0x6A] = 0x00; /* receiver not locked */
+    host h;
+    g_led = 1;
+    g_retry_ms = 2000;
+    rs_session *s = start(&c, &h);
+    g_led = 0;
+    g_retry_ms = 50;
+    if (!s) return;
+    rs_session_set_led_off_on_stop(s, 1);
+    WAIT_FOR(log_has(&h, "not ready to stream"), 3000);
+    sleep_ms(200); /* now in the 2 s pause, card closed */
+    pthread_mutex_lock(&c.mu);
+    CHECK(c.reg[0x10][0x81] != 0x00); /* waiting pattern shown, not off */
+    pthread_mutex_unlock(&c.mu);
+    int opens = atomic_load(&c.opens);
+    rs_session_destroy(s);
+    pthread_mutex_lock(&c.mu);
+    CHECK(c.reg[0x10][0x80] == 0xF1 && c.reg[0x10][0x81] == 0x00); /* preset "off" */
+    pthread_mutex_unlock(&c.mu);
+    CHECK(atomic_load(&c.opens) == opens + 1); /* opened once more for the LED */
+    CHECK(atomic_load(&c.refused) == 0);
+}
+
 static void test_led_brightness(void)
 {
     fake_card c; card_init(&c);
@@ -603,6 +631,7 @@ int main(void)
     test_monitor_hotplug_does_not_freeze_the_picture();
     test_led_on_quit(0);
     test_led_on_quit(1);
+    test_led_off_on_quit_without_signal();
     test_led_brightness();
     unlink(g_tr);
     printf("%d checks, %d failures\n", checks, failures);

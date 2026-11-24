@@ -529,6 +529,38 @@ static int stream_once(rs_session *s, const rs_batch *go)
     return out;
 }
 
+/* Opens the transcript and the card (host-injected transport in tests). */
+static void open_card(rs_session *s, int *st, const char **detail)
+{
+    if (s->cfg.open_transport) {
+        s->t = s->cfg.open_transport(s->cfg.open_ctx, s->log, st);
+    } else {
+        rs_usb_info info;
+        s->t = rs_usb_open(s->log, &info, st, detail);
+        if (s->t) { pthread_mutex_lock(&s->mu); s->usb_speed = info.speed; pthread_mutex_unlock(&s->mu); }
+    }
+    s->led_cur = -1;
+}
+
+/* Stop requested while the card was closed (between retries, e.g. console off): open it once more
+ * for the stop LED preset. Same packets as the in-attempt path, behind the P1 version guard. */
+static void led_stop_closed(rs_session *s)
+{
+    if (s->cfg.no_led) return;
+    transcript_rotate_closed(s);
+    s->log = fopen(s->transcript_path, "a");
+    if (!s->log) return;
+    int st = RS_OK;
+    const char *detail = NULL;
+    open_card(s, &st, &detail);
+    if (s->t) {
+        uint8_t ver = 0;
+        if (rs_fpga_read_version(s->t, &ver) == RS_OK && ver == 0x64) led_update(s, RS_LEDSTATE_STOPPED);
+        else slog(s, "LED on stop: FPGA version check failed, LED left alone");
+    }
+    close_attempt(s);
+}
+
 /* One attempt: open, bring up, stream until stop or failure. Returns the failure status
  * (RS_OK when stopped on request). */
 static int run_attempt(rs_session *s)
@@ -540,14 +572,7 @@ static int run_attempt(rs_session *s)
     int st = RS_OK;
     const char *detail = NULL;
     FLAG_SET(s->protected_flag, 0); /* a previous attempt may have ended on HDCP without protected_wait (unplug, stop) */
-    if (s->cfg.open_transport) {
-        s->t = s->cfg.open_transport(s->cfg.open_ctx, s->log, &st);
-    } else {
-        rs_usb_info info;
-        s->t = rs_usb_open(s->log, &info, &st, &detail);
-        if (s->t) { pthread_mutex_lock(&s->mu); s->usb_speed = info.speed; pthread_mutex_unlock(&s->mu); }
-    }
-    s->led_cur = -1;
+    open_card(s, &st, &detail);
     if (!s->t) {
         slog(s, "open failed: %s %s", rs_status_name(st), detail ? detail : "");
         if (st == RS_ERR_NO_DEVICE || st == RS_OK) set_input(s, RS_INPUT_NO_DEVICE, NULL);
@@ -685,10 +710,14 @@ static void *worker(void *ctx)
                                 CFSTR("Ripsaw capture"), &pm);
 #endif
     unsigned fails = 0; /* consecutive attempts without streaming */
+    int led_stopped = 0;
     while (!FLAG_GET(s->stop_req)) {
         uint64_t starts_before = CNT_GET(starts);
         int r = run_attempt(s);
-        if (FLAG_GET(s->stop_req)) led_update(s, RS_LEDSTATE_STOPPED); /* red steady like power-on, or off (host option) */
+        if (FLAG_GET(s->stop_req) && s->t) { /* red steady like power-on, or off (host option) */
+            led_update(s, RS_LEDSTATE_STOPPED);
+            led_stopped = 1;
+        }
         close_attempt(s);
         if (FLAG_GET(s->stop_req)) break;
         fails = (CNT_GET(starts) != starts_before || s->retry_soon) ? 1 : fails + 1;
@@ -699,6 +728,7 @@ static void *worker(void *ctx)
         /* first retry after a stream ended (stall, mode change, signal loss): 100 ms; then the normal pace */
         msleep_interruptible(s, fails == 1 ? 100 : (s->cfg.retry_ms ? s->cfg.retry_ms : 2000));
     }
+    if (!led_stopped) led_stop_closed(s); /* stopped between retries: the card was closed (2026-11-25) */
 #ifdef __APPLE__
     if (pm) IOPMAssertionRelease(pm);
 #endif

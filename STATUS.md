@@ -263,3 +263,13 @@ New feature requests (user, 2026-11-22):
   The deeper queue (decision 017) fits this result. The card had also cooled, so heat or power can't be fully ruled out as a contributor. `INFERRED`
 - **22:12:30:** a three-in-a-row stall could not restart quickly because the receiver was not locked, so the picture was back only after 45 s. It looks like the console signal dropped. Ask the user.
 - **Audio delay found and fixed (decision 018):** OBS buffering grew 21 → 149 → 298 → 960 ms (max) because of two plugin timing bugs: the silence fill never stopped, and late audio was stamped in the past. The fix is the new `src/core/aclock.c` with `tests/test_aclock.c`. All tests pass in both builds. **Installed 2026-11-24** (OBS closed). Next session: OBS should log no "adding … audio buffering" for the Ripsaw after the start, and the new counter `audio_late_skips` should appear in the stats line.
+
+### Work block 2026-11-25: user checks, LED-off-on-quit fix
+- **User confirmed by ear/eye (2026-11-24/25):**
+  - Aux / 3.5 mm input: sound reaches OBS;
+  - "Console volume" sliders: working;
+  - LED brightness slider in OBS: working.
+- **User:** "turn the LED off when OBS closes" worked before but not any more.
+  - **Cause (`OBSERVED`):** at the 23:44:56 quit, OBS was between retries (console off, receiver not locked). The card was closed during the 2 s pause, so the stop sent nothing. The last LED writes, at 23:44:54, were the waiting pattern. The earlier quits at 18:51 and 19:08 happened with the card open, and those sent "off" (`81=00`).
+  - **Fix:** if a stop comes while the card is closed, the session opens it once more and sends the stop preset. That is P1 (version guard 0x64) plus L2, the same packets as before; no new rules. New session test: no signal, stop in the pause, LED ends "off" with exactly one extra open. It fails without the fix.
+  - **Tests:** test_session 88, test_aclock 14,877, test_core 1408, test_capture 62, test_parser 21, with 0 failures in the ASan/UBSan and TSan builds. Plugin built; **not installed:** OBS is running.
