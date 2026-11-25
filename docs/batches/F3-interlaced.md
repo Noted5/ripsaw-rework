@@ -1,6 +1,6 @@
 # Batch F3: interlaced input (1080i, later 480i / 576i) (proposal)
 
-Status: **proposal, waiting for the user (approval, and a source that can output interlaced video). Nothing sent.**
+Status: **parked 2026-11-25: the user has no source that outputs 1080i. Nothing sent; EDID v1 unchanged. Resume when a PS5/PS4/PS3 or TV box is available.**
 
 ## What we know
 - **FPGA codes** (driver `CLFE3::SetVideoInputFormat`, `OBSERVED` in code):

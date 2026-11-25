@@ -373,3 +373,11 @@ New feature requests (user, 2026-11-22):
 - **Console run:** each 1080p60 frame arrives over 16.2 ms (median), and the next starts 0.07 ms later. So the card streams at line pace and doesn't burst a stored frame.
 - **With the earlier 31 ms minimum:** the card adds at most about 15 ms. So the card doesn't hold a frame, and there is no card-side lag to remove (`INFERRED`). Details in `docs/batches/LAT-lag-measurement.md`.
 - **Left from the list:** interlaced support.
+- **Interlaced: parked.**
+  - The plan is in `docs/batches/F3-interlaced.md`. From the driver: FPGA FR codes 1 = 60i and 4 = 50i, and an interlaced source arrives as one unit per field.
+  - The user has no source that outputs 1080i (the Switch and the Mac can't), so nothing was built or sent.
+  - The interlaced flag of the plugin's EDID stays off.
+- **The 2026-11-25 list is complete:**
+  - done: EDID, colour range, frame-rate note;
+  - answered: lag (no card-side lag) and CEC (not usable);
+  - parked: interlaced.
