@@ -122,3 +122,38 @@ A **poll** is a one-byte CEC frame that contains only an address header. Every C
   - IO 0x4D probably latches only when its interrupt mask (IO 0x50) is set, and we didn't set it;
   - so "acknowledged", "not acknowledged" and "transmitter never started" all look the same here. `INFERRED`
 - **Next possible step (not proposed yet):** set the CEC interrupt mask on the IO map (0x50) so the result latches. That is an IO-map write next to the video interrupts. Given CEC's small benefit, I recommend stopping CEC here unless the user wants it.
+
+## C4 proposal: let the result latch (needs approval)
+**Facts:**
+- IO 0x40, 0x41 and 0x4C–0x51 all read 0x00 now (R1, `captures/transcripts/2026-11-25-145243-cec-c4-ioreads.txt`). `OBSERVED`
+- The Razer driver's interrupt setup writes IO 0x4F = 00 and 0x50 = 00, so it keeps the CEC masks off. It also sets other masks (0x46 = 0x10 at one point, later 0x00), and it polls IO 0x41 instead of using an interrupt pin (emulator trace, spec §5.5 item 9). `OBSERVED`
+- Layout, from Linux `adv7604.c` (`INFERRED`):
+  - the CEC interrupt block is IO 0x4C raw, 0x4D status, 0x4E clear and 0x50 mask (INT1);
+  - bits: 0 = transmit done and acknowledged, 1 = arbitration lost, 2 = retries used up (no acknowledge), 3 = frame received;
+  - on the ADV7604 the bit order of the clear register is reversed relative to status;
+  - status bits are valid only while their mask bit is set.
+
+**Packets:**
+
+| Step | Packet | Meaning |
+|---|---|---|
+| guard | IO 0x4C–0x50 = 00, CEC map = C1 values (transmit buffer 00 or the F8/01 left by C3) | |
+| I-MASK | `01 20 01 50 0F` | CEC interrupt mask on, all 4 CEC events |
+| C-PWR | `01 40 01 2A 3F` | as before |
+| poll to 4, then to 8 | C-TXB4/8, C-TXL, C-TXGO, C-TXOFF (as in C3) | watch IO 0x4C, IO 0x4D and CEC 0x14 for 500 ms each |
+| listen 60 s | C-RX, then C-RXOFF (as in C2) | the user switches the console off and on; watch IO 0x4D bit 3 and CEC 0x25 |
+| I-CLR | `01 20 01 4E 0F` | clear the latched CEC status bits |
+| I-MASK0 | `01 20 01 50 00` | mask back to 00 (the power-on value, and the driver's value) |
+| C-OFF | `01 40 01 2A 3E` | as before |
+
+**How to read the result:**
+- bit 0: a console acknowledged, so the line is **wired**;
+- bit 2 with no-acknowledge counts in 0x14: nobody answered;
+- bit 1: something is wrong on the line;
+- still nothing with the mask on: the CEC engine isn't running on this board, and CEC stops.
+
+**Risk (low to moderate):**
+- With the mask on, a CEC event also drives the ADV7604's INT1 pin. Where that pin goes on this board is unknown. The Windows driver polls instead of using it, which suggests nothing on the card depends on it (`INFERRED`).
+- The mask is on for about 70 s, and it is cleared and turned back off at the end.
+- The video interrupt masks (0x46, 0x4B, 0x5F, …) are not touched.
+- A replug resets everything.
