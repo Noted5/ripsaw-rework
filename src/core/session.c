@@ -301,7 +301,8 @@ static int protected_wait(rs_session *s, unsigned w, unsigned h)
     int enc = 1, r = RS_OK;
     while (!FLAG_GET(s->stop_req) && enc) {
         led_update(s, RS_LEDSTATE_PROTECTED);
-        if (s->cb.on_video) { rs_video_frame vf = {f, n, w, h, rs_monotonic_ns(), 0}; s->cb.on_video(s->cb.ctx, &vf); }
+        if (s->cb.on_video) { uint64_t now_ns = rs_monotonic_ns();
+            rs_video_frame vf = {f, n, w, h, now_ns, 0, now_ns}; s->cb.on_video(s->cb.ctx, &vf); }
         msleep_interruptible(s, 500);
         if ((r = rs_rx_read_hdcp(s->t, &enc)) != RS_OK) break;
     }
@@ -455,7 +456,7 @@ static int stream_once(rs_session *s, const rs_batch *go)
             last_id = fi.id;
             have_id = 1;
             if (s->cb.on_video && !FLAG_GET(s->protected_flag)) {
-                rs_video_frame vf = {frame, fi.len, s->mode.width, s->mode.height, fi.t_ns, fi.id};
+                rs_video_frame vf = {frame, fi.len, s->mode.width, s->mode.height, fi.t_ns, fi.id, fi.t_start_ns};
                 s->cb.on_video(s->cb.ctx, &vf);
             }
         }

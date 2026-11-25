@@ -38,6 +38,7 @@ typedef struct {
     unsigned width, height;
     uint64_t t_ns; /* monotonic time the frame was completed */
     uint8_t id;    /* card frame id (1..255) */
+    uint64_t t_start_ns; /* monotonic time the frame's first bytes arrived (= t_ns for generated frames) */
 } rs_video_frame;
 
 typedef struct {

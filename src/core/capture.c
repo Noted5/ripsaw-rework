@@ -74,7 +74,9 @@ uint8_t *rs_ring_begin(rs_ring *r)
     return s;
 }
 
-void rs_ring_commit(rs_ring *r, size_t len, uint8_t id, uint64_t t_ns)
+void rs_ring_commit(rs_ring *r, size_t len, uint8_t id, uint64_t t_ns) { rs_ring_commit_span(r, len, id, t_ns, t_ns); }
+
+void rs_ring_commit_span(rs_ring *r, size_t len, uint8_t id, uint64_t t_start_ns, uint64_t t_ns)
 {
     pthread_mutex_lock(&r->mu);
     if (r->writing) {
@@ -83,6 +85,7 @@ void rs_ring_commit(rs_ring *r, size_t len, uint8_t id, uint64_t t_ns)
         fi->id = id;
         fi->seq = r->seq++;
         fi->t_ns = t_ns;
+        fi->t_start_ns = t_start_ns;
         r->count++;
         r->writing = false;
         pthread_cond_signal(&r->cv);
@@ -179,6 +182,7 @@ static void asm_begin(void *c, const rs_unit_header *h)
     a->fill = 0;
     a->overflow = false;
     a->id = h->id;
+    a->slot_start_ns = a->clock_ns();
 }
 
 static void asm_data(void *c, const uint8_t *p, size_t n)
@@ -236,7 +240,7 @@ static void asm_end(void *c, const rs_unit_trailer *t)
         default: a->st.rej_other++; break;
         }
     } else {
-        rs_ring_commit(a->ring, a->fill, a->id, a->clock_ns());
+        rs_ring_commit_span(a->ring, a->fill, a->id, a->slot_start_ns, a->clock_ns());
         a->st.frames_ok++;
         __atomic_store_n(&a->st.bad_run, 0u, __ATOMIC_RELAXED);
         a->slot = NULL;

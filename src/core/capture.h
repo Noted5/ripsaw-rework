@@ -16,6 +16,7 @@ typedef struct {
     uint8_t id;       /* unit id from the stream header */
     uint64_t seq;     /* 0, 1, 2, ... in commit order */
     uint64_t t_ns;    /* host monotonic time at completion */
+    uint64_t t_start_ns; /* host monotonic time the unit's header was parsed (first bytes arrived) */
 } rs_frame_info;
 
 /* `slots` frames of up to `frame_size` bytes each. NULL on failure. */
@@ -26,6 +27,8 @@ void rs_ring_destroy(rs_ring *r);
  * dropped (counted) so the producer never blocks. */
 uint8_t *rs_ring_begin(rs_ring *r);
 void rs_ring_commit(rs_ring *r, size_t len, uint8_t id, uint64_t t_ns);
+/* As rs_ring_commit, also recording when the unit started (rs_ring_commit uses t_ns for both). */
+void rs_ring_commit_span(rs_ring *r, size_t len, uint8_t id, uint64_t t_start_ns, uint64_t t_ns);
 void rs_ring_abort(rs_ring *r);
 
 /* Consumer: copy the oldest frame into buf (capacity cap). Waits up to
@@ -69,6 +72,7 @@ typedef struct {
     size_t fill;
     bool overflow;
     uint8_t id;
+    uint64_t slot_start_ns; /* when the current unit's header was parsed */
     uint64_t (*clock_ns)(void);
     void (*side_cb)(void *ctx, const uint8_t *p, size_t n); /* optional: side-block (audio) bytes */
     void *side_ctx;

@@ -115,7 +115,10 @@ static void test_assembler_commits_only_complete_valid_frames(void)
     uint8_t buf[FS];
     rs_frame_info fi;
     CHECK(rs_ring_pop(r, buf, sizeof buf, &fi, 0) && fi.id == 1 && memcmp(buf, pay, FS) == 0 && fi.t_ns > 1000);
+    CHECK(fi.t_start_ns > 1000 && fi.t_start_ns < fi.t_ns); /* header time, before completion */
+    uint64_t first_end = fi.t_ns;
     CHECK(rs_ring_pop(r, buf, sizeof buf, &fi, 0) && fi.id == 4 && fi.seq == 1);
+    CHECK(fi.t_start_ns > first_end && fi.t_start_ns < fi.t_ns);
     CHECK(!rs_ring_pop(r, buf, sizeof buf, &fi, 0));
     rs_ring_destroy(r);
 }
