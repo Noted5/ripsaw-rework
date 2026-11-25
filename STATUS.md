@@ -362,3 +362,14 @@ New feature requests (user, 2026-11-22):
   - The state was restored, and only approved writes were sent.
   - **Conclusion (`INFERRED`):** the CEC engine doesn't run on this board, most likely because the pin or the clock is not wired.
   - **CEC is dropped.** Next on the list: the read-only lag measurement.
+
+### Work block 2026-11-25: lag measurement (read-only)
+- **Built:**
+  - `t_start_ns` (first-byte time) in the assembler, with a test;
+  - `ripsawctl lagtrace [--all]`;
+  - `tools/latency/vsync-counter.swift` (counter with Apple presented times);
+  - `tools/latency/lag-join.py`.
+- **Mac as the source:** blocked by HDCP (macOS encrypts its output to the card), so not pursued. The Mac now names the display "Ripsaw rework".
+- **Console run:** each 1080p60 frame arrives over 16.2 ms (median), and the next starts 0.07 ms later. So the card streams at line pace and doesn't burst a stored frame.
+- **With the earlier 31 ms minimum:** the card adds at most about 15 ms. So the card doesn't hold a frame, and there is no card-side lag to remove (`INFERRED`). Details in `docs/batches/LAT-lag-measurement.md`.
+- **Left from the list:** interlaced support.
