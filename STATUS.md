@@ -322,7 +322,7 @@ New feature requests (user, 2026-11-22):
 
   The plugin builds.
 - **Not done:**
-  - not installed yet: OBS was running;
+  - installed 2026-11-25 (OBS closed): signature OK, arm64, new EDID code and text present;
   - not tried on the card.
 - **User to do:**
   1. Quit OBS so it can be installed.
