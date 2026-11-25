@@ -1,6 +1,6 @@
 # Batch C: is the HDMI IN CEC line wired? (proposal)
 
-Status: **R13 and C2 approved by the user 2026-11-25 ("Approve both"). C1 run. C2 held: the power-on values differ from the proposal (see "C1 result"). A corrected C2 needs a new approval.**
+Status: **R13 and C2 approved by the user 2026-11-25 ("Approve both"). C1 run. Corrected C2 (power 3F/3E, guard on the exact C1 values) approved by the user 2026-11-25 ("Approve corrected").**
 
 ## What we know
 - The Razer driver has no CEC code: no "CEC" string in `Ripsawx64.sys` or the `.ax` files (case-sensitive search, 2026-11-25). `OBSERVED`
@@ -76,3 +76,13 @@ These are left out on purpose:
 - **Differences from the proposal:**
   1. **0x2A = 0x3E, not 0x00.** Only bit 0 (power) is clear. Writing 0x01 would also clear bits 1–5, whose meaning is unknown. Linux only sets bit 0. **Correction:** C-PWR `01 40 01 2A 3F` (power-on value plus bit 0) and C-OFF `01 40 01 2A 3E` (back to the exact power-on value).
   2. **0x27 = 0x10 and 0x28 = 0xFF.** Address slot 0 is enabled with logical address 15 (0xF). That is the chip's own reset default, not ours. Address 15 is the broadcast / "unregistered" address, and nobody sends a direct message to it. So the filter matches only broadcasts, and CEC devices never acknowledge broadcasts (`INFERRED` from the CEC rules). It is probably what lets the chip receive broadcasts at all. The guard in the proposal (0x27 bits 4–6 = 0) would have stopped here. **Correction:** the guard requires exactly the C1 values for 0x11, 0x26, 0x27, 0x28, 0x29 and 0x2A, and 0x27–0x29 are still never written.
+
+## C2 run (2026-11-25 14:43–14:48, `captures/transcripts/2026-11-25-144348-cec-c2-listen.txt`, sha256 9c274f3e9d1b6298…)
+- **Guard:** passed (exact C1 values).
+- **Sent:** C-PWR 3F, C-RX 01, then C-RXOFF 00 and C-OFF 3E. One of each, 4 writes in total, all OK, 0 refused.
+- **Afterwards:** the CEC map reads back exactly the C1 values. `OBSERVED`
+- **Result: 0 frames in 300 s.** CEC 0x25 stayed 0. `OBSERVED`
+- **Not settled yet:**
+  - whether the console was switched off and on with its HDMI-CEC option on during the window (ask the user);
+  - whether this chip receives broadcasts with the default filter and without the soft reset (`INFERRED` only).
+- So "not wired" is **not** proven yet.

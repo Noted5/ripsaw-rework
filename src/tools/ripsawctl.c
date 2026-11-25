@@ -176,16 +176,18 @@ static int cec_cmd(rs_transport *t, int seconds)
     uint8_t regs[0x30];
     int r = cec_dump(t, regs);
     if (r != RS_OK || seconds == 0) return r == RS_OK ? 0 : 1;
-    /* guard: block powered down, receive off, transmit off, no logical address */
-    if ((regs[0x2A] & 1) || (regs[0x26] & 1) || (regs[0x11] & 1) || (regs[0x27] & 0x70)) {
-        printf("guard: CEC block not in its power-on state (0x2A=%02X 0x26=%02X 0x11=%02X 0x27=%02X). Nothing sent.\n",
-               regs[0x2A], regs[0x26], regs[0x11], regs[0x27]);
+    /* guard: exactly the power-on values read in C1 (2026-11-25): powered down, receive and transmit
+     * off, the chip's default address filter (slot 0 = 15, broadcasts only) */
+    if (regs[0x2A] != 0x3E || regs[0x26] != 0x00 || regs[0x11] != 0x00 || regs[0x27] != 0x10 || regs[0x28] != 0xFF ||
+        regs[0x29] != 0x0F) {
+        printf("guard: CEC block not in its power-on state (0x2A=%02X 0x26=%02X 0x11=%02X 0x27=%02X 0x28=%02X 0x29=%02X). Nothing sent.\n",
+               regs[0x2A], regs[0x26], regs[0x11], regs[0x27], regs[0x28], regs[0x29]);
         return 1;
     }
     signal(SIGINT, on_sigint);
     g_stop = 0;
-    r = rs_i2c_write8(t, CEC, 0x2A, 0x01); /* C-PWR */
-    printf("C-PWR (0x2A := 01): %s\n", rs_status_name(r));
+    r = rs_i2c_write8(t, CEC, 0x2A, 0x3F); /* C-PWR */
+    printf("C-PWR (0x2A := 3F): %s\n", rs_status_name(r));
     if (r == RS_OK) { r = rs_i2c_write8(t, CEC, 0x26, 0x01); printf("C-RX (0x26 := 01): %s\n", rs_status_name(r)); }
     unsigned frames = 0;
     if (r == RS_OK) {
@@ -220,7 +222,7 @@ static int cec_cmd(rs_transport *t, int seconds)
     }
     /* always back to the power-on state */
     int r1 = rs_i2c_write8(t, CEC, 0x26, 0x00); /* C-RXOFF */
-    int r2 = rs_i2c_write8(t, CEC, 0x2A, 0x00); /* C-OFF */
+    int r2 = rs_i2c_write8(t, CEC, 0x2A, 0x3E); /* C-OFF: power-on value */
     printf("C-RXOFF: %s, C-OFF: %s. Frames received: %u\n", rs_status_name(r1), rs_status_name(r2), frames);
     uint8_t after[0x30];
     cec_dump(t, after);

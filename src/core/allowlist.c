@@ -129,12 +129,13 @@ static const rs_allow_entry ALLOW[] = {
     {"E-SPA", 0x01, 5, {0x01, 0x32, 0x01, 0x76, 0x9F}}, /* repeater 0x76: SPA location */
     {"E-EN", 0x01, 5, {0x01, 0x32, 0x01, 0x77, 0x01}},  /* repeater 0x77: EDID on port A */
     {"E-HPD", 0x01, 5, {0x01, 0x74, 0x01, 0x02, 0x76}}, /* PCA9539A pin 2 := 1 (hot-plug pulse) */
-    /* Batch C2 (docs/batches/C-cec-listen.md), approved by the user 2026-11-25: ADV7604 CEC map
-     * (0x80 -> wire 0x40), listen only. No logical address, no transmit registers. */
-    {"C-PWR", 0x01, 5, {0x01, 0x40, 0x01, 0x2A, 0x01}},   /* CEC power up */
+    /* Batch C2 (docs/batches/C-cec-listen.md), approved by the user 2026-11-25, corrected after C1
+     * (approved again the same day): ADV7604 CEC map (0x80 -> wire 0x40), listen only. Power bit
+     * only (power-on value 0x3E), no logical address, no transmit registers. */
+    {"C-PWR", 0x01, 5, {0x01, 0x40, 0x01, 0x2A, 0x3F}},   /* CEC power up: 0x3E | bit 0 */
     {"C-RX", 0x01, 5, {0x01, 0x40, 0x01, 0x26, 0x01}},    /* receive enable / re-arm */
     {"C-RXOFF", 0x01, 5, {0x01, 0x40, 0x01, 0x26, 0x00}}, /* receive off */
-    {"C-OFF", 0x01, 5, {0x01, 0x40, 0x01, 0x2A, 0x00}},   /* CEC power down */
+    {"C-OFF", 0x01, 5, {0x01, 0x40, 0x01, 0x2A, 0x3E}},   /* CEC power down: back to 0x3E */
 };
 
 static uint8_t edid_image[256];
