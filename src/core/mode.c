@@ -1,6 +1,8 @@
 /* Input video mode detection and FPGA format codes (see mode.h). */
 #include "mode.h"
 
+#include <math.h>
+
 #include "ripsaw.h"
 
 unsigned rs_mode_fps(unsigned tmds_mhz, unsigned htotal, unsigned vtotal)
@@ -88,4 +90,18 @@ int rs_rx_read_cp_lines(rs_transport *t, unsigned *value)
     if (r != RS_OK) return r;
     *value = ((unsigned)(hi & 0x3F) << 8) | lo;
     return RS_OK;
+}
+
+int rs_rate_mismatch(unsigned fps, int ntsc, unsigned num, unsigned den, double *repeat_s)
+{
+    if (repeat_s) *repeat_s = 0;
+    if (!fps || !num || !den) return -1;
+    double src = ntsc ? fps * 1000.0 / 1001.0 : (double)fps, out = (double)num / den;
+    double hi = src > out ? src : out, lo = src > out ? out : src;
+    double k = floor(hi / lo + 0.5);
+    if (k < 1) k = 1;
+    double beat = fabs(hi - lo * k); /* per second, in the faster stream's frames */
+    if (beat <= lo * 1e-5) return 0; /* well under one frame per hour at these rates */
+    if (repeat_s) *repeat_s = 1.0 / beat;
+    return 1;
 }

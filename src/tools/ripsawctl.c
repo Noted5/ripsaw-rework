@@ -27,6 +27,7 @@
  *   ripsawctl glset REG VAL --send  one GL730 write (hex); must be on the allowlist (G2/G3/G4)
  *   ripsawctl codecinit --send      batch C1: TI AIC3101 codec start-up (reset pulse + 16 writes, guarded)
  *   ripsawctl audiomux --send       batch M1: PCA9539A P0 0x72 -> 0x71 (HDMI audio source, guarded)
+ *   (EDID_FILE / FILE may be the word "rework": the built-in "Ripsaw rework" EDID)
  *   ripsawctl up [EDID_FILE]        full bring-up (libripsaw rs_bringup): video, audio, pass-through; only missing steps
  *   ripsawctl txaudio --send        batch T5: HDMI mode + pass-through audio (guarded)
  *   ripsawctl txup --send           pass-through bring-up T1 -> T2 -> T3 if the transmitter is down and a monitor is present
@@ -57,6 +58,7 @@
 #include "batch_t.h"
 #include "tx.h"
 #include "bringup.h"
+#include "edid.h"
 #include "session.h"
 #include "latency.h"
 #include "batch_p.h"
@@ -225,7 +227,9 @@ static int cmd_session(int nargs, const char **args, const char *tpath)
         tpath = tdef;
     }
     const char *twe = getenv("RS_TX_WATCH");
-    rs_session_config cfg = {nargs == 2 ? args[1] : "re/extracted/edid_0x56e00.bin", tpath, 0, twe && strcmp(twe, "0") == 0, getenv("RS_LED") && strcmp(getenv("RS_LED"), "0") == 0, NULL, NULL};
+    const char *earg = nargs == 2 ? args[1] : "re/extracted/edid_0x56e00.bin";
+    int erework = strcmp(earg, "rework") == 0;
+    rs_session_config cfg = {erework ? NULL : earg, tpath, 0, twe && strcmp(twe, "0") == 0, getenv("RS_LED") && strcmp(getenv("RS_LED"), "0") == 0, NULL, NULL, erework};
     rs_session_callbacks cb = {sess_video, sess_audio, sess_state, sess_log, &ss};
     rs_session *s = rs_session_create(&cfg, &cb);
     if (!s) { fprintf(stderr, "session create failed (EDID file missing or not verified)\n"); return 1; }
@@ -294,7 +298,7 @@ static int cmd_latency(int nargs, const char **args, const char *tpath)
         strftime(tdef, sizeof tdef, "captures/transcripts/%Y-%m-%d-%H%M%S-latency.txt", &tmv);
         tpath = tdef;
     }
-    rs_session_config cfg = {"re/extracted/edid_0x56e00.bin", tpath, 0, 0, 1, NULL, NULL};
+    rs_session_config cfg = {"re/extracted/edid_0x56e00.bin", tpath, 0, 0, 1, NULL, NULL, 0};
     rs_session_callbacks cb = {lat_video, NULL, sess_state, NULL, &ls};
     rs_session *s = rs_session_create(&cfg, &cb);
     if (!s) { fprintf(stderr, "session create failed\n"); return 1; }
@@ -360,7 +364,7 @@ static int cmd_cycles(int nargs, const char **args, const char *tpath)
     uint64_t total_frames = 0;
     for (long k = 1; k <= n; k++) {
         uint64_t frames = 0;
-        rs_session_config cfg = {"re/extracted/edid_0x56e00.bin", tpath, 0, 0, 1, NULL, NULL};
+        rs_session_config cfg = {"re/extracted/edid_0x56e00.bin", tpath, 0, 0, 1, NULL, NULL, 0};
         rs_session_callbacks cb = {cyc_video, NULL, NULL, NULL, &frames};
         rs_session *s = rs_session_create(&cfg, &cb);
         if (!s) { printf("cycle %ld: create failed\n", k); return 1; }
@@ -479,8 +483,10 @@ int main(int argc, char **argv)
         if (*e1 || *e2 || greg > 0x7F || gaddr > 0xFF) return usage();
     } else if (is_up) {
         if (nargs > 1) return usage();
-        int er = rs_edid_load(nargs == 1 ? args[0] : "re/extracted/edid_0x56e00.bin", edid);
-        if (er != RS_OK) { fprintf(stderr, "EDID file missing or not the verified Ripsaw EDID (%s)\n", rs_status_name(er)); return 1; }
+        int er = RS_OK;
+        if (nargs == 1 && strcmp(args[0], "rework") == 0) rs_edid_rework_build(edid);
+        else er = rs_edid_load(nargs == 1 ? args[0] : "re/extracted/edid_0x56e00.bin", edid);
+        if (er != RS_OK) { fprintf(stderr, "EDID file missing or not a pinned EDID (%s)\n", rs_status_name(er)); return 1; }
     } else if (is_txwatch) {
         char *e = NULL;
         if (nargs != 1) return usage();
@@ -520,18 +526,23 @@ int main(int argc, char **argv)
         if (nargs != 1 || (strcmp(args[0], "--dry-run") != 0 && strcmp(args[0], "--send") != 0)) return usage();
     } else if (is_edid) {
         if (nargs != 2 || (strcmp(args[0], "--dry-run") != 0 && strcmp(args[0], "--send") != 0)) return usage();
-        FILE *ef = fopen(args[1], "rb");
-        if (!ef) { perror(args[1]); return 1; }
-        size_t got = fread(edid, 1, sizeof edid, ef);
-        int extra = fgetc(ef);
-        fclose(ef);
+        size_t got = sizeof edid;
+        int extra = EOF;
+        if (strcmp(args[1], "rework") == 0) rs_edid_rework_build(edid);
+        else {
+            FILE *ef = fopen(args[1], "rb");
+            if (!ef) { perror(args[1]); return 1; }
+            got = fread(edid, 1, sizeof edid, ef);
+            extra = fgetc(ef);
+            fclose(ef);
+        }
         unsigned char md[CC_SHA256_DIGEST_LENGTH];
         CC_SHA256(edid, (CC_LONG)got, md);
         char hex[2 * CC_SHA256_DIGEST_LENGTH + 1];
         for (int k = 0; k < CC_SHA256_DIGEST_LENGTH; k++) snprintf(hex + 2 * k, 3, "%02x", md[k]);
-        if (got != 256 || extra != EOF || strcmp(hex, RS_RIPSAW_EDID_SHA256) != 0) {
-            fprintf(stderr, "EDID file must be the 256-byte Ripsaw EDID (sha256 %s); got %zu bytes, sha256 %s\n",
-                    RS_RIPSAW_EDID_SHA256, got, hex);
+        if (got != 256 || extra != EOF || rs_edid_identify(edid, 256) == RS_EDID_UNKNOWN) {
+            fprintf(stderr, "EDID must be a pinned 256-byte image (Razer %s or rework %s); got %zu bytes, sha256 %s\n",
+                    RS_RIPSAW_EDID_SHA256, RS_REWORK_EDID_SHA256, got, hex);
             return 1;
         }
     } else if (is_dump) {

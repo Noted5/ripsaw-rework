@@ -97,6 +97,43 @@ Host access to the I²C chips is tunnelled through the card (`I2CSubSend` / `I2C
 - `INFERRED`: the driver writes the "Razer Ripsaw" EDID into the HDMI receiver's EDID RAM at start-up and on hot-plug (`doHDMIEdidHotPlug`; skipped in "Factory Mode"). How it is written is not yet known.
 - Copies of the blobs are in `re/extracted/` (git-ignored, Razer data).
 
+### 3.1 "Ripsaw rework" EDID (our own, decision 021)
+Built by `rs_edid_rework_build()` (`src/core/edid.c`) from the public EDID 1.3 and CEA-861 / HDMI 1.4 layouts. No bytes come from the Razer image. SHA-256 `f6237bfcd32601685165eedb2c9b59118ff0387e223ad6e81c4c2d07bc9fa0e2`, pinned in `src/core/edid.h`. `tests/test_edid.c` decodes it back.
+
+What it says, and why:
+- **Identity:** maker code `RSW`, which is not in the UEFI PNP registry (checked 2026-11-25, 2,557 entries). Product 0x0001, serial 0, week 48 of 2026, EDID 1.3. Display name "Ripsaw rework" (the name field holds at most 13 characters).
+- **Picture limits:** the FPGA has codes only up to 1920 × 1080 at 60 Hz (§ FPGA registers 0x01/0x02, `OBSERVED`), and the receiver passes 8-bit 4:2:2 to it (IO 0x03 = 0x80, `OBSERVED`). So the EDID offers nothing above 1080p60 and no deep colour, HDR, 4:2:0, HDMI Forum block (HDMI 2.x, ALLM, VRR) or interlaced modes. The plugin rejects interlaced input today.
+- **Base block:**
+  - preferred timing 1080p60 (148.5 MHz), second timing 720p60 (74.25 MHz), both CEA timings with +H/+V sync;
+  - range limits V 23–61 Hz, H 15–68 kHz, pixel clock up to 150 MHz;
+  - standard timings 1920 × 1080 and 1280 × 720 at 60 Hz; established timing 640 × 480 at 60 Hz;
+  - BT.709 primaries with D65 white, gamma 2.2;
+  - image size 1600 × 900 mm, screen size 160 × 90 cm.
+- **CEA extension:**
+  - **Video, 14 entries, progressive only:**
+
+    | Resolution | VICs |
+    |---|---|
+    | 1080p | 16 (60, native), 31 (50), 34 (30), 33 (25), 32 (24) |
+    | 720p | 4 (60), 19 (50), 62 (30), 61 (25) |
+    | 480p | 2, 3 |
+    | 576p | 17, 18 |
+    | VGA | 1 |
+
+    Each maps to an approved FPGA code pair (batch F/F2). 720p30 and 720p25 have not been captured yet.
+  - **Audio:** LPCM, 2 channels, 32 / 44.1 / 48 kHz, 16-bit; speakers front left/right. This is what the card handles today.
+  - **Colour formats:** YCbCr 4:4:4 and 4:2:2 are flagged as supported, in addition to RGB, which is mandatory. Sending 4:2:2 saves the receiver one conversion.
+  - **HDMI VSDB:**
+    - physical address 1.0.0.0;
+    - no deep colour;
+    - maximum TMDS clock 150 MHz;
+    - content type "Game" supported (CNC3);
+    - no latency fields.
+  - **Video capability block:** RGB and YCbCr quantization range selectable (QS = QY = 1). The source then states full or limited range in its AVI InfoFrame. `INFERRED`: the receiver's colour conversion follows the AVI range, so the colour range setting should match more often. To be checked on the card with a console.
+  - **Layout constraint:** the HDMI VSDB physical address must stay at EDID byte 0x9F. That is the value of the approved E-SPA write (repeater 0x76 := 0x9F), so batch E sends exactly the same packets apart from the EDID bytes. The 14 video entries are sized for this.
+- **How it is loaded:** batch E, unchanged. E-EDID bytes are accepted only while a pinned image is registered: the Razer image or this one.
+- **When it is loaded:** batch E runs only while the card's video is down, at the first bring-up after power-on. A different choice therefore applies after the card is replugged. After each bring-up the session reads EDID bytes 8–11, 127 and 255 (R4 reads) and logs which EDID the card holds.
+
 ## 4. Transport and command catalogue
 
 Ghidra 12.2 project: `~/Code/ripsaw-build/ghidra/ripsaw` (not in git). Addresses below are Ghidra VAs.

@@ -20,7 +20,7 @@ PIN=e01e7501a633651b6a0fbc865ca1a128c55685ccc2572c38aa498b14502fab6b
 
 echo "== tests (debug build, sanitizers)"
 cmake --build "$B/main" -j8 2>&1 | grep -E ' error' && exit 1
-for t in test_core test_capture test_parser test_session test_aclock; do
+for t in test_core test_capture test_parser test_session test_aclock test_edid; do
   "$B/main/$t" >/dev/null 2>&1 || { echo "test failed: $t"; exit 1; }
 done
 echo "all tests pass"

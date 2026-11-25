@@ -13,6 +13,7 @@
 #include <unistd.h>
 
 #include "allowlist.h"
+#include "edid.h"
 #include "session.h"
 #include "transport.h"
 
@@ -281,12 +282,13 @@ static char g_tr[1024];
 static unsigned g_retry_ms = 50;
 static int g_tx_watch = 0;
 static int g_led = 0;
+static int g_rework = 0; /* 1: the built-in "Ripsaw rework" EDID instead of the Razer file */
 
 static rs_session *start(fake_card *c, host *h)
 {
     memset(h, 0, sizeof *h);
     pthread_mutex_init(&h->mu, NULL);
-    rs_session_config cfg = {g_edid, g_tr, g_retry_ms, !g_tx_watch, !g_led, fake_open, c};
+    rs_session_config cfg = {g_rework ? NULL : g_edid, g_tr, g_retry_ms, !g_tx_watch, !g_led, fake_open, c, g_rework};
     rs_session_callbacks cb = {h_video, h_audio, h_state, h_log, h};
     rs_session *s = rs_session_create(&cfg, &cb);
     CHECK(s != NULL);
@@ -608,13 +610,41 @@ static void test_led_brightness(void)
     CHECK(atomic_load(&c.refused) == 0);
 }
 
+
+/* EDID choice: the session reports which EDID the card holds, and a different choice waits for a
+ * replug (batch E runs only on a cold card). */
+static void test_edid_reported(int preload_rework)
+{
+    fake_card c; card_init(&c);
+    if (preload_rework) rs_edid_rework_build(c.reg[0x36]);
+    int saved = g_rework;
+    g_rework = 1;
+    host h;
+    rs_session *s = start(&c, &h);
+    g_rework = saved;
+    if (!s) return;
+    WAIT_FOR(atomic_load(&h.video) >= 10, 3000);
+    if (preload_rework) {
+        CHECK(log_has(&h, "EDID on the card: Ripsaw rework"));
+        CHECK(!log_has(&h, "after the card is replugged"));
+        CHECK(rs_session_edid_active(s) == RS_EDID_REWORK);
+    } else {
+        CHECK(log_has(&h, "EDID on the card: unknown; Ripsaw rework applies after the card is replugged"));
+        CHECK(rs_session_edid_active(s) == RS_EDID_UNKNOWN);
+    }
+    CHECK(rs_session_set_edid(s, 1) == RS_OK);
+    CHECK(rs_session_set_edid(s, 0) == RS_ERR_STATE); /* no Razer file in this session */
+    rs_session_destroy(s);
+    CHECK(atomic_load(&c.refused) == 0);
+}
+
 int main(void)
 {
     const char *src = getenv("RS_SOURCE_DIR");
     snprintf(g_edid, sizeof g_edid, "%s/re/extracted/edid_0x56e00.bin", src ? src : RS_SOURCE_DIR);
     if (access(g_edid, R_OK) != 0) {
-        printf("SKIP: verified EDID image not found (%s); session tests need the local, uncommitted file\n", g_edid);
-        return 0;
+        printf("note: Razer EDID file not found (%s): running every test with the Ripsaw rework EDID\n", g_edid);
+        g_rework = 1;
     }
     snprintf(g_tr, sizeof g_tr, "/tmp/libripsaw-test-session-%d.txt", (int)getpid());
     unlink(g_tr);
@@ -633,6 +663,8 @@ int main(void)
     test_led_on_quit(1);
     test_led_off_on_quit_without_signal();
     test_led_brightness();
+    test_edid_reported(1);
+    test_edid_reported(0);
     unlink(g_tr);
     printf("%d checks, %d failures\n", checks, failures);
     return failures != 0;

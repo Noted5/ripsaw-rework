@@ -21,7 +21,8 @@ typedef struct {
     int tx_hdmi_audio; /* HDMI mode + audio enabled now */
 } rs_bringup_report;
 
-/* Checks a 256-byte EDID image against the pinned SHA-256 of the verified Ripsaw EDID. */
+/* Checks a 256-byte EDID image against the pinned SHA-256 values: the verified Razer image or
+ * "Ripsaw rework" (edid.h). Batch E writes nothing else. */
 int rs_edid_verify(const uint8_t *edid, size_t len);
 
 /* Loads and verifies the EDID file. Returns RS_OK, or RS_ERR_ARG / RS_ERR_MISMATCH. */

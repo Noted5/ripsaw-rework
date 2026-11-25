@@ -30,6 +30,12 @@ int rs_rx_read_cp_lines(rs_transport *t, unsigned *value);
  * -1 for an unsupported mode (interlaced, unknown size or rate). Pure. */
 int rs_mode_fpga_codes(const rs_mode *m, uint8_t *res, uint8_t *fr);
 
+/* OBS's output rate (num/den) against the source rate (fps, ntsc = the 1000/1001 rate). Returns 0 when
+ * every source frame lands evenly (same rate, or a whole multiple either way: 60 -> 30, 30 -> 60) and
+ * sets *repeat_s = 0; otherwise 1 and *repeat_s = seconds between two repeated (or skipped) frames.
+ * Returns -1 for an unknown rate. Pure. */
+int rs_rate_mismatch(unsigned fps, int ntsc, unsigned num, unsigned den, double *repeat_s);
+
 /* Reads HDMI 0x06 (twice, must agree within 1 MHz), 0x07-0x0B, 0x1E-0x1F, 0x26-0x27. */
 int rs_rx_read_mode(rs_transport *t, rs_mode *m);
 

@@ -56,7 +56,7 @@ typedef struct {
 } rs_session_callbacks;
 
 typedef struct {
-    const char *edid_path;       /* verified Ripsaw EDID image (required) */
+    const char *edid_path;       /* verified Razer EDID file (required unless edid_rework is set) */
     const char *transcript_path; /* USB transcript file (NULL: a default under /tmp) */
     unsigned retry_ms;           /* delay between recovery attempts (0: 2000 ms) */
     int no_tx_watch;             /* 1: do not supervise the pass-through */
@@ -65,6 +65,7 @@ typedef struct {
      * (RS_ERR_NO_DEVICE when there is no card) on failure. */
     struct rs_transport *(*open_transport)(void *ctx, FILE *transcript, int *status);
     void *open_ctx;
+    int edid_rework;             /* 1: load the "Ripsaw rework" EDID (edid.h); edid_path may then be NULL */
 } rs_session_config;
 
 typedef struct {
@@ -102,6 +103,14 @@ void rs_session_set_led_off_on_stop(rs_session *s, int on);
  * capturing, otherwise at the next LED change. Any thread. */
 void rs_session_set_led_brightness(rs_session *s, int pct);
 void rs_session_set_tx_watch(rs_session *s, int on);
+/* EDID for the next time the card is brought up (it is written only while the card's video is
+ * down, so a change applies after the card is replugged). rework 0 needs the Razer file from
+ * the config. Returns RS_OK or RS_ERR_STATE (no Razer image loaded). */
+int rs_session_set_edid(rs_session *s, int rework);
+/* Rate of the picture being captured now: returns 1 and sets fps/ntsc while streaming, else 0. */
+int rs_session_input_rate(rs_session *s, unsigned *fps, int *ntsc);
+/* EDID found on the card at the last bring-up (rs_edid_kind from edid.h; 0 before the first). */
+int rs_session_edid_active(rs_session *s);
 /* Card picture adjustment (batch S1): brightness -128..127 (0), contrast and saturation 0..255 (128).
  * Applied by the worker within 100 ms and again after every bring-up. Any thread. */
 void rs_session_set_picture(rs_session *s, int brightness, int contrast, int saturation);

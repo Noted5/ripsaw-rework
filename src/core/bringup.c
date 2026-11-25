@@ -11,6 +11,7 @@
 #include "batch.h"
 #include "batch_g.h"
 #include "batch_p.h"
+#include "edid.h"
 #include "ripsaw.h"
 #include "tx.h"
 
@@ -38,11 +39,7 @@ static void logf_(rs_log_fn log, void *ctx, const char *fmt, ...)
 int rs_edid_verify(const uint8_t *edid, size_t len)
 {
     if (edid == NULL || len != 256) return RS_ERR_ARG;
-    unsigned char md[CC_SHA256_DIGEST_LENGTH];
-    CC_SHA256(edid, (CC_LONG)len, md);
-    char hex[2 * CC_SHA256_DIGEST_LENGTH + 1];
-    for (int k = 0; k < CC_SHA256_DIGEST_LENGTH; k++) snprintf(hex + 2 * k, 3, "%02x", md[k]);
-    return strcmp(hex, RS_RIPSAW_EDID_SHA256) == 0 ? RS_OK : RS_ERR_MISMATCH;
+    return rs_edid_identify(edid, len) != RS_EDID_UNKNOWN ? RS_OK : RS_ERR_MISMATCH;
 }
 
 int rs_edid_load(const char *path, uint8_t edid[256])

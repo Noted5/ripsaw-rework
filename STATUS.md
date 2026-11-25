@@ -291,3 +291,40 @@ New feature requests (user, 2026-11-22):
 ### Work block 2026-11-25: installer package (decision 020)
 - **Built:** `scripts/make-installer.sh` produces "Ripsaw for OBS" (`Install.command`, `Uninstall.command`, `Read me.txt`, `payload/`). The zip is on the Desktop. The plugin, LED helper and `ripsawctl` are self-contained, with libusb linked in, arm64, macOS 26 or later.
 - **Tested** in a throwaway home folder (install, reinstall without the helper, uninstall). **Not tested** on a real second Mac.
+
+### Work block 2026-11-25: our own EDID "Ripsaw rework" (decision 021), frame-rate note
+- **Agreed list (user, 2026-11-25):**
+  1. Own EDID: spec, generator with tests, pinned in the allowlist (approved by the user).
+  2. An "EDID" choice in Properties.
+  3. User tests.
+  4. Make it the default.
+  5. Frame-rate mismatch note.
+  6. Later: lag measurement (read-only), CEC check (read-only, needs a new read entry), interlaced support.
+  7. Not doing: HDR, VRR, ALLM, deep colour, anything above 1080p60.
+- **Built:**
+  - `src/core/edid.c`: "Ripsaw rework", maker RSW (not in the UEFI PNP registry), SHA-256 `f6237bfc…a0e2`. Spec §3.1.
+    - Video: progressive only, up to 1080p60.
+    - Colour range selectable (VCDB QS/QY) and the "Game" content type; no deep colour or HDR.
+    - The physical address stays at 0x9F, so batch E is unchanged apart from the EDID bytes.
+  - The session accepts either pinned image, logs which EDID the card holds (R4 reads), and applies a new choice at the next replug.
+  - `ripsawctl up|session|edid … rework` uses ours.
+  - Plugin: "EDID (what the console sees)" choice (default Razer original; ours if the Razer file is missing), with a note showing what is on the card. A warning in Properties and the log when OBS's frame rate doesn't match the input (`rs_rate_mismatch`), e.g. 60 vs 59.94 = a repeated frame every 16.7 s.
+- **Tests:** 0 failures in the debug (sanitizer) build:
+
+  | Test | Checks |
+  |---|---|
+  | test_edid | 54 (new) |
+  | test_session | 103 (also passes without the Razer file) |
+  | test_core | 1418 |
+  | test_capture | 62 |
+  | test_parser | 21 |
+  | test_aclock | 14,877 |
+
+  The plugin builds.
+- **Not done:**
+  - not installed yet: OBS was running;
+  - not tried on the card.
+- **User to do:**
+  1. Quit OBS so it can be installed.
+  2. Then in Properties pick "Ripsaw rework", unplug and replug the card's USB.
+  3. Check: macOS display name "Ripsaw rework"; console picks 1080p60; console colour range setting changes the picture correctly; 720p30 if the console offers it.

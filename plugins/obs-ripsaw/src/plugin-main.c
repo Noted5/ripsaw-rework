@@ -13,6 +13,8 @@
 #include <time.h>
 
 #include "aclock.h"
+#include "edid.h"
+#include "mode.h"
 #include "led.h"
 #include "screen-render.h"
 #include "screens.h"
@@ -52,6 +54,10 @@ struct ripsaw_src {
     volatile long scr_run;
     int scr_started;
     uint64_t blanks; /* counter for the log */
+    int edid_choice;          /* 0 Razer original, 1 Ripsaw rework (decision 021), -1 before the first apply */
+    int have_razer_edid;      /* the Razer file is in the plugin's Resources */
+    uint64_t next_rate_ns;    /* frame-rate check, every 2 s */
+    double rate_repeat_s;     /* last result: seconds between repeated frames, 0 = rates match */
 };
 
 #define RS_HOLD_NS 3000000000ull     /* keep the last frame up to 3 s without new frames */
@@ -193,6 +199,20 @@ static void ripsaw_video_tick(void *data, float seconds)
     static const int16_t zeros[2 * RS_AC_FILL_CHUNK]; /* 100 ms of stereo silence */
     uint64_t now = os_gettime_ns();
     int blank = 0;
+    if (s->session && now >= s->next_rate_ns) { /* OBS's frame rate against the console's (59.94 vs 60) */
+        s->next_rate_ns = now + 2000000000ull;
+        unsigned fps = 0;
+        int ntsc = 0;
+        struct obs_video_info ovi = {0};
+        double rep = 0;
+        if (rs_session_input_rate(s->session, &fps, &ntsc) && obs_get_video_info(&ovi))
+            rs_rate_mismatch(fps, ntsc, ovi.fps_num, ovi.fps_den, &rep);
+        if ((rep > 0) != (s->rate_repeat_s > 0) && rep > 0)
+            blog(LOG_WARNING, "[obs-ripsaw] OBS runs at %.3f fps but the input is %.3f Hz: one frame repeats or drops every %.1f s. "
+                              "Set Settings > Video > Common FPS Values to match.",
+                 (double)ovi.fps_num / ovi.fps_den, ntsc ? fps * 1000.0 / 1001.0 : (double)fps, rep);
+        s->rate_repeat_s = rep;
+    }
     pthread_mutex_lock(&s->amu);
     uint64_t ats;
     uint32_t n;
@@ -317,6 +337,13 @@ static void apply_options(struct ripsaw_src *s, obs_data_t *settings)
         s->scr_want = -1;
         pthread_mutex_unlock(&s->smu);
     }
+    int want_edid = (int)obs_data_get_int(settings, "edid") == 1 || !s->have_razer_edid;
+    if (s->session && s->edid_choice != -1 && want_edid != s->edid_choice) {
+        if (rs_session_set_edid(s->session, want_edid) == RS_OK)
+            blog(LOG_INFO, "[obs-ripsaw] EDID set to %s: it applies the next time the card is plugged in",
+                 want_edid ? "Ripsaw rework" : "Razer original");
+    }
+    if (s->session) s->edid_choice = want_edid;
     if (s->session) {
         rs_session_set_led_enabled(s->session, obs_data_get_bool(settings, "led_status"));
         rs_session_set_led_off_on_stop(s->session, obs_data_get_bool(settings, "led_off_on_quit"));
@@ -360,19 +387,21 @@ static void *ripsaw_create(obs_data_t *settings, obs_source_t *source)
     if (!s->scr_started) blog(LOG_ERROR, "[obs-ripsaw] could not start the status screen thread");
     /* capture card: show each frame as soon as it arrives instead of buffering for smooth timing (lower latency) */
     obs_source_set_async_unbuffered(source, true);
+    /* EDID (decision 021): the Razer file is optional; without it the built-in "Ripsaw rework" is used */
     char *edid = obs_module_file("ripsaw-edid.bin");
-    if (!edid) {
-        blog(LOG_ERROR, "[obs-ripsaw] ripsaw-edid.bin not found in the plugin's Resources: run scripts/install-obs-plugin.sh");
-        return s;
-    }
+    s->have_razer_edid = edid != NULL;
+    s->edid_choice = -1;
+    int rework = obs_data_get_int(settings, "edid") == 1 || !edid;
+    if (!edid && obs_data_get_int(settings, "edid") != 1)
+        blog(LOG_INFO, "[obs-ripsaw] no Razer EDID file in the plugin: using the Ripsaw rework EDID");
     char tpath[1100];
     make_transcript_path(tpath, sizeof tpath);
-    rs_session_config cfg = {edid, tpath, 0, 0, 0, NULL, NULL};
+    rs_session_config cfg = {rework ? NULL : edid, tpath, 0, 0, 0, NULL, NULL, rework};
     rs_session_callbacks cb = {on_video, on_audio, on_state, on_log, s};
     s->session = rs_session_create(&cfg, &cb);
     bfree(edid);
     if (!s->session) {
-        blog(LOG_ERROR, "[obs-ripsaw] session create failed (EDID not the verified Ripsaw image?)");
+        blog(LOG_ERROR, "[obs-ripsaw] session create failed (EDID file not a pinned image?)");
         return s;
     }
     blog(LOG_INFO, "[obs-ripsaw] USB transcript: %s", tpath);
@@ -421,6 +450,7 @@ static void ripsaw_defaults(obs_data_t *settings)
     obs_data_set_default_int(settings, "vol_passthrough", 100);
     obs_data_set_default_int(settings, "aux_capture", 100);
     obs_data_set_default_int(settings, "aux_passthrough", 100);
+    obs_data_set_default_int(settings, "edid", 0); /* Razer original until "Ripsaw rework" is tested on the card */
 }
 
 static obs_properties_t *ripsaw_properties(void *data)
@@ -435,6 +465,27 @@ static obs_properties_t *ripsaw_properties(void *data)
     char label[300];
     snprintf(label, sizeof label, "%s: %s", obs_module_text("InputInfo"), info);
     obs_property_set_description(ip, label);
+    if (src && src->rate_repeat_s > 0) {
+        unsigned fps = 0;
+        int ntsc = 0;
+        struct obs_video_info ovi;
+        if (src->session && rs_session_input_rate(src->session, &fps, &ntsc) && obs_get_video_info(&ovi)) {
+            char rl[400];
+            snprintf(rl, sizeof rl, obs_module_text("RateMismatch"), (double)ovi.fps_num / ovi.fps_den,
+                     ntsc ? fps * 1000.0 / 1001.0 : (double)fps, src->rate_repeat_s);
+            obs_property_t *rp = obs_properties_add_text(props, "rate_note", rl, OBS_TEXT_INFO);
+            obs_property_text_set_info_type(rp, OBS_TEXT_INFO_WARNING);
+            obs_property_text_set_info_word_wrap(rp, true);
+        }
+    }
+    obs_property_t *ep = obs_properties_add_list(props, "edid", obs_module_text("Edid"), OBS_COMBO_TYPE_LIST, OBS_COMBO_FORMAT_INT);
+    if (!src || src->have_razer_edid) obs_property_list_add_int(ep, obs_module_text("Edid.Razer"), 0);
+    obs_property_list_add_int(ep, obs_module_text("Edid.Rework"), 1);
+    char el[400];
+    int active = src && src->session ? rs_session_edid_active(src->session) : 0;
+    snprintf(el, sizeof el, obs_module_text("Edid.Note"), active == RS_EDID_REWORK ? "Ripsaw rework" : active == RS_EDID_RAZER ? "Razer original" : "-");
+    obs_property_t *en = obs_properties_add_text(props, "edid_note", el, OBS_TEXT_INFO);
+    obs_property_text_set_info_word_wrap(en, true);
     obs_property_t *r = obs_properties_add_list(props, "color_range", obs_module_text("ColorRange"), OBS_COMBO_TYPE_LIST,
                                                 OBS_COMBO_FORMAT_INT);
     obs_property_list_add_int(r, obs_module_text("ColorRange.Partial"), 0);

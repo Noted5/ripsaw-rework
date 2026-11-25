@@ -14,6 +14,7 @@
 
 #include "batch.h"
 #include "bringup.h"
+#include "edid.h"
 #include "capture.h"
 #include "led.h"
 #include "mode.h"
@@ -37,7 +38,10 @@ struct rs_session {
     rs_session_config cfg;
     char edid_path[1024], transcript_path[1024];
     rs_session_callbacks cb;
-    uint8_t edid[256];
+    uint8_t edid[256];         /* image for the next bring-up (guarded by mu) */
+    uint8_t edid_razer[256];   /* the Razer file, if loaded */
+    int have_razer;
+    int edid_active;           /* rs_edid_kind found on the card at the last bring-up */
 
     pthread_mutex_t mu;
     pthread_t worker;
@@ -563,6 +567,8 @@ static void led_stop_closed(rs_session *s)
 
 /* One attempt: open, bring up, stream until stop or failure. Returns the failure status
  * (RS_OK when stopped on request). */
+static void edid_check(rs_session *s, const uint8_t want[256]);
+
 static int run_attempt(rs_session *s)
 {
     set_state(s, RS_STATE_INIT, RS_OK, "opening the card");
@@ -579,8 +585,13 @@ static int run_attempt(rs_session *s)
         return st ? st : RS_ERR_NO_DEVICE;
     }
     rs_bringup_report rep;
-    int r = rs_bringup(s->t, s->edid, bu_log, s, &rep);
+    uint8_t edid[256];
+    pthread_mutex_lock(&s->mu);
+    memcpy(edid, s->edid, sizeof edid);
+    pthread_mutex_unlock(&s->mu);
+    int r = rs_bringup(s->t, edid, bu_log, s, &rep);
     if (r != RS_OK) { slog(s, "bring-up failed: %s", rs_status_name(r)); return r; }
+    edid_check(s, edid);
     memset(&s->mode, 0, sizeof s->mode);
     led_update(s, RS_LEDSTATE_WAITING);
     /* the chip may have been power-cycled: re-apply only when the host asked for an adjustment */
@@ -736,19 +747,77 @@ static void *worker(void *ctx)
     return NULL;
 }
 
+/* Which EDID the card holds now (R4 reads of the maker, product and both checksums). It differs
+ * from the chosen one when the card was already up, because batch E runs only on a cold card. */
+static void edid_check(rs_session *s, const uint8_t want[256])
+{
+    static const uint8_t at[] = {8, 9, 10, 11, 127, 255};
+    uint8_t got[sizeof at];
+    for (size_t i = 0; i < sizeof at; i++)
+        if (rs_i2c_read8(s->t, 0x6C, at[i], &got[i]) != RS_OK) return;
+    uint8_t rework[256];
+    rs_edid_rework_build(rework);
+    int kind = RS_EDID_UNKNOWN, same_rework = 1, same_razer = s->have_razer;
+    for (size_t i = 0; i < sizeof at; i++) {
+        if (got[i] != rework[at[i]]) same_rework = 0;
+        if (s->have_razer && got[i] != s->edid_razer[at[i]]) same_razer = 0;
+    }
+    if (same_rework) kind = RS_EDID_REWORK;
+    else if (same_razer) kind = RS_EDID_RAZER;
+    int wanted = (int)rs_edid_identify(want, 256);
+    if (kind != FLAG_GET(s->edid_active) || kind != wanted) {
+        if (kind == wanted) slog(s, "EDID on the card: %s", rs_edid_kind_name((rs_edid_kind)kind));
+        else slog(s, "EDID on the card: %s; %s applies after the card is replugged", rs_edid_kind_name((rs_edid_kind)kind),
+                  rs_edid_kind_name((rs_edid_kind)wanted));
+    }
+    FLAG_SET(s->edid_active, kind);
+}
+
+int rs_session_set_edid(rs_session *s, int rework)
+{
+    if (!s) return RS_ERR_ARG;
+    uint8_t img[256];
+    if (rework) rs_edid_rework_build(img);
+    else if (s->have_razer) memcpy(img, s->edid_razer, sizeof img);
+    else return RS_ERR_STATE;
+    pthread_mutex_lock(&s->mu);
+    memcpy(s->edid, img, sizeof img);
+    pthread_mutex_unlock(&s->mu);
+    return RS_OK;
+}
+
+int rs_session_input_rate(rs_session *s, unsigned *fps, int *ntsc)
+{
+    if (!s || rs_session_input(s, NULL, 0) != RS_INPUT_OK) return 0;
+    pthread_mutex_lock(&s->mu);
+    unsigned f = s->desc.fps;
+    int n = s->desc.ntsc;
+    pthread_mutex_unlock(&s->mu);
+    if (!f) return 0;
+    if (fps) *fps = f;
+    if (ntsc) *ntsc = n;
+    return 1;
+}
+
+int rs_session_edid_active(rs_session *s) { return s ? FLAG_GET(s->edid_active) : 0; }
+
 rs_session *rs_session_create(const rs_session_config *cfg, const rs_session_callbacks *cb)
 {
-    if (!cfg || !cfg->edid_path) return NULL;
+    if (!cfg || (!cfg->edid_path && !cfg->edid_rework)) return NULL;
     rs_session *s = calloc(1, sizeof *s);
     if (!s) return NULL;
     s->cfg = *cfg;
-    snprintf(s->edid_path, sizeof s->edid_path, "%s", cfg->edid_path);
+    snprintf(s->edid_path, sizeof s->edid_path, "%s", cfg->edid_path ? cfg->edid_path : "");
     snprintf(s->transcript_path, sizeof s->transcript_path, "%s",
              cfg->transcript_path ? cfg->transcript_path : "/tmp/libripsaw-transcript.txt");
     s->cfg.edid_path = s->edid_path;
     s->cfg.transcript_path = s->transcript_path;
     if (cb) s->cb = *cb;
-    if (rs_edid_load(s->edid_path, s->edid) != RS_OK) { free(s); return NULL; }
+    s->have_razer = cfg->edid_path && rs_edid_load(s->edid_path, s->edid_razer) == RS_OK &&
+                    rs_edid_identify(s->edid_razer, 256) == RS_EDID_RAZER;
+    if (cfg->edid_rework) rs_edid_rework_build(s->edid);
+    else if (s->have_razer) memcpy(s->edid, s->edid_razer, sizeof s->edid);
+    else { free(s); return NULL; }
     pthread_mutex_init(&s->mu, NULL);
     s->state = RS_STATE_IDLE;
     FLAG_SET(s->pic_c, 128);

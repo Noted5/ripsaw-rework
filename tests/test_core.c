@@ -1775,8 +1775,24 @@ static void test_l3_led_brightness(void)
     CHECK(all_ok);
 }
 
+static void test_rate_mismatch(void)
+{
+    double r = -1;
+    CHECK(rs_rate_mismatch(60, 0, 60, 1, &r) == 0 && r == 0);
+    CHECK(rs_rate_mismatch(60, 1, 60000, 1001, &r) == 0);           /* 59.94 into 59.94 */
+    CHECK(rs_rate_mismatch(60, 0, 30, 1, &r) == 0);                 /* every other frame: even */
+    CHECK(rs_rate_mismatch(30, 0, 60, 1, &r) == 0);                 /* each frame twice: even */
+    CHECK(rs_rate_mismatch(60, 1, 60, 1, &r) == 1 && r > 16.6 && r < 16.8); /* 59.94 into 60: every 16.7 s */
+    CHECK(rs_rate_mismatch(60, 0, 60000, 1001, &r) == 1 && r > 16.6 && r < 16.8);
+    CHECK(rs_rate_mismatch(50, 0, 60, 1, &r) == 1 && r > 0.09 && r < 0.11); /* 50 into 60: 10 per second */
+    CHECK(rs_rate_mismatch(60, 1, 30, 1, &r) == 1 && r > 16.6 && r < 16.8); /* one skip too many every 16.7 s */
+    CHECK(rs_rate_mismatch(0, 0, 60, 1, &r) == -1);
+    CHECK(rs_rate_mismatch(60, 0, 60, 0, &r) == -1);
+}
+
 int main(void)
 {
+    test_rate_mismatch();
     test_l3_led_brightness();
     test_late_reply_is_drained_before_the_next_read();
     test_transcript_rotation_and_cleanup();
