@@ -1,10 +1,10 @@
 #!/bin/zsh
 # make-installer.sh: builds the "Ripsaw for OBS" package for installing on another Mac.
-#   - OBS plugin (release build, verified EDID added, ad-hoc signed)
+#   - OBS plugin (release build, ad-hoc signed) with the built-in "Ripsaw rework" EDID (decision 021)
 #   - ripsaw-led-agent and ripsawctl with libusb linked in (no Homebrew needed on the other Mac)
 #   - installer/Install.command, Uninstall.command, "Read me.txt"
 # Output: ~/Code/ripsaw-build/dist/Ripsaw for OBS/ and a zip of it (also copied to the Desktop).
-# The package contains data from Razer's driver (the EDID): keep it to your own Macs, don't publish it.
+# No Razer data goes in: the Razer EDID file is left out, and the package fails if one is found.
 set -eu
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 B="$HOME/Code/ripsaw-build"
@@ -12,11 +12,6 @@ TOOLS="$B/dist-tools"
 PLUG="$B/obs-plugin"
 DIST="$B/dist"
 PKG="$DIST/Ripsaw for OBS"
-EDID="$ROOT/re/extracted/edid_0x56e00.bin"
-PIN=e01e7501a633651b6a0fbc865ca1a128c55685ccc2572c38aa498b14502fab6b
-
-[[ -f "$EDID" ]] || { echo "EDID file not found: $EDID"; exit 1; }
-[[ "$(shasum -a 256 "$EDID" | awk '{print $1}')" == "$PIN" ]] || { echo "EDID file is not the verified Ripsaw EDID"; exit 1; }
 
 echo "== tests (debug build, sanitizers)"
 cmake --build "$B/main" -j8 2>&1 | grep -E ' error' && exit 1
@@ -38,7 +33,7 @@ echo "== package"
 rm -rf "$PKG"
 mkdir -p "$PKG/payload"
 ditto "$PLUG/obs-ripsaw.plugin" "$PKG/payload/obs-ripsaw.plugin"
-cp "$EDID" "$PKG/payload/obs-ripsaw.plugin/Contents/Resources/ripsaw-edid.bin"
+rm -f "$PKG/payload/obs-ripsaw.plugin/Contents/Resources/ripsaw-edid.bin"
 codesign --force --sign - "$PKG/payload/obs-ripsaw.plugin" >/dev/null 2>&1
 cp "$TOOLS/ripsaw-led-agent" "$TOOLS/ripsawctl" "$PKG/payload/"
 codesign --force --sign - "$PKG/payload/ripsaw-led-agent" "$PKG/payload/ripsawctl" >/dev/null 2>&1
@@ -47,6 +42,16 @@ chmod 755 "$PKG/Install.command" "$PKG/Uninstall.command"
 rev="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)"
 dirty="$(git -C "$ROOT" status --porcelain 2>/dev/null | grep -q . && echo "+local changes" || true)"
 printf '%s (%s%s)\nbuilt %s\n' "$(date +%Y-%m-%d)" "$rev" "${dirty:+ $dirty}" "$(date '+%Y-%m-%d %H:%M')" > "$PKG/payload/VERSION"
+
+# no Razer data: no EDID file, and no copy of the Razer EDID bytes anywhere in the package
+if find "$PKG" -name '*.bin' | grep -q .; then echo "unexpected .bin file in the package"; exit 1; fi
+RAZER="$ROOT/re/extracted/edid_0x56e00.bin"
+if [[ -f "$RAZER" ]]; then
+  needle="$(xxd -p -s 8 -l 16 "$RAZER" | tr -d '\n')" # maker, product and name area of the Razer image
+  find "$PKG" -type f -print0 | while IFS= read -r -d '' f; do
+    if xxd -p "$f" | tr -d '\n' | grep -q "$needle"; then echo "Razer EDID bytes found in $f"; exit 1; fi
+  done
+fi
 
 # every binary must be arm64 and need nothing outside macOS and OBS
 for f in "$PKG/payload/ripsaw-led-agent" "$PKG/payload/ripsawctl" "$PKG/payload/obs-ripsaw.plugin/Contents/MacOS/obs-ripsaw"; do

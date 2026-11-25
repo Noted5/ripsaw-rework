@@ -42,6 +42,7 @@ struct rs_session {
     uint8_t edid_razer[256];   /* the Razer file, if loaded */
     int have_razer;
     int edid_active;           /* rs_edid_kind found on the card at the last bring-up */
+    int edid_logged_want;      /* worker: the choice the last EDID log line was about (-1 = none) */
 
     pthread_mutex_t mu;
     pthread_t worker;
@@ -765,7 +766,8 @@ static void edid_check(rs_session *s, const uint8_t want[256])
     if (same_rework) kind = RS_EDID_REWORK;
     else if (same_razer) kind = RS_EDID_RAZER;
     int wanted = (int)rs_edid_identify(want, 256);
-    if (kind != FLAG_GET(s->edid_active) || kind != wanted) {
+    if (kind != FLAG_GET(s->edid_active) || wanted != s->edid_logged_want) { /* once per change, not per retry */
+        s->edid_logged_want = wanted;
         if (kind == wanted) slog(s, "EDID on the card: %s", rs_edid_kind_name((rs_edid_kind)kind));
         else slog(s, "EDID on the card: %s; %s applies after the card is replugged", rs_edid_kind_name((rs_edid_kind)kind),
                   rs_edid_kind_name((rs_edid_kind)wanted));
@@ -818,6 +820,7 @@ rs_session *rs_session_create(const rs_session_config *cfg, const rs_session_cal
     if (cfg->edid_rework) rs_edid_rework_build(s->edid);
     else if (s->have_razer) memcpy(s->edid, s->edid_razer, sizeof s->edid);
     else { free(s); return NULL; }
+    s->edid_logged_want = -1;
     pthread_mutex_init(&s->mu, NULL);
     s->state = RS_STATE_IDLE;
     FLAG_SET(s->pic_c, 128);

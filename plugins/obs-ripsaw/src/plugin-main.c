@@ -450,7 +450,7 @@ static void ripsaw_defaults(obs_data_t *settings)
     obs_data_set_default_int(settings, "vol_passthrough", 100);
     obs_data_set_default_int(settings, "aux_capture", 100);
     obs_data_set_default_int(settings, "aux_passthrough", 100);
-    obs_data_set_default_int(settings, "edid", 0); /* Razer original until "Ripsaw rework" is tested on the card */
+    obs_data_set_default_int(settings, "edid", 1); /* Ripsaw rework: tested on the card with the console 2026-11-25 */
 }
 
 static obs_properties_t *ripsaw_properties(void *data)

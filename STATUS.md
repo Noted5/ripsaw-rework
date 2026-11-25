@@ -328,3 +328,19 @@ New feature requests (user, 2026-11-22):
   1. Quit OBS so it can be installed.
   2. Then in Properties pick "Ripsaw rework", unplug and replug the card's USB.
   3. Check: macOS display name "Ripsaw rework"; console picks 1080p60; console colour range setting changes the picture correctly; 720p30 if the console offers it.
+
+### Work block 2026-11-25: "Ripsaw rework" tested, now the default; installer without Razer data
+- **On the card (OBS log 14:23):**
+  - The EDID choice was switched at 14:23:33, and the card was replugged at 14:24:00.
+  - Then "bring-up: edid OK" and "EDID on the card: Ripsaw rework".
+  - The console streamed 1080p60, then 720p60 (14:25:33), then 1080p60 again.
+  - **User:** "everything's good", which covers the display name and the colour range. `OBSERVED`.
+  - 720p30 was not seen in the log, so it is still untested.
+- **Fixed:** while waiting for a replug, the "applies after the card is replugged" line repeated on every retry (every 2 s). It is now logged once per change, with a test.
+- **Default** is now "Ripsaw rework" (the `edid` setting is 1).
+- **Installer:**
+  - `make-installer.sh` no longer adds the Razer EDID file.
+  - It fails if any `.bin` file is in the package, or if the Razer EDID bytes are found in any file. A planted copy was caught.
+  - "Read me" no longer says the package can't be shared.
+  - `install-obs-plugin.sh` adds the Razer file only if it exists, so "Razer original" stays selectable on this Mac.
+- **Tests:** test_session 104, passing with and without the Razer file and in the TSan build; all other tests pass.

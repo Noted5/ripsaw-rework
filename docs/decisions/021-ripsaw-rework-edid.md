@@ -41,4 +41,4 @@ The user wants a Windows and Linux port later, and asked for an EDID of our own 
 - On the card: not yet. Next is the user's test (Mac shows "Ripsaw rework", console picks 1080p60, colour range, 720p30).
 
 ## Not done
-- Making "Ripsaw rework" the default, and leaving the Razer EDID out of the installer. That waits for the card test.
+- (Done 2026-11-25 after the card test: default is now "Ripsaw rework", and the installer has no Razer EDID.)

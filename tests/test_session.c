@@ -630,6 +630,14 @@ static void test_edid_reported(int preload_rework)
         CHECK(rs_session_edid_active(s) == RS_EDID_REWORK);
     } else {
         CHECK(log_has(&h, "EDID on the card: unknown; Ripsaw rework applies after the card is replugged"));
+        rs_session_stop(s); /* force retries: each bring-up checks again, the line must not repeat */
+        rs_session_start(s);
+        WAIT_FOR(atomic_load(&h.video) >= 20, 3000);
+        pthread_mutex_lock(&h.mu);
+        int lines = 0;
+        for (const char *p = h.log; (p = strstr(p, "applies after the card is replugged")) != NULL; p++) lines++;
+        pthread_mutex_unlock(&h.mu);
+        CHECK(lines == 1);
         CHECK(rs_session_edid_active(s) == RS_EDID_UNKNOWN);
     }
     CHECK(rs_session_set_edid(s, 1) == RS_OK);

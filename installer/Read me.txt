@@ -34,4 +34,5 @@ LED off when OBS closes, console and Aux volume, status screens, colour range.
 Uninstall
 Double-click "Uninstall.command". It removes everything above (it asks before deleting the logs).
 
-Please don't share this package publicly: it contains data from Razer's driver.
+The card shows up to consoles and Macs as "Ripsaw rework": the plugin's own EDID (what the card
+tells the source it can show). It offers only what the card captures: 1080p and 720p up to 60 Hz.
