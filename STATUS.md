@@ -344,3 +344,10 @@ New feature requests (user, 2026-11-22):
   - "Read me" no longer says the package can't be shared.
   - `install-obs-plugin.sh` adds the Razer file only if it exists, so "Razer original" stays selectable on this Mac.
 - **Tests:** test_session 104, passing with and without the Razer file and in the TSan build; all other tests pass.
+
+### Work block 2026-11-25: CEC check, step 1 (proposal C)
+- **Read (R1 only):** IO 0xF4 = 0x80, so the ADV7604's CEC map is at 0x80. IO 0x4D, 0x4E and 0x50 are 0x00: no CEC interrupts are enabled. The Razer driver has no CEC code.
+- **Proposal:** `docs/batches/C-cec-listen.md`.
+  - **C1:** new read rule R13, CEC map 0x00–0x2F.
+  - **C2:** listen only. Power up the CEC block, enable receive, poll for up to 120 s while the user turns the console off and on, then power down. No logical address and no transmit, so the card stays invisible on the bus.
+  - **Waiting for:** user approval, and the console's HDMI-CEC setting turned on.

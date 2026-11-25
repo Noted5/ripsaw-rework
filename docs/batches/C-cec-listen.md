@@ -1,0 +1,57 @@
+# Batch C: is the HDMI IN CEC line wired? (proposal)
+
+Status: **proposal, waiting for the user's approval. Nothing beyond already-allowed reads has been sent.**
+
+## What we know
+- The Razer driver has no CEC code: no "CEC" string in `Ripsawx64.sys` or the `.ax` files (case-sensitive search, 2026-11-25). `OBSERVED`
+- The ADV7604 has a CEC controller. Its register map has an I²C address set by IO 0xF4. On the card, IO 0xF4 = **0x80** (R1 read, `captures/transcripts/2026-11-25-143801-cec-io-reads.txt`). So the CEC map answers at 8-bit 0x80 (wire byte 0x40). `OBSERVED`
+- On the card, the CEC interrupt registers IO 0x4D, 0x4E and 0x50 all read 0x00. Nothing is enabled. `OBSERVED`
+- Register layout, from the Linux `adv7604.c` driver (public source, read 2026-11-25, in my own words). All are `INFERRED` for this board:
+  - **Power:** CEC 0x2A bit 0 = power up.
+  - **Reset:** writing 0x01 to CEC 0x2C is a soft reset.
+  - **Transmit:** CEC 0x11 bit 0 = transmit enable; 0x00–0x10 are the transmit buffer and length.
+  - **Logical address:** set by CEC 0x27–0x29.
+  - **Receive:**
+    - CEC 0x26 bit 0 = receive enable, and writing it again re-arms the receiver for the next frame;
+    - CEC 0x25 bits 0–4 = received length;
+    - CEC 0x15 onwards = the received bytes.
+- Whether the HDMI IN socket's CEC pin is connected to the ADV7604 on this board is **unknown**. A register can't tell us; only a received frame can.
+
+## Proposal
+### C1: reads only (new rule R13)
+- **Packets:** `02 40 01 01 RR`, with RR = 0x00–0x2F. These are one-byte reads of the CEC map (0x80).
+- **Purpose:** confirm the map answers, record its power-on values, and use them as guards for C2.
+- **Risk:** reads only.
+
+### C2: listen only, never transmit (new rule C)
+Exactly these packets, each sent only after the guard reads match:
+
+| Step | Packet | Meaning |
+|---|---|---|
+| guard | read CEC 0x2A, 0x11, 0x26, 0x27 | must be the C1 power-on values (expected 0x00) |
+| C-PWR | `01 40 01 2A 01` | CEC block power up |
+| C-RX | `01 40 01 26 01` | receive enable (also re-arms after each frame) |
+| poll | read CEC 0x25 every 50 ms for up to 120 s | frame length; when it is non-zero, read 0x15 onwards (R13) and send C-RX again |
+| C-RXOFF | `01 40 01 26 00` | receive off |
+| C-OFF | `01 40 01 2A 00` | CEC block power down (its power-on state) |
+
+These are left out on purpose:
+- **No logical address** (0x27–0x29 stay 0). The card then never acknowledges a message, so it stays invisible on the CEC bus. It can only see broadcasts, which every CEC device receives.
+- **No transmit:** 0x00–0x12 are never written.
+- **No soft reset**, and **no IO-map interrupt writes**: we poll instead.
+
+**What you do:** with the console on HDMI IN and its HDMI-CEC option on, turn the console off and on during the 120 s. Consoles normally send broadcasts at power-on ("Report Physical Address", "Active Source").
+
+**Result:**
+- **A frame arrives:** CEC is wired. The ripsawctl output shows the bytes, e.g. `4F 84 10 00 04` = playback device 1 reports physical address 1.0.0.0.
+- **Nothing in 120 s with the console's CEC on:** probably not wired. We stop there.
+
+**Risk:**
+- **Low.** The CEC block is separate from video and audio.
+- **Nothing persists:** power down at the end restores the power-on state, and a replug resets the whole chip.
+- **Nothing reaches the console:** the card never drives the CEC line. Without a logical address it doesn't acknowledge, and transmit stays off.
+- **Uncertain step:** that 0x2A/0x26 behave on this exact chip as Linux describes is `INFERRED`. If a guard read differs from the expected value, nothing is written.
+
+## What CEC would allow if it is wired (later, separate approval)
+- Tell when the console turns on or off, for status screens or for starting and stopping capture.
+- Show the card as "Ripsaw rework" in the console's device list. That needs a logical address and transmitting, so it is a later batch.
