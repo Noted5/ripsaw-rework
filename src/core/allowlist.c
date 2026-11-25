@@ -143,6 +143,11 @@ static const rs_allow_entry ALLOW[] = {
     {"C-TXL", 0x01, 5, {0x01, 0x40, 0x01, 0x10, 0x01}},   /* TX length 1 (poll) */
     {"C-TXGO", 0x01, 5, {0x01, 0x40, 0x01, 0x11, 0x01}},  /* TX enable: send */
     {"C-TXOFF", 0x01, 5, {0x01, 0x40, 0x01, 0x11, 0x00}}, /* TX off (power-on value) */
+    /* Batch C4 (docs/batches/C-cec-listen.md), approved by the user 2026-11-25: ADV7604 IO-map CEC
+     * interrupt block only (status 0x4D, clear 0x4E, mask 0x50), so the poll/receive result latches. */
+    {"I-MASK", 0x01, 5, {0x01, 0x20, 0x01, 0x50, 0x0F}},  /* CEC interrupt mask: 4 CEC events */
+    {"I-CLR", 0x01, 5, {0x01, 0x20, 0x01, 0x4E, 0x0F}},   /* clear latched CEC status */
+    {"I-MASK0", 0x01, 5, {0x01, 0x20, 0x01, 0x50, 0x00}}, /* mask off (power-on and driver value) */
 };
 
 static uint8_t edid_image[256];

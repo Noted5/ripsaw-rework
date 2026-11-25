@@ -357,3 +357,8 @@ New feature requests (user, 2026-11-22):
   - **C3 (two polls, to 4 and to 8):** the chip showed no completion and no counters, so the result is inconclusive.
   - Every run: guards passed, only approved writes, block powered back down.
   - **Recommendation:** stop CEC, since the benefit is small and the next step would need IO-map interrupt writes. Details in `docs/batches/C-cec-listen.md`.
+- **CEC, final (C4):**
+  - With the CEC interrupt mask on, two polls latched no status at all (no acknowledge, no no-acknowledge, no line fault), and a 120 s listen got 0 frames.
+  - The state was restored, and only approved writes were sent.
+  - **Conclusion (`INFERRED`):** the CEC engine doesn't run on this board, most likely because the pin or the clock is not wired.
+  - **CEC is dropped.** Next on the list: the read-only lag measurement.

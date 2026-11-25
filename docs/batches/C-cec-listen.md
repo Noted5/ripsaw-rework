@@ -157,3 +157,18 @@ A **poll** is a one-byte CEC frame that contains only an address header. Every C
 - The mask is on for about 70 s, and it is cleared and turned back off at the end.
 - The video interrupt masks (0x46, 0x4B, 0x5F, …) are not touched.
 - A replug resets everything.
+
+## C4 run (2026-11-25 14:55:26–14:57:28, `captures/transcripts/2026-11-25-145526-cec-c4-probe.txt`, sha256 bbe1c64496a2f46d…)
+- **Guard:** passed.
+- **Sent:** only approved writes, 15 in total, 0 refused:
+  - I-MASK, C-PWR;
+  - for 4 and for 8: C-TXB, C-TXL, C-TXGO, C-TXOFF;
+  - C-RX; then C-RXOFF, I-CLR, I-MASK0, C-OFF.
+- **With the CEC interrupt mask on:**
+  - **Both polls:** IO 0x4C (raw) and 0x4D (status) stayed 00 for 500 ms each, and CEC 0x14 stayed 00. No acknowledge, no no-acknowledge, no arbitration loss. `OBSERVED`
+  - **Listen:** 120 s, about 23,000 reads. 0 frames, and no receive status. `OBSERVED`
+- **Afterwards:** IO 0x4C–0x50 = 00, and the CEC map is back to its earlier values (the transmit buffer still holds F8/01 from C3).
+- **Conclusion:** `INFERRED` (the register meanings come from Linux).
+  - With the mask on, every possible outcome of a transmit (acknowledged, not acknowledged, line fault) should have latched a status bit. None did, so the CEC engine never ran a transmission.
+  - Together with C2 and the receive silence here: **CEC doesn't work on this board as set up.** Most likely the HDMI IN CEC pin, or the CEC clock, is not connected to the ADV7604. This fits the Razer driver having no CEC code at all.
+  - **CEC work stops here.** The rules R13, C, C3 and C4 stay in the allowlist for reference, but nothing uses them outside `ripsawctl cec*`.
