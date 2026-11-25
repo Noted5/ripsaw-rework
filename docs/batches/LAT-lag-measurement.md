@@ -16,3 +16,13 @@ Status: tools built 2026-11-25, waiting for the Mac's HDMI to be connected to th
 - **`first byte − presented` ≈ 0–3 ms:** the card sends lines as they arrive, with no frame buffer.
 - **≈ 17 ms or more:** the card stores at least one whole frame before sending it.
 - **`span`:** about 16 ms at 1080p60 if it is sent at line pace, shorter if it is sent in a burst from memory.
+
+## Run 1 (2026-11-25 15:04, Mac HDMI to the Ripsaw)
+- **The Mac now names the display "Ripsaw rework"** (1920 × 1080 at 60 Hz, reported as a TV), so our EDID works with the Mac too. `OBSERVED`
+- **The Mac's output is HDCP-encrypted.** The session went straight to "protected", so 0 counter frames were captured, out of 1,189 presented. This is the known behaviour (macOS encrypts to the Ripsaw on every connect). `OBSERVED`
+- So the Mac-referenced measurement can't run without changing the card's HDCP behaviour, and the project rules forbid working around HDCP. **Not pursued.**
+- **Fallback with the console (no reference clock):** `lagtrace … --all` logs every frame's first-byte and completion times.
+  - The gap between one frame's completion and the next frame's first byte separates the two cases:
+    - about 0.7 ms (the vertical blank, 45 of 1,125 lines) means the card streams at line pace;
+    - about 16.7 ms minus the span means it bursts from a buffer.
+  - It doesn't measure the delay inside the card. It only shows how the card sends.

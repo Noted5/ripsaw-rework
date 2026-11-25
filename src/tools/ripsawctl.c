@@ -375,7 +375,7 @@ static int parse_int(const char *v, long lo, long hi, int *out)
 
 static int usage(void)
 {
-    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|i2cdump1 ADDR FROM COUNT (bus 1)|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send|capture FILE N|live --send FILE N|run SECONDS [FRAME_FILE]|audiofmt --send|glreset --send|glinit --send|glvol --send|txinit --send|txunmute --send|txformat --send|txcsc --send|glset REG VAL --send|codecinit --send|audiomux --send|up [EDID_FILE]|session SECONDS [EDID_FILE]|latency SECONDS|cycles N|txaudio --send|txup --send|txwatch SECONDS|ledread|led PRESET [--brightness 0-100] --send|ledtour SECONDS --send|leddim SECONDS --send|cpadjust BRIGHTNESS CONTRAST SATURATION --send|volume CAPTURE%% PASSTHROUGH%% --send (console)|auxvolume CAPTURE%% PASSTHROUGH%% --send (3.5 mm)|cecread|ceclisten SECONDS --send|cecpoll --send|cecprobe SECONDS --send|lagtrace SECONDS OUT.csv\n");
+    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|i2cdump1 ADDR FROM COUNT (bus 1)|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send|capture FILE N|live --send FILE N|run SECONDS [FRAME_FILE]|audiofmt --send|glreset --send|glinit --send|glvol --send|txinit --send|txunmute --send|txformat --send|txcsc --send|glset REG VAL --send|codecinit --send|audiomux --send|up [EDID_FILE]|session SECONDS [EDID_FILE]|latency SECONDS|cycles N|txaudio --send|txup --send|txwatch SECONDS|ledread|led PRESET [--brightness 0-100] --send|ledtour SECONDS --send|leddim SECONDS --send|cpadjust BRIGHTNESS CONTRAST SATURATION --send|volume CAPTURE%% PASSTHROUGH%% --send (console)|auxvolume CAPTURE%% PASSTHROUGH%% --send (3.5 mm)|cecread|ceclisten SECONDS --send|cecpoll --send|cecprobe SECONDS --send|lagtrace SECONDS OUT.csv [--all]\n");
     return 2;
 }
 
@@ -489,24 +489,26 @@ static void lat_video(void *ctx, const rs_video_frame *f)
 /* ---- lag trace: `ripsawctl lagtrace SECONDS OUT.csv` (normal approved stream, nothing new sent).
  * For every frame showing the counter of tools/latency/vsync-counter: counter, first-byte and
  * completion time, both on the mach host clock (CLOCK_UPTIME_RAW) used by Apple's presentedTime. */
-typedef struct { FILE *f; uint64_t frames, decoded; } lagtrace_ctx;
+typedef struct { FILE *f; uint64_t frames, decoded; int all; } lagtrace_ctx;
 static void lagtrace_video(void *ctx, const rs_video_frame *f)
 {
     lagtrace_ctx *lc = ctx;
     lc->frames++;
     uint32_t code = 0;
-    if (!rs_latency_decode(f->data, f->width, f->height, &code)) return;
-    lc->decoded++;
+    if (!rs_latency_decode(f->data, f->width, f->height, &code)) {
+        if (!lc->all) return;
+        code = 0; /* no counter on screen: logged with counter 0 (timing only) */
+    } else lc->decoded++;
     int64_t off = (int64_t)clock_gettime_nsec_np(CLOCK_UPTIME_RAW) - (int64_t)rs_monotonic_ns();
     fprintf(lc->f, "%u,%lld,%lld\n", code, (long long)((int64_t)f->t_start_ns + off), (long long)((int64_t)f->t_ns + off));
 }
 
 static int cmd_lagtrace(int nargs, const char **args, const char *tpath)
 {
-    if (nargs != 2) return usage();
+    if (nargs != 2 && !(nargs == 3 && strcmp(args[2], "--all") == 0)) return usage();
     long secs = strtol(args[0], NULL, 10);
     if (secs <= 0 || secs > 600) return usage();
-    lagtrace_ctx lc = {fopen(args[1], "w"), 0, 0};
+    lagtrace_ctx lc = {fopen(args[1], "w"), 0, 0, nargs == 3};
     if (!lc.f) { perror(args[1]); return 1; }
     fprintf(lc.f, "counter,first_byte_ns,complete_ns\n");
     char tdef[256];
@@ -530,7 +532,7 @@ static int cmd_lagtrace(int nargs, const char **args, const char *tpath)
     fclose(lc.f);
     printf("frames %llu, with the counter %llu, written to %s (transcript %s)\n", (unsigned long long)lc.frames,
            (unsigned long long)lc.decoded, args[1], tpath);
-    return lc.decoded ? 0 : 1;
+    return (lc.decoded || lc.all) ? 0 : 1;
 }
 
 static int cmd_latency(int nargs, const char **args, const char *tpath)
