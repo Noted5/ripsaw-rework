@@ -1801,7 +1801,10 @@ static void test_cec_rules(void)
     static const uint8_t ok[4][5] = {{1, 0x40, 1, 0x2A, 0x3F}, {1, 0x40, 1, 0x26, 1}, {1, 0x40, 1, 0x26, 0}, {1, 0x40, 1, 0x2A, 0x3E}};
     for (int i = 0; i < 4; i++) CHECK(rs_allowlist_check(0x01, ok[i], 5, &id) && id[0] == 'C');
     /* never: transmit buffer/length/enable, retries, logical address, soft reset, other values */
-    static const uint8_t bad[][5] = {{1, 0x40, 1, 0x00, 0x4F}, {1, 0x40, 1, 0x10, 1}, {1, 0x40, 1, 0x11, 1}, {1, 0x40, 1, 0x12, 0x10},
+    static const uint8_t poll[5][5] = {{1, 0x40, 1, 0x00, 0xF4}, {1, 0x40, 1, 0x00, 0xF8}, {1, 0x40, 1, 0x10, 1}, {1, 0x40, 1, 0x11, 1}, {1, 0x40, 1, 0x11, 0}};
+    for (int i = 0; i < 5; i++) CHECK(rs_allowlist_check(0x01, poll[i], 5, &id) && id[0] == 'C');
+    /* never: any other header, payload bytes, longer frames, retry changes, logical address, soft reset */
+    static const uint8_t bad[][5] = {{1, 0x40, 1, 0x00, 0x4F}, {1, 0x40, 1, 0x00, 0x40}, {1, 0x40, 1, 0x01, 0x04}, {1, 0x40, 1, 0x10, 2}, {1, 0x40, 1, 0x12, 0x10},
                                      {1, 0x40, 1, 0x27, 0x10}, {1, 0x40, 1, 0x28, 0x04}, {1, 0x40, 1, 0x2C, 1}, {1, 0x40, 1, 0x2A, 0x01}, {1, 0x40, 1, 0x2A, 0x00},
                                      {1, 0x40, 1, 0x26, 0x02}};
     for (size_t i = 0; i < sizeof bad / sizeof bad[0]; i++) CHECK(!rs_allowlist_check(0x01, bad[i], 5, &id));

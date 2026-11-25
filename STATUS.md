@@ -351,3 +351,9 @@ New feature requests (user, 2026-11-22):
   - **C1:** new read rule R13, CEC map 0x00–0x2F.
   - **C2:** listen only. Power up the CEC block, enable receive, poll for up to 120 s while the user turns the console off and on, then power down. No logical address and no transmit, so the card stays invisible on the bus.
   - **Waiting for:** user approval, and the console's HDMI-CEC setting turned on.
+- **CEC, later the same day:**
+  - **C1 (reads):** the map answers.
+  - **C2 (listen 300 s, console power-cycled with CEC on):** 0 frames.
+  - **C3 (two polls, to 4 and to 8):** the chip showed no completion and no counters, so the result is inconclusive.
+  - Every run: guards passed, only approved writes, block powered back down.
+  - **Recommendation:** stop CEC, since the benefit is small and the next step would need IO-map interrupt writes. Details in `docs/batches/C-cec-listen.md`.

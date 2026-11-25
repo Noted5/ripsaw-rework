@@ -229,6 +229,52 @@ static int cec_cmd(rs_transport *t, int seconds)
     return (r == RS_OK && r1 == RS_OK && r2 == RS_OK) ? 0 : 1;
 }
 
+/* C3: one header-only poll from 15 to 4, then to 8; reports what the chip shows afterwards. */
+static int cec_poll(rs_transport *t)
+{
+    uint8_t regs[0x30];
+    int r = cec_dump(t, regs);
+    if (r != RS_OK) return 1;
+    if (regs[0x2A] != 0x3E || regs[0x26] != 0x00 || regs[0x11] != 0x00 || regs[0x27] != 0x10 || regs[0x28] != 0xFF ||
+        regs[0x29] != 0x0F || regs[0x10] != 0x00 || regs[0x12] != 0x13) {
+        printf("guard: CEC block not in its power-on state. Nothing sent.\n");
+        return 1;
+    }
+    r = rs_i2c_write8(t, CEC, 0x2A, 0x3F); /* C-PWR */
+    printf("C-PWR (0x2A := 3F): %s\n", rs_status_name(r));
+    static const uint8_t hdr[2] = {0xF4, 0xF8};
+    for (int k = 0; k < 2 && r == RS_OK; k++) {
+        uint8_t io4d = 0, x11 = 0, x14 = 0;
+        r = rs_i2c_read8(t, 0x40, 0x4D, &io4d);
+        printf("poll 15 -> %X: before IO 0x4D=%02X\n", hdr[k] & 15, io4d);
+        if (r == RS_OK) r = rs_i2c_write8(t, CEC, 0x00, hdr[k]); /* C-TXB4 / C-TXB8 */
+        if (r == RS_OK) r = rs_i2c_write8(t, CEC, 0x10, 0x01);   /* C-TXL */
+        if (r == RS_OK) r = rs_i2c_write8(t, CEC, 0x11, 0x01);   /* C-TXGO */
+        if (r != RS_OK) { printf("  write failed: %s\n", rs_status_name(r)); break; }
+        uint64_t t0 = rs_monotonic_ns();
+        int last = -1;
+        while (r == RS_OK && rs_monotonic_ns() - t0 < 500000000ull) {
+            r = rs_i2c_read8(t, CEC, 0x11, &x11);
+            if (r == RS_OK) r = rs_i2c_read8(t, CEC, 0x14, &x14);
+            if (r == RS_OK) r = rs_i2c_read8(t, 0x40, 0x4D, &io4d);
+            int now = (x11 << 16) | (x14 << 8) | io4d;
+            if (now != last) {
+                printf("  %4.0f ms: CEC 0x11=%02X 0x14=%02X  IO 0x4D=%02X\n", (double)(rs_monotonic_ns() - t0) / 1e6, x11, x14, io4d);
+                last = now;
+            }
+            struct timespec p = {0, 10000000L};
+            nanosleep(&p, NULL);
+        }
+        int r3 = rs_i2c_write8(t, CEC, 0x11, 0x00); /* C-TXOFF */
+        printf("  C-TXOFF: %s\n", rs_status_name(r3));
+        if (r == RS_OK) r = r3;
+    }
+    int r2 = rs_i2c_write8(t, CEC, 0x2A, 0x3E); /* C-OFF */
+    printf("C-OFF: %s\n", rs_status_name(r2));
+    cec_dump(t, regs);
+    return (r == RS_OK && r2 == RS_OK) ? 0 : 1;
+}
+
 static int parse_int(const char *v, long lo, long hi, int *out)
 {
     if (v == NULL || *v == '\0') return -1;
@@ -242,7 +288,7 @@ static int parse_int(const char *v, long lo, long hi, int *out)
 
 static int usage(void)
 {
-    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|i2cdump1 ADDR FROM COUNT (bus 1)|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send|capture FILE N|live --send FILE N|run SECONDS [FRAME_FILE]|audiofmt --send|glreset --send|glinit --send|glvol --send|txinit --send|txunmute --send|txformat --send|txcsc --send|glset REG VAL --send|codecinit --send|audiomux --send|up [EDID_FILE]|session SECONDS [EDID_FILE]|latency SECONDS|cycles N|txaudio --send|txup --send|txwatch SECONDS|ledread|led PRESET [--brightness 0-100] --send|ledtour SECONDS --send|leddim SECONDS --send|cpadjust BRIGHTNESS CONTRAST SATURATION --send|volume CAPTURE%% PASSTHROUGH%% --send (console)|auxvolume CAPTURE%% PASSTHROUGH%% --send (3.5 mm)|cecread|ceclisten SECONDS --send\n");
+    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|i2cdump1 ADDR FROM COUNT (bus 1)|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send|capture FILE N|live --send FILE N|run SECONDS [FRAME_FILE]|audiofmt --send|glreset --send|glinit --send|glvol --send|txinit --send|txunmute --send|txformat --send|txcsc --send|glset REG VAL --send|codecinit --send|audiomux --send|up [EDID_FILE]|session SECONDS [EDID_FILE]|latency SECONDS|cycles N|txaudio --send|txup --send|txwatch SECONDS|ledread|led PRESET [--brightness 0-100] --send|ledtour SECONDS --send|leddim SECONDS --send|cpadjust BRIGHTNESS CONTRAST SATURATION --send|volume CAPTURE%% PASSTHROUGH%% --send (console)|auxvolume CAPTURE%% PASSTHROUGH%% --send (3.5 mm)|cecread|ceclisten SECONDS --send|cecpoll --send\n");
     return 2;
 }
 
@@ -502,6 +548,7 @@ int main(int argc, char **argv)
     int is_ledread = strcmp(cmd, "ledread") == 0;
     int is_cecread = strcmp(cmd, "cecread") == 0;
     int is_ceclisten = strcmp(cmd, "ceclisten") == 0;
+    int is_cecpoll = strcmp(cmd, "cecpoll") == 0;
     int is_led = strcmp(cmd, "led") == 0;
     int is_leddim = strcmp(cmd, "leddim") == 0; /* batch L3 step 1: green steady at 100 / 30 / 70 % */
     int is_ledtour = strcmp(cmd, "ledtour") == 0;
@@ -509,7 +556,7 @@ int main(int argc, char **argv)
     int is_auxvol = strcmp(cmd, "auxvolume") == 0;
     int is_volume = strcmp(cmd, "volume") == 0 || is_auxvol;
     if (strcmp(cmd, "list") != 0 && strcmp(cmd, "probe") != 0 && !is_get && !is_release && !is_rxreset &&
-        !is_rxstatus && !is_dump && !is_edid && !is_rxpower && !is_stream && !is_v1 && !is_v2 && !is_capture && !is_live && !is_run && !is_afmt && !is_glreset && !is_glinit && !is_glvol && !is_txinit && !is_txunmute && !is_txformat && !is_txcsc && !is_txup && !is_txwatch && !is_txaudio && !is_glset && !is_codecinit && !is_audiomux && !is_up && !is_ledread && !is_led && !is_ledtour && !is_leddim && !is_cpadjust && !is_volume && !is_cecread && !is_ceclisten)
+        !is_rxstatus && !is_dump && !is_edid && !is_rxpower && !is_stream && !is_v1 && !is_v2 && !is_capture && !is_live && !is_run && !is_afmt && !is_glreset && !is_glinit && !is_glvol && !is_txinit && !is_txunmute && !is_txformat && !is_txcsc && !is_txup && !is_txwatch && !is_txaudio && !is_glset && !is_codecinit && !is_audiomux && !is_up && !is_ledread && !is_led && !is_ledtour && !is_leddim && !is_cpadjust && !is_volume && !is_cecread && !is_ceclisten && !is_cecpoll)
         return usage();
     unsigned long gaddr = 0, greg = 0, gcount = 1;
     int iarg[3] = {0, 0, 0}; /* checked numeric arguments (volume, cpadjust) */
@@ -528,6 +575,8 @@ int main(int argc, char **argv)
             fprintf(stderr, "cpadjust: BRIGHTNESS -128..127, CONTRAST and SATURATION 0..255 (whole numbers)\n");
             return usage();
         }
+    } else if (is_cecpoll) {
+        if (nargs != 1 || strcmp(args[0], "--send") != 0) return usage();
     } else if (is_cecread) {
         if (nargs != 0) return usage();
     } else if (is_ceclisten) {
@@ -811,6 +860,7 @@ int main(int argc, char **argv)
         if (r != RS_OK) rc = 1;
     }
     if (is_cecread || is_ceclisten) rc = cec_cmd(t, is_ceclisten ? iarg[0] : 0);
+    if (is_cecpoll) rc = cec_poll(t);
     if (is_ledread || is_led || is_ledtour || is_leddim) {
         uint8_t ver = 0, regs[10] = {0};
         int r = rs_fpga_read_version(t, &ver);

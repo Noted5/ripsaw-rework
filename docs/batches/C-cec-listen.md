@@ -111,3 +111,14 @@ A **poll** is a one-byte CEC frame that contains only an address header. Every C
   - an acknowledge (transmit finishes without a no-acknowledge count) means the line is wired;
   - no-acknowledges on both addresses with the console on point to "not wired";
   - which bits show this (0x14 counters, IO 0x4D) is `INFERRED` from Linux.
+
+## C3 run (2026-11-25 14:51, `captures/transcripts/2026-11-25-145126-cec-c3-poll.txt`, sha256 21e7e0e6640285c2…)
+- **Guard:** passed.
+- **Sent:** exactly the 10 approved writes (C-PWR, then for 4 and for 8: C-TXB, C-TXL, C-TXGO, C-TXOFF, then C-OFF), all OK, 0 refused. The receiver stayed TMDS-locked.
+- **What the chip showed, for both polls, for the full 500 ms:** CEC 0x11 = 01 (transmit still on), 0x14 = 00, IO 0x4D = 00. **No change at all.** A poll takes about 30 ms on the wire. `OBSERVED`
+- **Afterwards:** C1 values, except that the transmit buffer still holds F8 and length 01. Those two registers have no approved way back to 00, but with the block powered down they do nothing, and a replug clears them.
+- **Reading: inconclusive.** The chip gave no sign that the frame went out:
+  - no completion and no counters;
+  - IO 0x4D probably latches only when its interrupt mask (IO 0x50) is set, and we didn't set it;
+  - so "acknowledged", "not acknowledged" and "transmitter never started" all look the same here. `INFERRED`
+- **Next possible step (not proposed yet):** set the CEC interrupt mask on the IO map (0x50) so the result latches. That is an IO-map write next to the video interrupts. Given CEC's small benefit, I recommend stopping CEC here unless the user wants it.
