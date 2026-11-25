@@ -381,3 +381,7 @@ New feature requests (user, 2026-11-22):
   - done: EDID, colour range, frame-rate note;
   - answered: lag (no card-side lag) and CEC (not usable);
   - parked: interlaced.
+- **Installed 2026-11-25 15:23 (OBS closed):**
+  - Plugin rebuilt and installed with the latest code. Signature OK; contains `rs_ring_commit_span`.
+  - LED helper reinstalled. The one from 22 Nov predated the L3 change; it is reloaded and its log says "card plugged in: LED turned off".
+  - Installer rebuilt: `Ripsaw-for-OBS-2026-11-25-e1955af.zip` on the Desktop; the older zip was removed.
