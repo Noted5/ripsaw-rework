@@ -1790,8 +1790,26 @@ static void test_rate_mismatch(void)
     CHECK(rs_rate_mismatch(60, 0, 60, 0, &r) == -1);
 }
 
+static void test_cec_rules(void)
+{
+    const char *id = NULL;
+    uint8_t r00[5] = {0x02, 0x40, 0x01, 0x01, 0x00}, r2f[5] = {0x02, 0x40, 0x01, 0x01, 0x2F};
+    uint8_t r30[5] = {0x02, 0x40, 0x01, 0x01, 0x30};
+    CHECK(rs_allowlist_check(0x01, r00, 5, &id) && strcmp(id, "R13") == 0);
+    CHECK(rs_allowlist_check(0x01, r2f, 5, &id));
+    CHECK(!rs_allowlist_check(0x01, r30, 5, &id));
+    static const uint8_t ok[4][5] = {{1, 0x40, 1, 0x2A, 1}, {1, 0x40, 1, 0x26, 1}, {1, 0x40, 1, 0x26, 0}, {1, 0x40, 1, 0x2A, 0}};
+    for (int i = 0; i < 4; i++) CHECK(rs_allowlist_check(0x01, ok[i], 5, &id) && id[0] == 'C');
+    /* never: transmit buffer/length/enable, retries, logical address, soft reset, other values */
+    static const uint8_t bad[][5] = {{1, 0x40, 1, 0x00, 0x4F}, {1, 0x40, 1, 0x10, 1}, {1, 0x40, 1, 0x11, 1}, {1, 0x40, 1, 0x12, 0x10},
+                                     {1, 0x40, 1, 0x27, 0x10}, {1, 0x40, 1, 0x28, 0x04}, {1, 0x40, 1, 0x2C, 1}, {1, 0x40, 1, 0x2A, 0x03},
+                                     {1, 0x40, 1, 0x26, 0x02}};
+    for (size_t i = 0; i < sizeof bad / sizeof bad[0]; i++) CHECK(!rs_allowlist_check(0x01, bad[i], 5, &id));
+}
+
 int main(void)
 {
+    test_cec_rules();
     test_rate_mismatch();
     test_l3_led_brightness();
     test_late_reply_is_drained_before_the_next_read();

@@ -129,6 +129,12 @@ static const rs_allow_entry ALLOW[] = {
     {"E-SPA", 0x01, 5, {0x01, 0x32, 0x01, 0x76, 0x9F}}, /* repeater 0x76: SPA location */
     {"E-EN", 0x01, 5, {0x01, 0x32, 0x01, 0x77, 0x01}},  /* repeater 0x77: EDID on port A */
     {"E-HPD", 0x01, 5, {0x01, 0x74, 0x01, 0x02, 0x76}}, /* PCA9539A pin 2 := 1 (hot-plug pulse) */
+    /* Batch C2 (docs/batches/C-cec-listen.md), approved by the user 2026-11-25: ADV7604 CEC map
+     * (0x80 -> wire 0x40), listen only. No logical address, no transmit registers. */
+    {"C-PWR", 0x01, 5, {0x01, 0x40, 0x01, 0x2A, 0x01}},   /* CEC power up */
+    {"C-RX", 0x01, 5, {0x01, 0x40, 0x01, 0x26, 0x01}},    /* receive enable / re-arm */
+    {"C-RXOFF", 0x01, 5, {0x01, 0x40, 0x01, 0x26, 0x00}}, /* receive off */
+    {"C-OFF", 0x01, 5, {0x01, 0x40, 0x01, 0x2A, 0x00}},   /* CEC power down */
 };
 
 static uint8_t edid_image[256];
@@ -254,6 +260,13 @@ bool rs_allowlist_check(uint8_t ep, const uint8_t *pkt, size_t len, const char *
     if (ep == 0x01 && len == 5 && pkt[0] == 0x02 && pkt[1] == 0x18 && pkt[2] == 0x01 && pkt[3] == 0x01 &&
         pkt[4] <= 0x6D) {
         if (id) *id = "R11";
+        return true;
+    }
+    /* R13: ADV7604 CEC map (0x80 -> wire 0x40) one-byte reads of 0x00-0x2F. Approved by the user
+     * 2026-11-25 (docs/batches/C-cec-listen.md). */
+    if (ep == 0x01 && len == 5 && pkt[0] == 0x02 && pkt[1] == 0x40 && pkt[2] == 0x01 && pkt[3] == 0x01 &&
+        pkt[4] <= 0x2F) {
+        if (id) *id = "R13";
         return true;
     }
     /* R12: FPGA (0x20 -> wire 0x10) LED/PWM register reads 0x80-0x89. Approved by the user 2026-11-20. */

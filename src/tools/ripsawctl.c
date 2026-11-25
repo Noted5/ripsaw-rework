@@ -159,6 +159,74 @@ static const char *speed_name(int s)
 }
 
 /* Whole number in [lo, hi] with nothing after it; 0 on success. */
+/* ---- batch C (docs/batches/C-cec-listen.md): ADV7604 CEC map 0x80, R13 reads and listen-only C2 ---- */
+#define CEC 0x80
+static int cec_dump(rs_transport *t, uint8_t regs[0x30])
+{
+    int r = RS_OK;
+    for (int k = 0; k < 0x30 && r == RS_OK; k++) r = rs_i2c_read8(t, CEC, (uint8_t)k, &regs[k]);
+    printf("CEC map 0x00..0x2F (%s):", rs_status_name(r));
+    for (int k = 0; k < 0x30; k++) printf("%s%02X", k % 16 ? " " : "\n  ", regs[k]);
+    printf("\n");
+    return r;
+}
+
+static int cec_cmd(rs_transport *t, int seconds)
+{
+    uint8_t regs[0x30];
+    int r = cec_dump(t, regs);
+    if (r != RS_OK || seconds == 0) return r == RS_OK ? 0 : 1;
+    /* guard: block powered down, receive off, transmit off, no logical address */
+    if ((regs[0x2A] & 1) || (regs[0x26] & 1) || (regs[0x11] & 1) || (regs[0x27] & 0x70)) {
+        printf("guard: CEC block not in its power-on state (0x2A=%02X 0x26=%02X 0x11=%02X 0x27=%02X). Nothing sent.\n",
+               regs[0x2A], regs[0x26], regs[0x11], regs[0x27]);
+        return 1;
+    }
+    signal(SIGINT, on_sigint);
+    g_stop = 0;
+    r = rs_i2c_write8(t, CEC, 0x2A, 0x01); /* C-PWR */
+    printf("C-PWR (0x2A := 01): %s\n", rs_status_name(r));
+    if (r == RS_OK) { r = rs_i2c_write8(t, CEC, 0x26, 0x01); printf("C-RX (0x26 := 01): %s\n", rs_status_name(r)); }
+    unsigned frames = 0;
+    if (r == RS_OK) {
+        printf("listening %d s (Ctrl-C stops early). Turn the console off and on now.\n", seconds);
+        fflush(stdout);
+        uint64_t t0 = rs_monotonic_ns(), end = t0 + (uint64_t)seconds * 1000000000ull, next_note = t0 + 10000000000ull;
+        while (!g_stop && rs_monotonic_ns() < end) {
+            uint8_t len = 0;
+            if ((r = rs_i2c_read8(t, CEC, 0x25, &len)) != RS_OK) break;
+            len &= 0x1f;
+            if (len) {
+                uint8_t b[16] = {0};
+                unsigned n = len > 16 ? 16 : len;
+                for (unsigned k = 0; k < n && r == RS_OK; k++) r = rs_i2c_read8(t, CEC, (uint8_t)(0x15 + k), &b[k]);
+                if (r != RS_OK) break;
+                frames++;
+                printf("%7.2f s  frame %u, %u bytes:", (double)(rs_monotonic_ns() - t0) / 1e9, frames, len);
+                for (unsigned k = 0; k < n; k++) printf(" %02X", b[k]);
+                printf("  (from %X to %X%s)\n", b[0] >> 4, b[0] & 15, (b[0] & 15) == 15 ? ", broadcast" : "");
+                fflush(stdout);
+                if ((r = rs_i2c_write8(t, CEC, 0x26, 0x01)) != RS_OK) break; /* C-RX: re-arm */
+            }
+            if (rs_monotonic_ns() >= next_note) {
+                printf("%7.0f s  %u frames so far\n", (double)(rs_monotonic_ns() - t0) / 1e9, frames);
+                fflush(stdout);
+                next_note += 10000000000ull;
+            }
+            struct timespec p = {0, 50000000L};
+            nanosleep(&p, NULL);
+        }
+        if (r != RS_OK) printf("stopped: %s\n", rs_status_name(r));
+    }
+    /* always back to the power-on state */
+    int r1 = rs_i2c_write8(t, CEC, 0x26, 0x00); /* C-RXOFF */
+    int r2 = rs_i2c_write8(t, CEC, 0x2A, 0x00); /* C-OFF */
+    printf("C-RXOFF: %s, C-OFF: %s. Frames received: %u\n", rs_status_name(r1), rs_status_name(r2), frames);
+    uint8_t after[0x30];
+    cec_dump(t, after);
+    return (r == RS_OK && r1 == RS_OK && r2 == RS_OK) ? 0 : 1;
+}
+
 static int parse_int(const char *v, long lo, long hi, int *out)
 {
     if (v == NULL || *v == '\0') return -1;
@@ -172,7 +240,7 @@ static int parse_int(const char *v, long lo, long hi, int *out)
 
 static int usage(void)
 {
-    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|i2cdump1 ADDR FROM COUNT (bus 1)|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send|capture FILE N|live --send FILE N|run SECONDS [FRAME_FILE]|audiofmt --send|glreset --send|glinit --send|glvol --send|txinit --send|txunmute --send|txformat --send|txcsc --send|glset REG VAL --send|codecinit --send|audiomux --send|up [EDID_FILE]|session SECONDS [EDID_FILE]|latency SECONDS|cycles N|txaudio --send|txup --send|txwatch SECONDS|ledread|led PRESET [--brightness 0-100] --send|ledtour SECONDS --send|leddim SECONDS --send|cpadjust BRIGHTNESS CONTRAST SATURATION --send|volume CAPTURE%% PASSTHROUGH%% --send (console)|auxvolume CAPTURE%% PASSTHROUGH%% --send (3.5 mm)\n");
+    fprintf(stderr, "usage: ripsawctl [--transcript FILE] list|probe|release|rxreset|rxstatus|i2cget ADDR REG|i2cdump ADDR FROM COUNT|i2cdump1 ADDR FROM COUNT (bus 1)|edid --dry-run|--send FILE|rxpower --dry-run|--send|stream --dry-run|--send FILE [N]|boardcfg --dry-run|--send|vxmode --dry-run|--send|capture FILE N|live --send FILE N|run SECONDS [FRAME_FILE]|audiofmt --send|glreset --send|glinit --send|glvol --send|txinit --send|txunmute --send|txformat --send|txcsc --send|glset REG VAL --send|codecinit --send|audiomux --send|up [EDID_FILE]|session SECONDS [EDID_FILE]|latency SECONDS|cycles N|txaudio --send|txup --send|txwatch SECONDS|ledread|led PRESET [--brightness 0-100] --send|ledtour SECONDS --send|leddim SECONDS --send|cpadjust BRIGHTNESS CONTRAST SATURATION --send|volume CAPTURE%% PASSTHROUGH%% --send (console)|auxvolume CAPTURE%% PASSTHROUGH%% --send (3.5 mm)|cecread|ceclisten SECONDS --send\n");
     return 2;
 }
 
@@ -430,6 +498,8 @@ int main(int argc, char **argv)
     int is_rxreset = strcmp(cmd, "rxreset") == 0;
     int is_rxstatus = strcmp(cmd, "rxstatus") == 0;
     int is_ledread = strcmp(cmd, "ledread") == 0;
+    int is_cecread = strcmp(cmd, "cecread") == 0;
+    int is_ceclisten = strcmp(cmd, "ceclisten") == 0;
     int is_led = strcmp(cmd, "led") == 0;
     int is_leddim = strcmp(cmd, "leddim") == 0; /* batch L3 step 1: green steady at 100 / 30 / 70 % */
     int is_ledtour = strcmp(cmd, "ledtour") == 0;
@@ -437,7 +507,7 @@ int main(int argc, char **argv)
     int is_auxvol = strcmp(cmd, "auxvolume") == 0;
     int is_volume = strcmp(cmd, "volume") == 0 || is_auxvol;
     if (strcmp(cmd, "list") != 0 && strcmp(cmd, "probe") != 0 && !is_get && !is_release && !is_rxreset &&
-        !is_rxstatus && !is_dump && !is_edid && !is_rxpower && !is_stream && !is_v1 && !is_v2 && !is_capture && !is_live && !is_run && !is_afmt && !is_glreset && !is_glinit && !is_glvol && !is_txinit && !is_txunmute && !is_txformat && !is_txcsc && !is_txup && !is_txwatch && !is_txaudio && !is_glset && !is_codecinit && !is_audiomux && !is_up && !is_ledread && !is_led && !is_ledtour && !is_leddim && !is_cpadjust && !is_volume)
+        !is_rxstatus && !is_dump && !is_edid && !is_rxpower && !is_stream && !is_v1 && !is_v2 && !is_capture && !is_live && !is_run && !is_afmt && !is_glreset && !is_glinit && !is_glvol && !is_txinit && !is_txunmute && !is_txformat && !is_txcsc && !is_txup && !is_txwatch && !is_txaudio && !is_glset && !is_codecinit && !is_audiomux && !is_up && !is_ledread && !is_led && !is_ledtour && !is_leddim && !is_cpadjust && !is_volume && !is_cecread && !is_ceclisten)
         return usage();
     unsigned long gaddr = 0, greg = 0, gcount = 1;
     int iarg[3] = {0, 0, 0}; /* checked numeric arguments (volume, cpadjust) */
@@ -456,6 +526,10 @@ int main(int argc, char **argv)
             fprintf(stderr, "cpadjust: BRIGHTNESS -128..127, CONTRAST and SATURATION 0..255 (whole numbers)\n");
             return usage();
         }
+    } else if (is_cecread) {
+        if (nargs != 0) return usage();
+    } else if (is_ceclisten) {
+        if (nargs != 2 || strcmp(args[1], "--send") != 0 || parse_int(args[0], 1, 600, &iarg[0]) != 0) return usage();
     } else if (is_ledread) {
         if (nargs != 0) return usage();
     } else if (is_led) {
@@ -734,6 +808,7 @@ int main(int argc, char **argv)
                before[3], before[4], after[0], after[1], after[2], after[3], after[4], rs_status_name(r));
         if (r != RS_OK) rc = 1;
     }
+    if (is_cecread || is_ceclisten) rc = cec_cmd(t, is_ceclisten ? iarg[0] : 0);
     if (is_ledread || is_led || is_ledtour || is_leddim) {
         uint8_t ver = 0, regs[10] = {0};
         int r = rs_fpga_read_version(t, &ver);

@@ -1,6 +1,6 @@
 # Batch C: is the HDMI IN CEC line wired? (proposal)
 
-Status: **proposal, waiting for the user's approval. Nothing beyond already-allowed reads has been sent.**
+Status: **R13 and C2 approved by the user 2026-11-25 ("Approve both"). C1 run. C2 held: the power-on values differ from the proposal (see "C1 result"). A corrected C2 needs a new approval.**
 
 ## What we know
 - The Razer driver has no CEC code: no "CEC" string in `Ripsawx64.sys` or the `.ax` files (case-sensitive search, 2026-11-25). `OBSERVED`
@@ -55,3 +55,24 @@ These are left out on purpose:
 ## What CEC would allow if it is wired (later, separate approval)
 - Tell when the console turns on or off, for status screens or for starting and stopping capture.
 - Show the card as "Ripsaw rework" in the console's device list. That needs a logical address and transmitting, so it is a later batch.
+
+## C1 result (2026-11-25 14:41, `captures/transcripts/2026-11-25-144142-cec-c1-read.txt`)
+- 48 R13 reads, all OK, 0 refused. **The CEC map answers.** `OBSERVED`
+- Power-on values: all registers are 00 except these. `OBSERVED`
+
+  | Register | Value |
+  |---|---|
+  | 0x12 | 13 |
+  | 0x13 | 57 |
+  | 0x27 | **10** |
+  | 0x28 | **FF** |
+  | 0x29 | 0F |
+  | 0x2A | **3E** |
+  | 0x2B | 07 |
+  | 0x2D | 0F |
+  | 0x2E | BB |
+  | 0x2F | 0E |
+
+- **Differences from the proposal:**
+  1. **0x2A = 0x3E, not 0x00.** Only bit 0 (power) is clear. Writing 0x01 would also clear bits 1–5, whose meaning is unknown. Linux only sets bit 0. **Correction:** C-PWR `01 40 01 2A 3F` (power-on value plus bit 0) and C-OFF `01 40 01 2A 3E` (back to the exact power-on value).
+  2. **0x27 = 0x10 and 0x28 = 0xFF.** Address slot 0 is enabled with logical address 15 (0xF). That is the chip's own reset default, not ours. Address 15 is the broadcast / "unregistered" address, and nobody sends a direct message to it. So the filter matches only broadcasts, and CEC devices never acknowledge broadcasts (`INFERRED` from the CEC rules). It is probably what lets the chip receive broadcasts at all. The guard in the proposal (0x27 bits 4–6 = 0) would have stopped here. **Correction:** the guard requires exactly the C1 values for 0x11, 0x26, 0x27, 0x28, 0x29 and 0x2A, and 0x27–0x29 are still never written.
