@@ -86,3 +86,28 @@ These are left out on purpose:
   - whether the console was switched off and on with its HDMI-CEC option on during the window (ask the user);
   - whether this chip receives broadcasts with the default filter and without the soft reset (`INFERRED` only).
 - So "not wired" is **not** proven yet.
+- **User (2026-11-25):** the console's HDMI-CEC option was on, and it was switched off and on during the window. So a wired line plus a working receiver should have shown at least one broadcast. Two explanations are left:
+  - (a) the line isn't wired;
+  - (b) the console sent no broadcast, because it first polls for a TV (logical address 0), nobody answered, and it gave up. Some sources do this. `GUESSED`.
+- Listening can't tell (a) from (b).
+
+## C3 proposal: one CEC "poll" of the console (needs approval)
+A **poll** is a one-byte CEC frame that contains only an address header. Every CEC device sends polls when it starts, to see which addresses are taken. The receiving device only acknowledges it, and does nothing else. If the console acknowledges our poll, the line is wired. That is a definite answer.
+
+| Step | Packet | Meaning |
+|---|---|---|
+| guard | the C2 guard, plus 0x10 = 00 and 0x12 = 13 | the C1 values |
+| C-PWR | `01 40 01 2A 3F` | as in C2 |
+| C-TXB | `01 40 01 00 F4` (then `… 00 F8` for a second try) | header: from 15 (unregistered) to 4 (playback device 1), then to 8 (playback device 2) |
+| C-TXL | `01 40 01 10 01` | length 1 (header only = poll) |
+| C-TXGO | `01 40 01 11 01` | send once. Retries stay at the chip default (0x12 = 0x13, not written) |
+| watch | read CEC 0x11 and 0x14 (R13) and IO 0x4D (R1) for 500 ms | whether the console acknowledged it, or how many no-acknowledges there were |
+| C-TXOFF | `01 40 01 11 00` | transmit off (power-on value) |
+| C-OFF | `01 40 01 2A 3E` | as in C2 |
+
+- **Why from 15 to 4/8:** 15 is the "unregistered" sender address, which any device may use without claiming an address. 4 and 8 are where a console puts itself.
+- **Risk:** the console sees two polls, the same as any TV or soundbar sends at power-on. No command is sent, and nothing is claimed.
+- **Reading the result:**
+  - an acknowledge (transmit finishes without a no-acknowledge count) means the line is wired;
+  - no-acknowledges on both addresses with the console on point to "not wired";
+  - which bits show this (0x14 counters, IO 0x4D) is `INFERRED` from Linux.
