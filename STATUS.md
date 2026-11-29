@@ -409,3 +409,8 @@ New feature requests (user, 2026-11-22):
   2. **Quiet waiting** after 3 identical failures: one line, a 10-minute summary, a 5 s pace after 5 min.
   - Tests: aclock 54,403, session 114, core 1,448, capture 64, parser 21, edid 54, with 0 failures in the debug and TSan builds.
   - **To check in the next play session:** no "audio buffering (source: Razer Ripsaw)" lines in the OBS log.
+- **User (2026-11-29):** "nothing was different" in the clean session C.
+  - **Logs:** the same input in all three sessions (1920 × 1080, CP measurement 3385, exact 60 Hz, HDMI). Each session's first minutes are clean (0–4 rejected units in 3 min).
+  - Session C had no replug since B (the card was "already up"), but A and B also had long clean stretches.
+  - **Reading (`INFERRED`):** the freezes come and go with the damaged frames the card flags, and those come from the console dock's HDMI output. That is the 2026-11-20 finding: the same cable from the Mac gave 0 broken frames in 10 min.
+  - Session A built up over the evening and ended with the card dropping off USB at 21:30, which may add heat or power at the hub. No log reading tells session C apart.
