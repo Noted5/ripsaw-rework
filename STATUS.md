@@ -385,3 +385,22 @@ New feature requests (user, 2026-11-22):
   - Plugin rebuilt and installed with the latest code. Signature OK; contains `rs_ring_commit_span`.
   - LED helper reinstalled. The one from 22 Nov predated the L3 change; it is reloaded and its log says "card plugged in: LED turned off".
   - Installer rebuilt: `Ripsaw-for-OBS-2026-11-25-e1955af.zip` on the Desktop; the older zip was removed.
+
+### Work block 2026-11-29: play sessions of 25–27 Nov (logs read)
+- **All sessions:** "EDID on the card: Ripsaw rework", 1080p60 only, no frame-rate warnings. `OBSERVED`
+
+  | Session | Played | Stalls | Picture back after a stall | Other |
+  |---|---|---|---|---|
+  | **A** 25 Nov 17:28–22:37 | 4.2 h | 130 (31 per hour) | median 464 ms, p90 495 ms | 11 full restarts. Stalls built up: 1–6 per 10 min until 21:20, **82 between 21:20 and 21:40**, then fewer. In that window the card dropped off USB twice ("no device", 21:30:31 and 21:31:23). OBS added Ripsaw audio buffering twice: +21 ms at 19:00:53 (signal lost plus a USB timeout) and **+64 ms at 21:25:17** (three stalls in 6 s), for 106 ms in total. |
+  | **B** 26 Nov 19:00–20:29 | 1.5 h | 28 (19 per hour) | median 474 ms | 1 drop off USB at 19:56:13. No Ripsaw audio buffering. |
+  | **C** 26 Nov 21:46–23:25 | 1.6 h | **0** | – | **3 rejected units.** The stream ended at 23:25:39 (timeout, signal gone). OBS then stayed open for about 18.5 h with no signal. |
+
+- **Problems found:**
+  1. **Waiting with no signal is noisy.**
+     - The session reopens the card about every 2.3 s and logs 7 lines each time: 28,543 attempts in session C.
+     - That made a 14.6 MB OBS log and about 100 MB of USB transcripts. The log folder is now 592 MB.
+     - Fix: wait quietly (log once per change, plus a summary every 10 min).
+  2. **Audio buffering can still grow during a burst of stalls.** It reached 64 ms in one burst. The aclock rules don't cover stalls packed this close.
+- **Questions for the user:**
+  - What was different in session C (no stalls)?
+  - Did anyone touch the cable or the hub at 21:30 on 25 Nov?
