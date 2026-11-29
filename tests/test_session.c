@@ -222,7 +222,7 @@ static rs_transport *fake_open(void *ctx, FILE *log, int *status)
 /* ---- host side ---- */
 typedef struct {
     atomic_uint_fast64_t video, audio_frames, last_video_ns, max_gap_ns, count_gaps;
-    atomic_int last_state, saw_protected, saw_streaming;
+    atomic_int last_state, saw_protected, saw_streaming, state_calls, log_lines;
     pthread_mutex_t mu;
     char log[1 << 16];
     size_t log_len;
@@ -244,6 +244,7 @@ static void h_state(void *ctx, rs_state st, int status, const char *detail)
 {
     (void)status; (void)detail;
     host *h = ctx;
+    atomic_fetch_add(&h->state_calls, 1);
     atomic_store(&h->last_state, (int)st);
     if (st == RS_STATE_PROTECTED) atomic_store(&h->saw_protected, 1);
     if (st == RS_STATE_STREAMING) atomic_store(&h->saw_streaming, 1);
@@ -251,6 +252,7 @@ static void h_state(void *ctx, rs_state st, int status, const char *detail)
 static void h_log(void *ctx, const char *line)
 {
     host *h = ctx;
+    atomic_fetch_add(&h->log_lines, 1);
     pthread_mutex_lock(&h->mu);
     size_t n = strlen(line);
     if (h->log_len + n + 2 < sizeof h->log) {
@@ -646,6 +648,35 @@ static void test_edid_reported(int preload_rework)
     CHECK(atomic_load(&c.refused) == 0);
 }
 
+/* No signal for a long time (console off): after a few loud attempts the session keeps retrying
+ * but logs once, not every attempt (26-27 Nov: 28,543 attempts, 7 lines each). The picture comes
+ * back as soon as the signal does, and the attempts are logged again. */
+static void test_no_signal_wait_is_quiet(void)
+{
+    fake_card c; card_init(&c);
+    c.reg[0x20][0x6A] = 0x00; /* receiver not locked */
+    host h;
+    rs_session *s = start(&c, &h);
+    if (!s) return;
+    WAIT_FOR(atomic_load(&c.opens) >= 4, 3000);
+    int logs0 = atomic_load(&h.log_lines), states0 = atomic_load(&h.state_calls), opens0 = atomic_load(&c.opens);
+    WAIT_FOR(atomic_load(&c.opens) >= opens0 + 10, 5000);
+    int attempts = atomic_load(&c.opens) - opens0;
+    CHECK(attempts >= 10);                                   /* still retrying */
+    CHECK(atomic_load(&h.log_lines) - logs0 <= 2);           /* but not logging each attempt */
+    CHECK(atomic_load(&h.state_calls) - states0 <= 2);
+    CHECK(log_has(&h, "retrying quietly"));
+    CHECK(rs_session_input(s, NULL, 0) == RS_INPUT_NO_SIGNAL); /* the status screen still knows */
+    pthread_mutex_lock(&c.mu);
+    c.reg[0x20][0x6A] = 0xF1; /* console on */
+    pthread_mutex_unlock(&c.mu);
+    WAIT_FOR(atomic_load(&h.saw_streaming), 3000);
+    CHECK(atomic_load(&h.saw_streaming));
+    CHECK(log_has(&h, "quiet wait ended"));
+    rs_session_destroy(s);
+    CHECK(atomic_load(&c.refused) == 0);
+}
+
 int main(void)
 {
     const char *src = getenv("RS_SOURCE_DIR");
@@ -671,6 +702,7 @@ int main(void)
     test_led_on_quit(1);
     test_led_off_on_quit_without_signal();
     test_led_brightness();
+    test_no_signal_wait_is_quiet();
     test_edid_reported(1);
     test_edid_reported(0);
     unlink(g_tr);

@@ -6,6 +6,11 @@
  *   - no sample is stamped more than RS_AC_LATE_MAX_NS before "now": older leading samples are dropped;
  *   - during a stall, silence keeps the stream continuous, but only for RS_AC_FILL_MAX_NS after the last
  *     real audio. After that the source simply stops, which OBS ignores.
+ * OBS ignores small corrections (libobs/obs-source.c, OBS 33): a timestamp within 70 ms of where the
+ * source's previous audio ended is replaced by that end, so the audio is appended back to back. So
+ * end_ns tracks where OBS really is, and a correction is either none (back to back) or a jump of at
+ * least RS_AC_JUMP_NS, which OBS does apply (2026-11-29: small jumps were swallowed, OBS fell behind
+ * by up to 109 ms in a burst of stalls and added buffering).
  * Pure logic, no OBS calls: the caller passes the time and does the output. */
 #ifndef RS_ACLOCK_H
 #define RS_ACLOCK_H
@@ -18,6 +23,8 @@
 #define RS_AC_FILL_AFTER_NS 40000000ull  /* start filling when audio is 40 ms overdue */
 #define RS_AC_FILL_MAX_NS 3000000000ull  /* fill at most 3 s after the last real audio */
 #define RS_AC_FILL_CHUNK 4800u           /* silence per call, at most (100 ms) */
+#define RS_AC_OBS_SMOOTH_NS 70000000ull  /* OBS TS_SMOOTHING_THRESHOLD: smaller jumps are ignored */
+#define RS_AC_JUMP_NS 75000000ull        /* smallest jump we make: OBS applies it */
 
 typedef struct {
     uint64_t end_ns;      /* just after the last sample handed out, 0 = none */

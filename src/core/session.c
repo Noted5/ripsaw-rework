@@ -62,6 +62,13 @@ struct rs_session {
     size_t frame_bytes;
     volatile int protected_flag; /* set as soon as encryption is seen: drop audio */
     int retry_soon;              /* worker thread: the next attempt should follow after 100 ms (HDCP ended) */
+    /* quiet waiting (2026-11-29): after the same failure 3 times in a row (console off), attempts go on
+     * but their log lines and repeated init/error/recovering callbacks are dropped; a summary follows every
+     * 10 min, and the next change (picture back, other failure) is logged. */
+    volatile int quiet;
+    int quiet_r;
+    unsigned quiet_attempts;
+    uint64_t quiet_since_ns, quiet_next_ns;
     uint8_t audio_tail[4];
     size_t audio_tail_n;
     volatile int activity; /* RS_ACT_* from the host */
@@ -101,9 +108,26 @@ const char *rs_state_name(rs_state s)
     return "?";
 }
 
-static void slog(rs_session *s, const char *fmt, ...)
+static void vslog(rs_session *s, const char *fmt, va_list ap)
+{
+    char line[256];
+    vsnprintf(line, sizeof line, fmt, ap);
+    s->cb.on_log(s->cb.ctx, line);
+}
+
+/* logs even while waiting quietly */
+static void slog_always(rs_session *s, const char *fmt, ...)
 {
     if (!s->cb.on_log) return;
+    va_list ap;
+    va_start(ap, fmt);
+    vslog(s, fmt, ap);
+    va_end(ap);
+}
+
+static void slog(rs_session *s, const char *fmt, ...)
+{
+    if (!s->cb.on_log || FLAG_GET(s->quiet)) return;
     char line[256];
     va_list ap;
     va_start(ap, fmt);
@@ -127,6 +151,11 @@ static void set_state(rs_session *s, rs_state st, int status, const char *detail
     pthread_mutex_lock(&s->mu);
     s->state = st;
     pthread_mutex_unlock(&s->mu);
+    if (FLAG_GET(s->quiet)) {
+        if (st == RS_STATE_INIT || st == RS_STATE_ERROR || st == RS_STATE_RECOVERING) return; /* the repeating cycle */
+        FLAG_SET(s->quiet, 0);
+        slog_always(s, "quiet wait ended after %u attempts", s->quiet_attempts);
+    }
     if (s->cb.on_state) s->cb.on_state(s->cb.ctx, st, status, detail);
 }
 
@@ -724,6 +753,7 @@ static void *worker(void *ctx)
 #endif
     unsigned fails = 0; /* consecutive attempts without streaming */
     int led_stopped = 0;
+    int prev_r = 1;     /* status of the previous attempt (1: none yet) */
     while (!FLAG_GET(s->stop_req)) {
         uint64_t starts_before = CNT_GET(starts);
         int r = run_attempt(s);
@@ -735,11 +765,41 @@ static void *worker(void *ctx)
         if (FLAG_GET(s->stop_req)) break;
         fails = (CNT_GET(starts) != starts_before || s->retry_soon) ? 1 : fails + 1;
         s->retry_soon = 0;
+        uint64_t now = rs_monotonic_ns();
+        if (FLAG_GET(s->quiet) && (r != s->quiet_r || fails == 1)) {
+            FLAG_SET(s->quiet, 0);
+            slog_always(s, "quiet wait ended after %u attempts: now %s", s->quiet_attempts, rs_status_name(r));
+        }
+        if (FLAG_GET(s->quiet)) {
+            s->quiet_attempts++;
+            if (now >= s->quiet_next_ns) {
+                char in_detail[64];
+                rs_input in = rs_session_input(s, in_detail, sizeof in_detail);
+                slog_always(s, "still waiting for a picture (%s%s%s): %u attempts so far", in == RS_INPUT_NO_SIGNAL ? "no HDMI signal"
+                            : in == RS_INPUT_NO_DEVICE ? "card not found" : rs_status_name(r), in_detail[0] ? ", " : "", in_detail,
+                            s->quiet_attempts);
+                s->quiet_next_ns = now + 600000000000ull;
+            }
+        } else if (fails >= 3 && r == prev_r) {
+            set_state(s, RS_STATE_ERROR, r, rs_status_name(r)); /* the last loud cycle */
+            set_state(s, RS_STATE_RECOVERING, r, "retrying");
+            slog_always(s, "no picture after %u attempts (%s): retrying quietly, a summary follows every 10 minutes", fails,
+                        rs_status_name(r));
+            s->quiet_r = r;
+            s->quiet_attempts = 0;
+            s->quiet_since_ns = now;
+            s->quiet_next_ns = now + 600000000000ull;
+            FLAG_SET(s->quiet, 1);
+        }
+        prev_r = r;
         set_state(s, RS_STATE_ERROR, r, rs_status_name(r));
         set_state(s, RS_STATE_RECOVERING, r, "retrying");
         CNT_ADD(recoveries, 1);
-        /* first retry after a stream ended (stall, mode change, signal loss): 100 ms; then the normal pace */
-        msleep_interruptible(s, fails == 1 ? 100 : (s->cfg.retry_ms ? s->cfg.retry_ms : 2000));
+        /* first retry after a stream ended (stall, mode change, signal loss): 100 ms; then the normal pace,
+         * and 2.5 times slower after 5 minutes of quiet waiting (fewer USB transcript lines overnight) */
+        unsigned pace = s->cfg.retry_ms ? s->cfg.retry_ms : 2000;
+        if (FLAG_GET(s->quiet) && now - s->quiet_since_ns > 300000000000ull) pace = pace * 5 / 2;
+        msleep_interruptible(s, fails == 1 ? 100 : pace);
     }
     if (!led_stopped) led_stop_closed(s); /* stopped between retries: the card was closed (2026-11-25) */
 #ifdef __APPLE__

@@ -404,3 +404,8 @@ New feature requests (user, 2026-11-22):
 - **Questions for the user:**
   - What was different in session C (no stalls)?
   - Did anyone touch the cable or the hub at 21:30 on 25 Nov?
+- **Both fixed (decision 022), installed 2026-11-29:**
+  1. **Audio corrections:** they are now either back to back or a jump of at least 75 ms. OBS ignores smaller ones (`TS_SMOOTHING_THRESHOLD`, 70 ms), which is how it fell behind and added buffering. Reproduced in the tests first: OBS was up to 109 ms behind; now 40 ms at most.
+  2. **Quiet waiting** after 3 identical failures: one line, a 10-minute summary, a 5 s pace after 5 min.
+  - Tests: aclock 54,403, session 114, core 1,448, capture 64, parser 21, edid 54, with 0 failures in the debug and TSan builds.
+  - **To check in the next play session:** no "audio buffering (source: Razer Ripsaw)" lines in the OBS log.

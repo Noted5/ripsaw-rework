@@ -17,12 +17,24 @@ typedef struct {
     unsigned backward; /* samples stamped before the previous end (beyond 1 sample of rounding) */
     unsigned late;     /* emissions stamped before now - 40 ms */
     uint64_t real, fill;
+    uint64_t max_lag, max_lead; /* how far OBS's position fell behind / ran ahead of now */
 } sink;
 
+/* OBS 33 (libobs/obs-source.c, source_output_audio_data): a timestamp within TS_SMOOTHING_THRESHOLD
+ * (70 ms) of where the source's previous audio ended is replaced by that end, so small jumps forward
+ * are ignored and the audio is appended back to back. The sink applies the same rule, so "late" is
+ * judged on where OBS really puts the samples (2026-11-29: the old model trusted our timestamps). */
+#define OBS_SMOOTH_NS 70000000ull
 static void emit(sink *k, uint64_t now, uint64_t ts, uint32_t n, int is_fill)
 {
+    if (k->end) {
+        uint64_t d = ts > k->end ? ts - k->end : k->end - ts;
+        if (d < OBS_SMOOTH_NS) ts = k->end;
+    }
     if (k->end && ts + 30000 < k->end) k->backward++; /* 30 us: below one sample */
     if (ts + RS_AC_LATE_MAX_NS < now) k->late++;
+    if (now > ts && now - ts > k->max_lag) k->max_lag = now - ts;
+    if (ts > now && ts - now > k->max_lead) k->max_lead = ts - now;
     k->end = ts + (uint64_t)n * 1000000000ull / RS_AC_RATE;
     if (is_fill) k->fill += n; else k->real += n;
 }
@@ -68,7 +80,9 @@ static void test_stall_fills_then_stops_after_3s(void)
     for (int i = 0; i < 600; i++) { now += 16666667ull; tick(&c, &k, now); } /* 10 s, no card audio */
     CHECK(k.backward == 0 && k.late == 0);
     /* silence covers about 3 s after the last real audio, then nothing (the old code filled forever) */
-    CHECK(k.fill > 2900u * 48u && k.fill < 3000u * 48u);
+    /* (since 2026-11-29 the fill starts with a 75 ms jump OBS applies, inside the stall's silence) */
+    if (!(k.fill > 2850u * 48u && k.fill < 3000u * 48u)) fprintf(stderr, "  fill %.0f ms\n", (double)k.fill / 48.0);
+    CHECK(k.fill > 2850u * 48u && k.fill < 3000u * 48u);
     uint64_t before = k.fill;
     for (int i = 0; i < 60; i++) { now += 16666667ull; tick(&c, &k, now); }
     CHECK(k.fill == before);
@@ -153,6 +167,49 @@ static void test_random_jitter_keeps_the_rules(void)
     CHECK(k.real > 0 && k.fill > 0);
 }
 
+/* 25 Nov 21:25: three stalls within 6 s (150 ms without frames, then a quick restart, picture back
+ * after about 0.5 s), and OBS added 64 ms of audio buffering. */
+static void test_stall_burst_keeps_obs_on_time(void)
+{
+    rs_aclock c; rs_aclock_reset(&c);
+    sink k = {0};
+    uint64_t now = T0;
+    srand(77);
+    for (int burst = 0; burst < 50; burst++) {
+        for (int i = 0; i < 60 + rand() % 60; i++) { /* 1-2 s of normal audio, arrival jitter +-3 ms */
+            now += 16666667ull + (uint64_t)(rand() % 6) * MS - 3 * MS;
+            real(&c, &k, now, 800);
+            tick(&c, &k, now + (uint64_t)(rand() % 4) * MS);
+        }
+        uint64_t gap = (430 + (uint64_t)(rand() % 120)) * MS; /* stall + restart */
+        for (uint64_t g = 0; g < gap; g += 16666667ull) tick(&c, &k, now + g);
+        now += gap;
+        real(&c, &k, now, (uint32_t)(800 + rand() % 4000)); /* first chunk after the restart, maybe a backlog */
+    }
+    CHECK(k.backward == 0);
+    CHECK(k.late == 0);
+    CHECK(k.max_lag <= RS_AC_LATE_MAX_NS);
+    CHECK(k.max_lead <= 80 * MS);
+    if (k.late || k.max_lag > RS_AC_LATE_MAX_NS)
+        fprintf(stderr, "  burst: late %u, max lag %.1f ms, max lead %.1f ms\n", k.late, (double)k.max_lag / 1e6, (double)k.max_lead / 1e6);
+}
+
+/* The card's audio clock is not the Mac's: 0.02 % slow for 10 minutes must not pile up behind. */
+static void test_slow_card_clock_does_not_drift_behind(void)
+{
+    rs_aclock c; rs_aclock_reset(&c);
+    sink k = {0};
+    uint64_t now = T0;
+    for (int i = 0; i < 36000; i++) { /* 800 samples per 16.67 ms of card time = 16.6700 ms Mac time */
+        now += 16670000ull;
+        real(&c, &k, now, 800);
+        tick(&c, &k, now + 2 * MS);
+    }
+    CHECK(k.late == 0 && k.backward == 0);
+    CHECK(k.max_lag <= RS_AC_LATE_MAX_NS);
+    if (k.max_lag > RS_AC_LATE_MAX_NS) fprintf(stderr, "  slow clock: max lag %.1f ms\n", (double)k.max_lag / 1e6);
+}
+
 int main(void)
 {
     test_steady_audio_untouched();
@@ -162,6 +219,8 @@ int main(void)
     test_backward_jump_beyond_shift_is_trimmed();
     test_late_tick_skips_ahead();
     test_random_jitter_keeps_the_rules();
+    test_stall_burst_keeps_obs_on_time();
+    test_slow_card_clock_does_not_drift_behind();
     printf("%d checks, %d failures\n", checks, failures);
     return failures != 0;
 }
