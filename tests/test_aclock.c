@@ -18,6 +18,8 @@ typedef struct {
     unsigned late;     /* emissions stamped before now - 40 ms */
     uint64_t real, fill;
     uint64_t max_lag, max_lead; /* how far OBS's position fell behind / ran ahead of now */
+    unsigned jumps;             /* timestamps OBS honoured as a jump (a gap in its audio) */
+    uint64_t first_ts, first_now;
 } sink;
 
 /* OBS 33 (libobs/obs-source.c, source_output_audio_data): a timestamp within TS_SMOOTHING_THRESHOLD
@@ -30,6 +32,10 @@ static void emit(sink *k, uint64_t now, uint64_t ts, uint32_t n, int is_fill)
     if (k->end) {
         uint64_t d = ts > k->end ? ts - k->end : k->end - ts;
         if (d < OBS_SMOOTH_NS) ts = k->end;
+        else k->jumps++;
+    } else if (!k->first_now) {
+        k->first_ts = ts;
+        k->first_now = now;
     }
     if (k->end && ts + 30000 < k->end) k->backward++; /* 30 us: below one sample */
     if (ts + RS_AC_LATE_MAX_NS < now) k->late++;
@@ -210,6 +216,38 @@ static void test_slow_card_clock_does_not_drift_behind(void)
     if (k.max_lag > RS_AC_LATE_MAX_NS) fprintf(stderr, "  slow clock: max lag %.1f ms\n", (double)k.max_lag / 1e6);
 }
 
+/* 6 Dec: each damaged frame (one unit and its audio lost) cost 50-100 ms of sound through a jump.
+ * A single lost 16.7 ms block must be bridged with a short silence, back to back, no jump. */
+static void test_one_lost_block_is_a_small_glitch(void)
+{
+    rs_aclock c; rs_aclock_reset(&c);
+    sink k = {0};
+    uint64_t now = T0;
+    for (int i = 0; i < 300; i++) {
+        now += 16666667ull;
+        if (i % 60 != 59) real(&c, &k, now, 800); /* every second one block goes missing */
+        tick(&c, &k, now + 5 * MS);
+    }
+    CHECK(k.late == 0 && k.backward == 0);
+    CHECK(k.jumps == 0);
+    CHECK(c.late_skips == 0);
+    CHECK(k.real >= 295u * 800u - 5u * 1600u); /* at most about one block dropped per loss */
+    if (k.jumps || c.late_skips) fprintf(stderr, "  lost block: jumps %u, late skips %llu, real %llu\n", k.jumps,
+                                         (unsigned long long)c.late_skips, (unsigned long long)k.real);
+}
+
+/* 3 Dec 19:34: the first audio after the stream started was placed 40 ms in the past and OBS added
+ * 42 ms of buffering at once. The first audio must land close to now. */
+static void test_first_audio_lands_near_now(void)
+{
+    rs_aclock c; rs_aclock_reset(&c);
+    sink k = {0};
+    uint64_t now = T0;
+    real(&c, &k, now, 9600); /* a 200 ms backlog arrives first */
+    CHECK(k.first_now && k.first_ts + 10 * MS >= k.first_now);
+    if (k.first_ts + 10 * MS < k.first_now) fprintf(stderr, "  first audio %.1f ms in the past\n", (double)(k.first_now - k.first_ts) / 1e6);
+}
+
 int main(void)
 {
     test_steady_audio_untouched();
@@ -221,6 +259,8 @@ int main(void)
     test_random_jitter_keeps_the_rules();
     test_stall_burst_keeps_obs_on_time();
     test_slow_card_clock_does_not_drift_behind();
+    test_one_lost_block_is_a_small_glitch();
+    test_first_audio_lands_near_now();
     printf("%d checks, %d failures\n", checks, failures);
     return failures != 0;
 }

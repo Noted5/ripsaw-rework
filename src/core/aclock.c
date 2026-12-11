@@ -36,7 +36,19 @@ uint32_t rs_aclock_place(rs_aclock *c, uint64_t now, uint32_t frames, uint64_t *
         }
     } else {
         /* first audio, or OBS would be behind "now - 40 ms": jump to real time, by enough for OBS to apply it */
-        start = target > floor ? target : floor;
+        uint64_t land = now > RS_AC_LAND_NS ? now - RS_AC_LAND_NS : 0;
+        start = target > land ? target : land;
+        if (!c->end_ns && start > target) {
+            /* first audio: start at now - 10 ms and keep the newest samples, up to 30 ms worth (a block of
+             * 16.7 ms stays whole and ends slightly ahead of now; an old backlog is dropped) */
+            uint64_t keep_max = ns_to_frames_up(RS_AC_LAND_NS + 20000000ull);
+            if (frames > keep_max) {
+                drop = frames - keep_max;
+                c->late_skips += drop;
+            }
+            start = land;
+            target = start; /* nothing more to drop */
+        }
         if (c->end_ns && start < c->end_ns + RS_AC_JUMP_NS) start = c->end_ns + RS_AC_JUMP_NS;
         if (start > target) {
             uint64_t extra = ns_to_frames_up(start - target);
@@ -73,7 +85,8 @@ uint32_t rs_aclock_fill(rs_aclock *c, uint64_t now, uint64_t *ts)
     uint64_t floor = now - RS_AC_LATE_MAX_NS;
     uint64_t start = c->end_ns;
     if (start < floor) { /* the tick came late: jump ahead (by enough for OBS) instead of stamping in the past */
-        start = c->end_ns + RS_AC_JUMP_NS > floor ? c->end_ns + RS_AC_JUMP_NS : floor;
+        uint64_t land = now - RS_AC_LAND_NS;
+        start = c->end_ns + RS_AC_JUMP_NS > land ? c->end_ns + RS_AC_JUMP_NS : land;
         if (start + 1000000ull >= upto) { /* the jump lands ahead of real time: a 1 ms chunk there sets it */
             *ts = start;
             uint32_t n1 = RS_AC_RATE / 1000u;

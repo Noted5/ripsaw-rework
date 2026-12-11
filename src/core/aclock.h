@@ -20,11 +20,13 @@
 #define RS_AC_RATE 48000u
 #define RS_AC_LATE_MAX_NS 40000000ull    /* oldest timestamp allowed: now - 40 ms */
 #define RS_AC_SHIFT_MAX_NS 100000000ull  /* real audio up to 100 ms before the end is moved up to it */
-#define RS_AC_FILL_AFTER_NS 40000000ull  /* start filling when audio is 40 ms overdue */
+#define RS_AC_FILL_AFTER_NS 20000000ull  /* start filling when audio is 20 ms overdue (was 40 until 2026-12-11:
+                                            a fill starting at 40 was already late, so it jumped) */
 #define RS_AC_FILL_MAX_NS 3000000000ull  /* fill at most 3 s after the last real audio */
 #define RS_AC_FILL_CHUNK 4800u           /* silence per call, at most (100 ms) */
 #define RS_AC_OBS_SMOOTH_NS 70000000ull  /* OBS TS_SMOOTHING_THRESHOLD: smaller jumps are ignored */
 #define RS_AC_JUMP_NS 75000000ull        /* smallest jump we make: OBS applies it */
+#define RS_AC_LAND_NS 10000000ull        /* first audio and jumps land no earlier than now - 10 ms */
 
 typedef struct {
     uint64_t end_ns;      /* just after the last sample handed out, 0 = none */

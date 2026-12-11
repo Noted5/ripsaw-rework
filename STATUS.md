@@ -414,3 +414,24 @@ New feature requests (user, 2026-11-22):
   - Session C had no replug since B (the card was "already up"), but A and B also had long clean stretches.
   - **Reading (`INFERRED`):** the freezes come and go with the damaged frames the card flags, and those come from the console dock's HDMI output. That is the 2026-11-20 finding: the same cable from the Mac gave 0 broken frames in 10 min.
   - Session A built up over the evening and ended with the card dropping off USB at 21:30, which may add heat or power at the hub. No log reading tells session C apart.
+
+### Work block 2026-12-11: sessions 29 Nov – 8 Dec read; audio follow-up
+- **Freezes are much rarer.** On average a picture comes back after 0.47 s, as before.
+
+  | Session | Played | Freezes |
+  |---|---|---|
+  | 29 Nov | 1.85 h | 0 |
+  | 30 Nov | 1.5 h | 3 (2.0/h) |
+  | 3–6 Dec | 5.6 h | 18 (3.2/h) |
+  | 7–8 Dec | 1.2 h | 2 (1.7/h) |
+
+  Before, it was 19–31 per hour. No USB drops ("no device") at all. The cause is unknown; nothing in our code that affects freezes changed in between.
+- **Quiet waiting works:** "retrying quietly" plus a 10-minute summary. For example, one wait of 13,920 attempts produced a handful of lines instead of about 97,000.
+- **Audio:** no Ripsaw buffering during play. Two side effects were found and fixed (decision 022, follow-up):
+  - Ripsaw buffering at stream start (+42 ms on 3 Dec), caused by the first audio being placed 40 ms in the past;
+  - about 50–100 ms of sound lost per damaged frame.
+  - Installed 2026-12-11. All tests pass (aclock 54,704, session 114, core 1,448, others unchanged), debug and TSan.
+- **To check next time:**
+  - no "audio buffering (source: Razer Ripsaw)" line at all, including at start;
+  - no audible gaps at damaged frames.
+- **Housekeeping:** the log folder is 592 MB. USB transcripts are kept for 14 days; long no-signal waits still write about 2.6 MB per hour of transcript (every transfer is logged, as required).
