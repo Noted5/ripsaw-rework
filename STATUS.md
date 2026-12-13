@@ -435,3 +435,12 @@ New feature requests (user, 2026-11-22):
   - no "audio buffering (source: Razer Ripsaw)" line at all, including at start;
   - no audible gaps at damaged frames.
 - **Housekeeping:** the log folder is 592 MB. USB transcripts are kept for 14 days; long no-signal waits still write about 2.6 MB per hour of transcript (every transfer is logged, as required).
+
+### Work block 2026-12-13: GitHub (private) for working on other computers
+- **Private repository:** https://github.com/Noted5/ripsaw-rework (remote `origin`, branch `main`).
+  - The first push was 53c49f5: 554 files and folders.
+  - 0 Razer driver files, EDID files, `.sys`/`.exe`/`.ax`/`.bin` or PDFs. Checked in GitHub's file tree.
+- **Added:** `scripts/setup-mac.sh` (a fresh Mac in one command), `docs/other-computers.md` (Mac + Windows + daily pull/push), `.gitattributes` (LF endings).
+- **Windows:** edit, plan and review only, until the core is made portable (first step of the Windows/Linux port).
+- **Keep it private:** older transcripts contain the Razer EDID bytes and the card's serial number.
+- **Not tested:** `setup-mac.sh` on a fresh Mac (syntax checked only).

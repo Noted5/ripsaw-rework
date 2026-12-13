@@ -16,7 +16,7 @@ The project lives in a **private** GitHub repository. Each computer has its own 
 
 ## Another Mac (Apple silicon): everything works
 ```bash
-git clone https://github.com/<you>/<repo>.git ~/Code/ripsaw
+git clone https://github.com/Noted5/ripsaw-rework.git ~/Code/ripsaw
 cd ~/Code/ripsaw
 scripts/setup-mac.sh
 ```
@@ -41,7 +41,7 @@ You can't, yet:
 
 **Setup:**
 1. Install Git for Windows (git-scm.com).
-2. `git clone https://github.com/<you>/<repo>.git`
+2. `git clone https://github.com/Noted5/ripsaw-rework.git`
 3. Run `git config core.autocrlf input` in the clone, so line endings stay as they are on the Mac. The scripts must keep LF endings.
 
 ## Daily routine (any computer)
