@@ -1,0 +1,4 @@
+# Keep LF line endings on every computer (scripts break with CRLF)
+* text=auto eol=lf
+*.png binary
+*.jpg binary

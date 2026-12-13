@@ -26,8 +26,10 @@ Native, userspace support for the Razer Ripsaw HD capture card (RZ20-0178, USB `
 
 ## Requirements
 - Apple-silicon Mac, Homebrew `libusb` and `cmake`.
-- The card's EDID image, extracted locally from the Razer driver package into `re/extracted/edid_0x56e00.bin`. It is never committed; its SHA-256 is pinned.
 - For OBS: OBS Studio 33.x, plus the libobs 33.0.1 headers and SIMDe v0.8.2 headers in `~/Code/ripsaw-build/` (see `docs/decisions/009-libripsaw-and-obs-plugin-build.md`).
+- **On a new Mac, `scripts/setup-mac.sh` installs and downloads all of this, then builds and runs the tests.**
+- The EDID is built in ("Ripsaw rework", decision 021). The Razer EDID file in `re/extracted/` is optional. It is never committed.
+- Working from another computer (Mac or Windows): `docs/other-computers.md`.
 
 ## Build and use
 ```bash
