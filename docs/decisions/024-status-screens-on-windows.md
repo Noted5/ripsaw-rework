@@ -1,0 +1,23 @@
+# 024: Status screens on Windows: a small software renderer (2026-12-24)
+
+## Context
+The status screens (decision 019) are drawn with CoreGraphics and CoreText, which exist only on macOS. Windows needs the same screens: same layout, same 32 drifting shapes, 60 fps.
+
+## Options
+1. **Direct2D and DirectWrite.** COM interfaces from C, a second copy of all drawing code, and it can only be tested on Windows.
+2. **GDI+.** Also a second copy of the drawing code.
+3. **Keep one `screen-render.c` and supply the few CoreGraphics calls it uses** from a small software renderer (chosen).
+
+## Choice
+- `cg-soft.{h,c}` implements only the calls `screen-render.c` makes: transforms, anti-aliased fill and stroke with round caps and joins, one clip path, linear and radial gradients. It is written from the documented behaviour of the public API. The faint gradients are dithered, so they don't show bands.
+- `text-win.c` reads the glyph outlines of **Segoe UI** (the Windows system font) through GDI and fills them like any other path. The Mac keeps its own system font.
+- The Mac build still uses CoreGraphics; its drawing code didn't change.
+- The plugin links against import libraries made from `windows/*.def`, which list the OBS functions it uses. So building needs OBS's headers but no OBS program files. The headers stay at 33.0.1, as on the Mac: OBS refuses plugins built for a newer version than itself.
+
+## Limits
+- Segoe UI is wider or narrower than the Mac's font in places, so line lengths differ a little.
+- Linux draws everything except the text.
+
+## Check
+- Linux: `render-screens` passes its 21 checks with ASan/UBSan (the text check is skipped there). 1.7 ms per frame without sanitizers. The "No signal" picture was looked at.
+- Windows: compiles and links with warnings as errors. **Text and speed are not checked on Windows yet**; `scripts/setup-windows.ps1` runs that check.

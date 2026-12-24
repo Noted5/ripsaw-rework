@@ -1,11 +1,16 @@
-/* Status screens drawn with CoreGraphics and CoreText (see screen-render.h, decision 019).
+/* Status screens drawn with CoreGraphics and CoreText (see screen-render.h, decision 019). On Windows
+ * the same calls go to a small software renderer (cg-soft.h, decision 024).
  * All geometry is written for a 1920 x 1080 canvas with y pointing down, like the mockup's SVG;
  * other sizes are scaled. */
 #include "screen-render.h"
 
+#ifdef __APPLE__
 #include <CoreFoundation/CoreFoundation.h>
 #include <CoreGraphics/CoreGraphics.h>
 #include <CoreText/CoreText.h>
+#else
+#include "cg-soft.h"
+#endif
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -268,6 +273,7 @@ static void radial(CGContextRef ctx, CGColorSpaceRef cs, double cx, double cy, d
 
 /* ---------------------------------------------------------------- text */
 
+#ifdef __APPLE__
 static CTFontRef system_font(double size, double weight)
 {
     CTFontRef base = CTFontCreateUIFontForLanguage(kCTFontUIFontSystem, size, NULL);
@@ -338,6 +344,25 @@ static double text_width(CGColorSpaceRef cs, const char *text, double size, doub
     CFRelease(line);
     return w;
 }
+
+#else /* cg-soft.h: glyph outlines filled like any other path */
+
+static double text_width(CGColorSpaceRef cs, const char *text, double size, double weight)
+{
+    (void)cs;
+    return rs_soft_text(NULL, text, 0, 0, size, weight > 0, 0);
+}
+
+static double draw_text(CGContextRef ctx, CGColorSpaceRef cs, const char *text, double x, double y, double size,
+                        double weight, double kern_em, unsigned rgb, int center)
+{
+    double width = rs_soft_text(NULL, text, 0, 0, size, weight > 0, kern_em);
+    rs_soft_text(ctx, text, center ? x - width / 2 : x, y, size, weight > 0, kern_em);
+    set_fill(ctx, rgb, 1, cs);
+    CGContextFillPath(ctx);
+    return width;
+}
+#endif
 
 /* ---------------------------------------------------------------- icons (48 x 48 grid, strokes) */
 

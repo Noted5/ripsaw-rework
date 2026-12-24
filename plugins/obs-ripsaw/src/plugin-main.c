@@ -1,5 +1,5 @@
 /* obs-ripsaw: OBS Studio source "Razer Ripsaw" on top of libripsaw.
-^ * Async video (UYVY, any supported progressive mode) + audio (int16 stereo 48 kHz), synced by timestamps.
+ * Async video (UYVY, any supported progressive mode) + audio (int16 stereo 48 kHz), synced by timestamps.
  * Independent interoperability implementation; not affiliated with Razer or AVerMedia. */
 #include <obs-frontend-api.h>
 #include <obs-module.h>
@@ -9,17 +9,21 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/stat.h>
 #include <time.h>
 
 #include "aclock.h"
 #include "edid.h"
 #include "mode.h"
+#include "platform.h"
 #include "led.h"
 #include "screen-render.h"
 #include "screens.h"
 #include "session.h"
 #include "transcript.h"
+
+/* not OBS's os_atomic_*: on Windows those need an MSVC built-in that MinGW doesn't have */
+static inline long rs_load(const volatile long *p) { return __atomic_load_n(p, __ATOMIC_SEQ_CST); }
+static inline void rs_store(volatile long *p, long v) { __atomic_store_n(p, v, __ATOMIC_SEQ_CST); }
 
 OBS_DECLARE_MODULE()
 OBS_MODULE_USE_DEFAULT_LOCALE("obs-ripsaw", "en-US")
@@ -75,7 +79,7 @@ static int frontend_activity(void)
 
 static void push_activity(int act)
 {
-    os_atomic_set_long(&g_activity, act);
+    rs_store(&g_activity, act);
     pthread_mutex_lock(&g_mu);
     for (size_t i = 0; i < sizeof g_sessions / sizeof g_sessions[0]; i++)
         if (g_sessions[i]) rs_session_set_activity(g_sessions[i], act);
@@ -106,7 +110,7 @@ static void register_session(rs_session *ss, int add)
         if (!add && g_sessions[i] == ss) { g_sessions[i] = NULL; break; }
     }
     pthread_mutex_unlock(&g_mu);
-    if (add) rs_session_set_activity(ss, (int)os_atomic_load_long(&g_activity));
+    if (add) rs_session_set_activity(ss, (int)rs_load(&g_activity));
 }
 
 static const char *ripsaw_get_name(void *unused)
@@ -119,7 +123,7 @@ static void on_video(void *ctx, const rs_video_frame *f)
 {
     struct ripsaw_src *s = ctx;
     /* while protected the session sends a generated frame; the native "Protected content" screen replaces it */
-    if (s->opt_screens && os_atomic_load_long(&s->state) == RS_STATE_PROTECTED) return;
+    if (s->opt_screens && rs_load(&s->state) == RS_STATE_PROTECTED) return;
     uint64_t now = os_gettime_ns();
     if (s->session && now >= s->next_stats_ns) {
         if (s->next_stats_ns) {
@@ -217,7 +221,7 @@ static void ripsaw_video_tick(void *data, float seconds)
     uint64_t ats;
     uint32_t n;
     while ((n = rs_aclock_fill(&s->ac, now, &ats)) != 0) emit_audio(s, zeros, n, ats);
-    long st = os_atomic_load_long(&s->state);
+    long st = rs_load(&s->state);
     uint64_t hold = s->opt_hold ? RS_HOLD_NS : 0;
     int protected_now = st == RS_STATE_PROTECTED && s->opt_screens;
     int no_picture = protected_now || (st != RS_STATE_STREAMING && st != RS_STATE_PROTECTED && st != RS_STATE_IDLE &&
@@ -255,7 +259,7 @@ static void *screen_thread(void *data)
     os_set_thread_name("ripsaw-screens");
     rs_scr *r = NULL;
     uint64_t t0 = os_gettime_ns(), next = 0;
-    while (os_atomic_load_long(&s->scr_run)) {
+    while (rs_load(&s->scr_run)) {
         char detail[96];
         pthread_mutex_lock(&s->smu);
         int want = s->scr_want;
@@ -299,7 +303,7 @@ static void *screen_thread(void *data)
 static void on_state(void *ctx, rs_state st, int status, const char *detail)
 {
     struct ripsaw_src *s = ctx;
-    os_atomic_set_long(&s->state, (long)st);
+    rs_store(&s->state, (long)st);
     blog(st == RS_STATE_ERROR ? LOG_WARNING : LOG_INFO, "[obs-ripsaw] state %s (%d) %s", rs_state_name(st), status,
          detail ? detail : "");
     /* short stalls keep the last frame (video_tick blanks after RS_HOLD_NS); a stop blanks at once */
@@ -361,10 +365,8 @@ static void apply_options(struct ripsaw_src *s, obs_data_t *settings)
 
 static void make_transcript_path(char *out, size_t cap)
 {
-    const char *home = getenv("HOME");
     char dir[1024];
-    snprintf(dir, sizeof dir, "%s/Library/Logs/obs-ripsaw", home ? home : "/tmp");
-    mkdir(dir, 0755);
+    rs_plat_log_dir(dir, sizeof dir);
     time_t now = time(NULL);
     struct tm tmv;
     localtime_r(&now, &tmv);
@@ -382,7 +384,7 @@ static void *ripsaw_create(obs_data_t *settings, obs_source_t *source)
     s->scr_want = -1;
     apply_color(s, settings);
     apply_options(s, settings);
-    os_atomic_set_long(&s->scr_run, 1);
+    rs_store(&s->scr_run, 1);
     s->scr_started = pthread_create(&s->scr_thread, NULL, screen_thread, s) == 0;
     if (!s->scr_started) blog(LOG_ERROR, "[obs-ripsaw] could not start the status screen thread");
     /* capture card: show each frame as soon as it arrives instead of buffering for smooth timing (lower latency) */
@@ -419,7 +421,7 @@ static void ripsaw_destroy(void *data)
         rs_session_destroy(s->session); /* stops streaming (LED back to red) and joins threads */
     }
     if (s->scr_started) {
-        os_atomic_set_long(&s->scr_run, 0);
+        rs_store(&s->scr_run, 0);
         pthread_join(s->scr_thread, NULL);
     }
     pthread_mutex_destroy(&s->smu);
@@ -533,10 +535,8 @@ static struct obs_source_info ripsaw_source_info = {
 
 static void cleanup_transcripts(void)
 {
-    const char *home = getenv("HOME");
-    if (!home) return;
     char dir[1024];
-    snprintf(dir, sizeof dir, "%s/Library/Logs/obs-ripsaw", home);
+    rs_plat_log_dir(dir, sizeof dir);
     int n = rs_tr_cleanup(dir, "transcript-", RS_TRANSCRIPT_MAX_AGE_S, (long long)time(NULL));
     if (n > 0) blog(LOG_INFO, "[obs-ripsaw] deleted %d USB transcript file(s) older than 14 days from %s", n, dir);
 }
@@ -546,7 +546,11 @@ bool obs_module_load(void)
     cleanup_transcripts();
     obs_register_source(&ripsaw_source_info);
     obs_frontend_add_event_callback(on_frontend_event, NULL);
+#if defined(_WIN32)
+    blog(LOG_INFO, "[obs-ripsaw] loaded (libripsaw, Windows x64)");
+#else
     blog(LOG_INFO, "[obs-ripsaw] loaded (libripsaw, arm64)");
+#endif
     return true;
 }
 

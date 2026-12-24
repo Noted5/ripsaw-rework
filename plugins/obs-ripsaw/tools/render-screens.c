@@ -1,8 +1,10 @@
 /* Renders every status screen to PNG and checks the renderer: shapes, animation, timing.
  * Usage: render-screens OUTDIR   (exit status 0 = all checks passed) */
+#ifdef __APPLE__
 #include <CoreFoundation/CoreFoundation.h>
 #include <CoreGraphics/CoreGraphics.h>
 #include <ImageIO/ImageIO.h>
+#endif
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
@@ -12,6 +14,7 @@
 static int failures = 0, checks = 0;
 #define CHECK(c) do { checks++; if (!(c)) { failures++; fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #c); } } while (0)
 
+#ifdef __APPLE__
 static void save_png(const uint8_t *px, unsigned w, unsigned h, size_t stride, const char *path)
 {
     CGColorSpaceRef cs = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
@@ -24,6 +27,54 @@ static void save_png(const uint8_t *px, unsigned w, unsigned h, size_t stride, c
     CGImageDestinationFinalize(d);
     CFRelease(d); CFRelease(url); CFRelease(ps); CGImageRelease(img); CGContextRelease(c); CGColorSpaceRelease(cs);
 }
+#else
+#include <stdlib.h>
+/* PNG with uncompressed deflate blocks: big files, but no library needed */
+static uint32_t crc_of(uint32_t c, const uint8_t *p, size_t n)
+{
+    c = ~c;
+    while (n--) { c ^= *p++; for (int k = 0; k < 8; k++) c = c & 1 ? (c >> 1) ^ 0xEDB88320u : c >> 1; }
+    return ~c;
+}
+static void put32(uint8_t *p, uint32_t v) { p[0] = (uint8_t)(v >> 24); p[1] = (uint8_t)(v >> 16); p[2] = (uint8_t)(v >> 8); p[3] = (uint8_t)v; }
+static void chunk(FILE *f, const char *tag, uint8_t *body, size_t n) /* body has 4 free bytes in front */
+{
+    uint8_t len[4], crc[4];
+    put32(len, (uint32_t)n);
+    memcpy(body, tag, 4);
+    put32(crc, crc_of(0, body, n + 4));
+    fwrite(len, 1, 4, f); fwrite(body, 1, n + 4, f); fwrite(crc, 1, 4, f);
+}
+static void save_png(const uint8_t *px, unsigned w, unsigned h, size_t stride, const char *path)
+{
+    FILE *f = fopen(path, "wb");
+    size_t row = 1 + 3 * (size_t)w, raw = row * h;
+    uint8_t *z = malloc(raw + raw / 65535 * 5 + 64), *r = malloc(raw), ih[17] = {0}, ie[4];
+    if (!f || !z || !r) { fprintf(stderr, "cannot write %s\n", path); failures++; if (f) fclose(f); free(z); free(r); return; }
+    for (unsigned y = 0; y < h; y++) {
+        uint8_t *o = r + y * row;
+        *o++ = 0;
+        for (unsigned x = 0; x < w; x++) { const uint8_t *p = px + y * stride + 4 * (size_t)x; *o++ = p[2]; *o++ = p[1]; *o++ = p[0]; }
+    }
+    size_t n = 4;
+    z[n++] = 0x78; z[n++] = 0x01;
+    uint32_t a = 1, b = 0;
+    for (size_t i = 0; i < raw; i++) { a = (a + r[i]) % 65521; b = (b + a) % 65521; }
+    for (size_t off = 0; off < raw; off += 65535) {
+        size_t k = raw - off < 65535 ? raw - off : 65535;
+        z[n++] = off + k == raw;
+        z[n++] = (uint8_t)k; z[n++] = (uint8_t)(k >> 8); z[n++] = (uint8_t)~k; z[n++] = (uint8_t)(~k >> 8);
+        memcpy(z + n, r + off, k);
+        n += k;
+    }
+    put32(z + n, b << 16 | a);
+    n += 4;
+    fwrite("\x89PNG\r\n\x1a\n", 1, 8, f);
+    put32(ih + 4, w); put32(ih + 8, h); ih[12] = 8; ih[13] = 2;
+    chunk(f, "IHDR", ih, 13); chunk(f, "IDAT", z, n - 4); chunk(f, "IEND", ie, 0);
+    fclose(f); free(z); free(r);
+}
+#endif
 
 static double now_s(void) { struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts); return ts.tv_sec + ts.tv_nsec / 1e9; }
 
@@ -58,7 +109,11 @@ int main(int argc, char **argv)
         int bright = 0;                              /* the title row has near-white text somewhere */
         unsigned ty = (k == RS_SCREEN_OUT_OF_RANGE ? 250 : 290) + 184 + 100;
         for (unsigned x = 500; x < 1420; x++) if (lum(px, stride, x, ty) > 200) bright = 1;
+#if defined(__APPLE__) || defined(_WIN32)
         CHECK(bright);
+#else
+        (void)bright; /* no text on Linux yet */
+#endif
         CHECK(px[3] == 255 && px[(H - 1) * stride + (W - 1) * 4 + 3] == 255); /* opaque */
     }
     /* animation: frames at different times differ, the same time gives the same frame */
