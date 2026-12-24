@@ -681,6 +681,7 @@ static void test_no_signal_wait_is_quiet(void)
 
 int main(void)
 {
+    test_fine_timer();
     const char *src = getenv("RS_SOURCE_DIR");
     snprintf(g_edid, sizeof g_edid, "%s/re/extracted/edid_0x56e00.bin", src ? src : RS_SOURCE_DIR);
     if (access(g_edid, R_OK) != 0) {

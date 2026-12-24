@@ -26,7 +26,7 @@ elseif(WIN32)
   # Windows 10 API level, C99 printf formats (%zu, %llu), and no MinGW runtime DLLs to ship
   add_compile_definitions(_WIN32_WINNT=0x0A00 __USE_MINGW_ANSI_STDIO=1 _POSIX_C_SOURCE=200809L _FILE_OFFSET_BITS=64)
   add_link_options(-static)
-  list(APPEND RS_SYS_LIBS psapi)
+  list(APPEND RS_SYS_LIBS psapi winmm)
 else()
   add_compile_definitions(_DEFAULT_SOURCE _XOPEN_SOURCE=700)
 endif()

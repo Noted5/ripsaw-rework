@@ -8,6 +8,8 @@
 
 #ifdef _WIN32
 #include <direct.h>
+#include <windows.h>
+#include <timeapi.h>
 #define test_mkdir(p) _mkdir(p)
 static inline int test_setenv(const char *k, const char *v) { return _putenv_s(k, v); }
 static inline int test_unsetenv(const char *k) { return _putenv_s(k, ""); }
@@ -16,6 +18,14 @@ static inline int test_unsetenv(const char *k) { return _putenv_s(k, ""); }
 static inline int test_setenv(const char *k, const char *v) { return setenv(k, v, 1); }
 static inline int test_unsetenv(const char *k) { return unsetenv(k); }
 #endif
+
+/* Sleeps of a few ms: Windows rounds them up to about 15.6 ms unless asked for 1 ms (OBS asks too). */
+static inline void test_fine_timer(void)
+{
+#ifdef _WIN32
+    timeBeginPeriod(1);
+#endif
+}
 
 static inline const char *test_tmp(void)
 {
