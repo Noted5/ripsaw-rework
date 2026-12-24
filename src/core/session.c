@@ -6,11 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/stat.h>
 #include <time.h>
-#ifdef __APPLE__
-#include <IOKit/pwr_mgt/IOPMLib.h>
-#endif
 
 #include "batch.h"
 #include "bringup.h"
@@ -18,6 +14,7 @@
 #include "capture.h"
 #include "led.h"
 #include "mode.h"
+#include "platform.h"
 #include "protect.h"
 #include "ripsaw.h"
 #include "transport.h"
@@ -264,7 +261,7 @@ static void io_sink(void *ctx, const uint8_t *data, size_t len, int status)
 static void *io_thread(void *ctx)
 {
     rs_session *s = ctx;
-    pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
+    rs_plat_stream_thread();
     s->io_status = s->t->stream_run(s->t, 0x83, 65536, 1000, io_sink, s, &s->io_stop);
     FLAG_SET(s->io_stop, 1);
     return NULL;
@@ -286,8 +283,8 @@ static uint64_t transcript_cap(void)
 static void transcript_rotate_closed(rs_session *s)
 {
     uint64_t cap = transcript_cap();
-    struct stat st;
-    if (cap && stat(s->transcript_path, &st) == 0 && (uint64_t)st.st_size >= cap) rs_tr_rotate(s->transcript_path, RS_TR_KEEP);
+    uint64_t size = 0;
+    if (cap && rs_plat_file_info(s->transcript_path, &size, NULL) == 0 && size >= cap) rs_tr_rotate(s->transcript_path, RS_TR_KEEP);
 }
 
 /* While the card is open (worker thread): switch the transport to a fresh file. */
@@ -298,7 +295,7 @@ static void transcript_rotate_open(rs_session *s)
     off_t pos = ftello(s->log);
     if (pos < 0 || (uint64_t)pos < cap) return;
     if (rs_tr_rotate(s->transcript_path, RS_TR_KEEP) != 0) return; /* the open file is now part 1 */
-    FILE *nf = fopen(s->transcript_path, "a");
+    FILE *nf = rs_plat_fopen(s->transcript_path, "a");
     if (!nf) return;
     FILE *old = s->t->set_log(s->t, nf);
     s->log = nf;
@@ -583,7 +580,7 @@ static void led_stop_closed(rs_session *s)
 {
     if (s->cfg.no_led) return;
     transcript_rotate_closed(s);
-    s->log = fopen(s->transcript_path, "a");
+    s->log = rs_plat_fopen(s->transcript_path, "a");
     if (!s->log) return;
     int st = RS_OK;
     const char *detail = NULL;
@@ -604,7 +601,7 @@ static int run_attempt(rs_session *s)
 {
     set_state(s, RS_STATE_INIT, RS_OK, "opening the card");
     transcript_rotate_closed(s);
-    s->log = fopen(s->transcript_path, "a");
+    s->log = rs_plat_fopen(s->transcript_path, "a");
     if (!s->log) return RS_ERR_ARG;
     int st = RS_OK;
     const char *detail = NULL;
@@ -746,11 +743,7 @@ static int run_attempt(rs_session *s)
 static void *worker(void *ctx)
 {
     rs_session *s = ctx;
-#ifdef __APPLE__
-    IOPMAssertionID pm = 0;
-    IOPMAssertionCreateWithName(kIOPMAssertionTypePreventUserIdleSystemSleep, kIOPMAssertionLevelOn,
-                                CFSTR("Ripsaw capture"), &pm);
-#endif
+    rs_awake *awake = rs_plat_awake_begin();
     unsigned fails = 0; /* consecutive attempts without streaming */
     int led_stopped = 0;
     int prev_r = 1;     /* status of the previous attempt (1: none yet) */
@@ -802,9 +795,7 @@ static void *worker(void *ctx)
         msleep_interruptible(s, fails == 1 ? 100 : pace);
     }
     if (!led_stopped) led_stop_closed(s); /* stopped between retries: the card was closed (2026-11-25) */
-#ifdef __APPLE__
-    if (pm) IOPMAssertionRelease(pm);
-#endif
+    rs_plat_awake_end(awake);
     set_state(s, RS_STATE_IDLE, RS_OK, "stopped");
     return NULL;
 }
@@ -871,8 +862,12 @@ rs_session *rs_session_create(const rs_session_config *cfg, const rs_session_cal
     if (!s) return NULL;
     s->cfg = *cfg;
     snprintf(s->edid_path, sizeof s->edid_path, "%s", cfg->edid_path ? cfg->edid_path : "");
-    snprintf(s->transcript_path, sizeof s->transcript_path, "%s",
-             cfg->transcript_path ? cfg->transcript_path : "/tmp/libripsaw-transcript.txt");
+    if (cfg->transcript_path) snprintf(s->transcript_path, sizeof s->transcript_path, "%s", cfg->transcript_path);
+    else {
+        char dir[1024 - 32];
+        rs_plat_log_dir(dir, sizeof dir);
+        snprintf(s->transcript_path, sizeof s->transcript_path, "%s/libripsaw-transcript.txt", dir);
+    }
     s->cfg.edid_path = s->edid_path;
     s->cfg.transcript_path = s->transcript_path;
     if (cb) s->cb = *cb;

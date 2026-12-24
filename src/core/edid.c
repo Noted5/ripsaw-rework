@@ -2,12 +2,12 @@
  * CEA-861 / HDMI 1.4 layouts. Every value here is chosen in that section; nothing is copied. */
 #include "edid.h"
 
-#include <CommonCrypto/CommonDigest.h>
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
 
 #include "bringup.h"
+#include "platform.h"
 
 typedef struct {
     unsigned clk_10khz, hact, hblank, hfront, hsync, vact, vblank, vfront, vsync;
@@ -160,10 +160,8 @@ void rs_edid_rework_build(uint8_t out[256])
 rs_edid_kind rs_edid_identify(const uint8_t *edid, size_t len)
 {
     if (edid == NULL || len != 256) return RS_EDID_UNKNOWN;
-    unsigned char md[CC_SHA256_DIGEST_LENGTH];
-    CC_SHA256(edid, (CC_LONG)len, md);
-    char hex[2 * CC_SHA256_DIGEST_LENGTH + 1];
-    for (int k = 0; k < CC_SHA256_DIGEST_LENGTH; k++) snprintf(hex + 2 * k, 3, "%02x", md[k]);
+    char hex[65];
+    rs_sha256_hex(edid, len, hex);
     if (strcmp(hex, RS_RIPSAW_EDID_SHA256) == 0) return RS_EDID_RAZER;
     if (strcmp(hex, RS_REWORK_EDID_SHA256) == 0) return RS_EDID_REWORK;
     return RS_EDID_UNKNOWN;

@@ -444,3 +444,50 @@ New feature requests (user, 2026-11-22):
 - **Windows:** edit, plan and review only, until the core is made portable (first step of the Windows/Linux port).
 - **Keep it private:** older transcripts contain the Razer EDID bytes and the card's serial number.
 - **Not tested:** `setup-mac.sh` on a fresh Mac (syntax checked only).
+
+### Work block 2026-12-24: Windows port started (decision 023, plan in `docs/windows-port.md`)
+- **Proven:**
+  - The core, tools and tests compile and link for Windows x64 with warnings as errors.
+  - The same tests pass on Linux: 6/6 suites, with ASan/UBSan and with TSan.
+  - On the user's PC the card runs at USB 3 speed without a hub, and no driver is bound to it (read-only checks; nothing was sent to the card).
+- **Not proven:**
+  - Nothing has run on Windows yet (Wine doesn't start in the cloud container).
+  - The Mac build hasn't been rebuilt since the platform code moved to `src/core/platform.c`.
+  - Whether WinUSB sustains 1080p60 on this PC.
+- **Next:** WinUSB driver (needs approval), run the tests on the PC, first capture, then the OBS plugin.
+- **User:** approve and do the driver step. Later, on the Mac: `git pull`, `scripts/setup-mac.sh` (builds and runs the tests) before installing anything from this branch.
+
+### Work block 2026-12-24 (2): first capture on Windows, OBS plugin compiles
+- **Proven (on the user's PC):**
+  - The card has the WinUSB driver (set by the user), and libusb opens it.
+  - Capture works: 5 minutes of 1080p60, 18,111 frames, 1 rejected, 0 USB errors, with sound. Details: `docs/windows-port.md`.
+  - All 6 test suites pass there. The session test failed first: MinGW's `nanosleep` is only accurate to about 15 ms, so the simulated card ran too slowly. It now uses a high-resolution timer.
+  - The status screens draw correctly there, text included (decision 024): 26 checks, 1.05 ms per frame.
+- **Built, not run on Windows yet:**
+  - The OBS plugin (`obs-ripsaw.dll`). The PC's newer compiler (GCC 16) refused it twice: OBS's threading header, then a path buffer 3 bytes too small. Both are fixed. A trial build there showed no other warnings, and the installed OBS 33.0.3 exports all 36 functions the plugin uses.
+  - `scripts/setup-windows.ps1` and `scripts/install-obs-plugin.ps1`.
+- **Not tested on Windows:** pass-through, replugging, long runs, other modes.
+- **Mac:** still not rebuilt since the platform change. This block also changed the plugin's build file and its atomics.
+- **Next:** build and test this on the PC, load the plugin in OBS, then the LED helper and an installer.
+- **User:** approve bringing the new commit onto the PC. Later, on the Mac: `scripts/setup-mac.sh` before installing anything from this branch.
+
+### Work block 2026-12-24 (3): the plugin works in OBS on Windows
+- **Proven (user, and OBS's log):** `obs-ripsaw.dll` loads in OBS 33.0.3 and shows picture and sound. 3 minutes with 0 rejected frames and 0 USB errors, and one automatic recovery in 334 ms. Details: `docs/windows-port.md`.
+- **Fixed:** the "No signal" background showed checkered dots (user). Cause: a regular dither per gradient layer. New drawing, installed on the PC and measured there: no repeating pattern left (decision 024). The new check in `render-screens` first measured a spot with text and failed on the PC by mistake; corrected, not rerun there yet. The user confirmed the new background in OBS.
+- **Not tested on Windows:** the picture coming back after "No signal", pass-through, replugging the card, long runs, other modes.
+- **Mac:** still not rebuilt. The new grid check in `render-screens` also runs there and hasn't been tried against CoreGraphics' drawing.
+- **Next:** LED helper at sign-in, then an installer.
+- **User:** look at the "No signal" screen again after the update.
+
+### Work block 2026-12-24 (4): LED helper and installer for Windows built (decision 025)
+- **Proven (user, and OBS's log):** the "No signal" screen looks smooth and the picture comes back afterwards. After the card left USB, the plugin also found it again by itself, twice.
+- **Built, not run on Windows yet:** `ripsaw-led-agent.exe` (no window, starts at sign-in, stops cleanly), `ripsaw-driver.exe` (sets up WinUSB without Device Manager), the installer (`installer/windows/ripsaw.nsi`, `scripts/make-installer.ps1`).
+- **Not tested on Windows:** pass-through, long runs, other modes, the driver tool's installation (needs another PC).
+- **Mac:** still not rebuilt. `ripsaw-led-agent.c` changed too (the new parts are Windows-only).
+- **Checked on the PC afterwards:** the installer builds there and all tests pass (31 screen checks included); the driver tool reports the card as ready; the LED helper sent its five approved packets without errors.
+- **Installed by the user on the PC with the installer:** all parts in place; the LED helper runs and turned the LED off.
+- **Replug and another USB port:** the user reports that both work. In the logs: the LED helper turned the LED off after each replug, and WinUSB stayed active at the new port (5 Gb/s). No OBS session with the installed version is in OBS's log yet; the plugin file is identical to the one tested before.
+- **Corrected:** the driver choice belongs to the card, not to the USB port (read me, driver tool, docs).
+- **Mac:** `scripts/setup-mac.sh` passes on this branch (reported by the user; output not seen). Not run there: `render-screens` with the new grid check, and the rebuilt plugin in OBS.
+- **Next (user):** merge the pull request; on the Mac, then `scripts/install-obs-plugin.sh` and a look at the picture in OBS.
+- **Later:** pass-through and long recordings on Windows, the driver tool on another PC, the Linux port.

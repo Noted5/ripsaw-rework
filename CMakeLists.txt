@@ -5,6 +5,8 @@ set(CMAKE_C_STANDARD 17)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 set(CMAKE_OSX_ARCHITECTURES arm64)
+set(THREADS_PREFER_PTHREAD_FLAG ON)
+find_package(Threads REQUIRED)
 if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Debug)
 endif()
@@ -13,9 +15,30 @@ find_package(PkgConfig REQUIRED)
 pkg_check_modules(LIBUSB REQUIRED IMPORTED_TARGET libusb-1.0)
 
 set(RS_WARN -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wstrict-prototypes -Werror)
+# Platform differences live in src/core/platform.c (decision 023).
+set(RS_SYS_LIBS Threads::Threads m)
+if(APPLE)
+  set(RS_SYS_LIBS "-framework IOKit" "-framework CoreFoundation")
+elseif(WIN32)
+  if(NOT MINGW)
+    message(FATAL_ERROR "Windows builds use MinGW-w64 (cmake/mingw-w64.cmake), not MSVC: see docs/decisions/023")
+  endif()
+  # Windows 10 API level, C99 printf formats (%zu, %llu), and no MinGW runtime DLLs to ship
+  add_compile_definitions(_WIN32_WINNT=0x0A00 __USE_MINGW_ANSI_STDIO=1 _POSIX_C_SOURCE=200809L _FILE_OFFSET_BITS=64)
+  add_link_options(-static)
+  list(APPEND RS_SYS_LIBS psapi)
+else()
+  add_compile_definitions(_DEFAULT_SOURCE _XOPEN_SOURCE=700)
+endif()
 # Debug builds: ASan + UBSan. -DRS_TSAN=ON: ThreadSanitizer instead (for the I/O and worker threads).
+if(WIN32)
+  set(RS_NOSAN ON) # MinGW has no sanitizers: they run in the macOS and Linux builds
+endif()
 option(RS_TSAN "Build with ThreadSanitizer instead of ASan/UBSan" OFF)
-if(RS_TSAN)
+if(RS_NOSAN)
+  set(RS_SAN)
+  set(RS_SAN_LINK)
+elseif(RS_TSAN)
   set(RS_SAN -fsanitize=thread -fno-omit-frame-pointer -g)
   set(RS_SAN_LINK -fsanitize=thread)
 else()
@@ -25,6 +48,7 @@ endif()
 
 # Core: no UI dependencies. Transport-independent logic plus the replay transport.
 add_library(ripsaw_core STATIC
+  src/core/platform.c
   src/core/allowlist.c
   src/core/cmd.c
   src/core/transcript.c
@@ -46,6 +70,7 @@ add_library(ripsaw_core STATIC
   src/core/aclock.c
   src/core/edid.c)
 target_include_directories(ripsaw_core PUBLIC src/core)
+target_link_libraries(ripsaw_core PUBLIC ${RS_SYS_LIBS})
 target_compile_options(ripsaw_core PRIVATE ${RS_WARN} ${RS_SAN})
 
 # Real USB transport (libusb), kept separate so tests never need hardware.
@@ -59,20 +84,28 @@ if(RS_STATIC_LIBUSB)
   target_link_libraries(ripsaw_usb PUBLIC ripsaw_core "${RS_LIBUSB_PREFIX}/lib/libusb-1.0.a"
     "-framework IOKit" "-framework CoreFoundation" "-framework Security")
 else()
-  target_link_libraries(ripsaw_usb PUBLIC ripsaw_core PkgConfig::LIBUSB "-framework IOKit" "-framework CoreFoundation")
+  target_link_libraries(ripsaw_usb PUBLIC ripsaw_core PkgConfig::LIBUSB)
 endif()
 target_compile_options(ripsaw_usb PRIVATE ${RS_WARN} ${RS_SAN})
 
 add_executable(ripsawctl src/tools/ripsawctl.c)
-target_link_libraries(ripsawctl PRIVATE ripsaw_usb "-framework IOKit" "-framework CoreFoundation")
+target_link_libraries(ripsawctl PRIVATE ripsaw_usb)
 target_compile_options(ripsawctl PRIVATE ${RS_WARN} ${RS_SAN})
 target_link_options(ripsawctl PRIVATE ${RS_SAN_LINK})
 
 # Per-user background helper: LED off when the card is plugged in while unused (scripts/install-led-agent.sh).
 add_executable(ripsaw-led-agent src/tools/ripsaw-led-agent.c)
-target_link_libraries(ripsaw-led-agent PRIVATE ripsaw_usb "-framework IOKit" "-framework CoreFoundation")
+target_link_libraries(ripsaw-led-agent PRIVATE ripsaw_usb)
 target_compile_options(ripsaw-led-agent PRIVATE ${RS_WARN} ${RS_SAN})
 target_link_options(ripsaw-led-agent PRIVATE ${RS_SAN_LINK})
+if(WIN32)
+  set_target_properties(ripsaw-led-agent PROPERTIES WIN32_EXECUTABLE ON) # runs in the background: no console window
+  target_link_libraries(ripsaw-led-agent PRIVATE cfgmgr32)
+  # gives the card Windows' own WinUSB driver (decision 025)
+  add_executable(ripsaw-driver WIN32 src/tools/ripsaw-driver.c)
+  target_compile_options(ripsaw-driver PRIVATE ${RS_WARN})
+  target_link_libraries(ripsaw-driver PRIVATE setupapi)
+endif()
 
 enable_testing()
 add_executable(test_core tests/test_core.c)

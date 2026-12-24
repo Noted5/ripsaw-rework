@@ -37,7 +37,14 @@
  * Every run writes a transcript to captures/transcripts/ (or --transcript FILE). */
 #include <libusb.h>
 #include <fcntl.h>
+#ifdef __APPLE__
 #include <mach/mach.h>
+#endif
+#ifdef _WIN32
+#include <windows.h>
+#include <psapi.h>
+#include <tlhelp32.h>
+#endif
 #include <math.h>
 #include <errno.h>
 #include <stdio.h>
@@ -45,12 +52,11 @@
 #include <string.h>
 #include <time.h>
 
-#include <CommonCrypto/CommonDigest.h>
-#include <IOKit/pwr_mgt/IOPMLib.h>
 #include <pthread.h>
 #include <signal.h>
 
 #include "capture.h"
+#include "platform.h"
 
 #include "allowlist.h"
 #include "batch.h"
@@ -138,7 +144,7 @@ static void side_to_file(void *ctx, const uint8_t *p, size_t n) { fwrite(p, 1, n
 static void *io_thread(void *c)
 {
     io_ctx *x = c;
-    pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
+    rs_plat_stream_thread();
     size_t sz = 65536; /* experiment knob RS_XFER_KB, default 64 KiB */
     const char *ev = getenv("RS_XFER_KB");
     if (ev) { long v = strtol(ev, NULL, 10); if (v >= 16 && v <= 1024) sz = (size_t)v * 1024u; }
@@ -193,7 +199,7 @@ static int cec_cmd(rs_transport *t, int seconds)
     if (r == RS_OK) {
         printf("listening %d s (Ctrl-C stops early). Turn the console off and on now.\n", seconds);
         fflush(stdout);
-        uint64_t t0 = rs_monotonic_ns(), end = t0 + (uint64_t)seconds * 1000000000ull, next_note = t0 + 10000000000ull;
+        uint64_t t0 = rs_monotonic_ns(), end = t0 + (uint64_t)seconds * (uint64_t)1000000000, next_note = t0 + 10000000000ull;
         while (!g_stop && rs_monotonic_ns() < end) {
             uint8_t len = 0;
             if ((r = rs_i2c_read8(t, CEC, 0x25, &len)) != RS_OK) break;
@@ -346,7 +352,7 @@ static int cec_probe(rs_transport *t, int seconds)
         r = rs_i2c_write8(t, CEC, 0x26, 0x01); /* C-RX */
         printf("C-RX: %s. Listening %d s: switch the console off and on now.\n", rs_status_name(r), seconds);
         fflush(stdout);
-        cec_watch(t, (uint64_t)seconds * 1000ull, &last, t0, &r);
+        cec_watch(t, (uint64_t)seconds * (uint64_t)1000, &last, t0, &r);
     }
     if (r != RS_OK) printf("stopped early: %s\n", rs_status_name(r));
     /* always clean up, whatever happened */
@@ -499,7 +505,11 @@ static void lagtrace_video(void *ctx, const rs_video_frame *f)
         if (!lc->all) return;
         code = 0; /* no counter on screen: logged with counter 0 (timing only) */
     } else lc->decoded++;
+#ifdef __APPLE__
     int64_t off = (int64_t)clock_gettime_nsec_np(CLOCK_UPTIME_RAW) - (int64_t)rs_monotonic_ns();
+#else
+    int64_t off = 0; /* vsync-counter is a Mac tool: elsewhere the times stay on rs_monotonic_ns */
+#endif
     fprintf(lc->f, "%u,%lld,%lld\n", code, (long long)((int64_t)f->t_start_ns + off), (long long)((int64_t)f->t_ns + off));
 }
 
@@ -572,6 +582,7 @@ static int cmd_latency(int nargs, const char **args, const char *tpath)
 }
 
 /* ---- leak test: `ripsawctl cycles N` = N x (create, start, stream ~1 s, stop, destroy) ---- */
+#if defined(__APPLE__)
 static unsigned count_threads(void)
 {
     thread_act_array_t th;
@@ -594,6 +605,35 @@ static double rss_mb(void)
     if (task_info(mach_task_self(), MACH_TASK_BASIC_INFO, (task_info_t)&info, &cnt) != KERN_SUCCESS) return 0;
     return (double)info.resident_size / 1048576.0;
 }
+#elif defined(_WIN32)
+static unsigned count_threads(void)
+{
+    unsigned n = 0;
+    HANDLE h = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
+    if (h == INVALID_HANDLE_VALUE) return 0;
+    THREADENTRY32 te;
+    te.dwSize = sizeof te;
+    for (BOOL ok = Thread32First(h, &te); ok; ok = Thread32Next(h, &te))
+        if (te.th32OwnerProcessID == GetCurrentProcessId()) n++;
+    CloseHandle(h);
+    return n;
+}
+static unsigned count_fds(void) /* open handles */
+{
+    DWORD n = 0;
+    return GetProcessHandleCount(GetCurrentProcess(), &n) ? (unsigned)n : 0;
+}
+static double rss_mb(void)
+{
+    PROCESS_MEMORY_COUNTERS pmc;
+    if (!GetProcessMemoryInfo(GetCurrentProcess(), &pmc, sizeof pmc)) return 0;
+    return (double)pmc.WorkingSetSize / 1048576.0;
+}
+#else
+static unsigned count_threads(void) { return 0; } /* not measured on this platform */
+static unsigned count_fds(void) { return 0; }
+static double rss_mb(void) { return 0; }
+#endif
 static void cyc_video(void *ctx, const rs_video_frame *f) { (void)f; (*(uint64_t *)ctx)++; }
 
 static int cmd_cycles(int nargs, const char **args, const char *tpath)
@@ -801,10 +841,8 @@ int main(int argc, char **argv)
             extra = fgetc(ef);
             fclose(ef);
         }
-        unsigned char md[CC_SHA256_DIGEST_LENGTH];
-        CC_SHA256(edid, (CC_LONG)got, md);
-        char hex[2 * CC_SHA256_DIGEST_LENGTH + 1];
-        for (int k = 0; k < CC_SHA256_DIGEST_LENGTH; k++) snprintf(hex + 2 * k, 3, "%02x", md[k]);
+        char hex[65];
+        rs_sha256_hex(edid, got, hex);
         if (got != 256 || extra != EOF || rs_edid_identify(edid, 256) == RS_EDID_UNKNOWN) {
             fprintf(stderr, "EDID must be a pinned 256-byte image (Razer %s or rework %s); got %zu bytes, sha256 %s\n",
                     RS_RIPSAW_EDID_SHA256, RS_REWORK_EDID_SHA256, got, hex);
@@ -836,7 +874,7 @@ int main(int argc, char **argv)
         snprintf(defpath, sizeof defpath, "captures/transcripts/%s-%s.txt", stamp, cmd);
         tpath = defpath;
     }
-    FILE *log = fopen(tpath, "a");
+    FILE *log = rs_plat_fopen(tpath, "a");
     if (!log) { perror(tpath); return 1; }
     fprintf(log, "# ripsawctl %s\n", cmd);
 
@@ -1344,9 +1382,7 @@ int main(int argc, char **argv)
             r = rs_run_batch(t, &pre, &failed);
             if (r != RS_OK) { printf("start STOPPED at step %zu: %s\n", failed, rs_status_name(r)); rc = 1; }
             else {
-                IOPMAssertionID pm = 0;
-                IOPMAssertionCreateWithName(kIOPMAssertionTypePreventUserIdleSystemSleep, kIOPMAssertionLevelOn,
-                                            CFSTR("Ripsaw capture"), &pm);
+                rs_awake *awake = rs_plat_awake_begin();
                 rs_ring *ring = rs_ring_create(8, RS_FRAME_BYTES);
                 static rs_assembler a;
                 rs_asm_init(&a, ring, RS_FRAME_BYTES, NULL);
@@ -1430,7 +1466,7 @@ int main(int argc, char **argv)
                 } else {
                     printf("device disappeared during capture: nothing more sent\n");
                 }
-                if (pm) IOPMAssertionRelease(pm);
+                rs_plat_awake_end(awake);
                 if (x.status != RS_OK || popped == 0) rc = 1;
             }
         }

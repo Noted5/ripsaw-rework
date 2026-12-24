@@ -1,7 +1,6 @@
 /* Full card bring-up (see bringup.h). Mirrors scripts/ripsaw-up.sh step for step. */
 #include "bringup.h"
 
-#include <CommonCrypto/CommonDigest.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
@@ -12,6 +11,7 @@
 #include "batch_g.h"
 #include "batch_p.h"
 #include "edid.h"
+#include "platform.h"
 #include "ripsaw.h"
 #include "tx.h"
 
@@ -45,7 +45,7 @@ int rs_edid_verify(const uint8_t *edid, size_t len)
 int rs_edid_load(const char *path, uint8_t edid[256])
 {
     if (path == NULL || edid == NULL) return RS_ERR_ARG;
-    FILE *f = fopen(path, "rb");
+    FILE *f = rs_plat_fopen(path, "rb");
     if (!f) return RS_ERR_ARG;
     size_t got = fread(edid, 1, 256, f);
     int extra = fgetc(f);

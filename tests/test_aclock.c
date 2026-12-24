@@ -8,7 +8,7 @@
 static int failures = 0, checks = 0;
 #define CHECK(c) do { checks++; if (!(c)) { failures++; fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #c); } } while (0)
 
-#define MS 1000000ull
+#define MS ((uint64_t)1000000)
 #define T0 (1000ull * 1000 * MS) /* any start time well above 0 */
 
 /* what OBS would be handed, checked against the rules */
