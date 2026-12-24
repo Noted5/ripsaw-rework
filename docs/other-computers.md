@@ -26,8 +26,8 @@ scripts/setup-mac.sh
    - `scripts/install-led-agent.sh` installs the LED helper (optional).
 3. **Optional:** plug in the card and run `~/Code/ripsaw-build/main/ripsawctl session 10`.
 
-## Windows PC: port in progress
-Progress, results and the driver step are in `docs/windows-port.md`. Capture and the OBS plugin work. The installer is built but hasn't been run yet.
+## Windows PC
+Progress, results and the driver step are in `docs/windows-port.md`. Capture, the OBS plugin, the LED helper and the installer work on the user's PC.
 
 **Setup:**
 1. Install Git for Windows (git-scm.com) and CMake (cmake.org).

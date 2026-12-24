@@ -9,7 +9,7 @@ Decision and reasons: `docs/decisions/023-windows-port.md`.
 | 3. WinUSB driver for the card | done by the user, 2026-12-24 (`docs/system-changes.md`) |
 | 4. First capture with `ripsawctl` (same approved packets as on the Mac) | done, 5 minutes at 1080p60; results below |
 | 5. OBS plugin (`obs-ripsaw.dll`), with the status screens (decision 024) | **works in OBS 33.0.3** on the PC (user, 2026-12-24); results below |
-| 6. LED helper at sign-in, installer (including the driver step for other PCs), decision 025 | installer built on the PC, both tools checked with the card; **installer not run yet** |
+| 6. LED helper at sign-in, installer (including the driver step for other PCs), decision 025 | done: installed on the PC by the user. Not tested: see decision 025 |
 | Mac: rebuild and run the tests after the platform change | open, needs the Mac |
 
 ## Step 3: give the card the WinUSB driver
@@ -44,7 +44,7 @@ The first script downloads the compiler and libusb (fixed SHA-256) into `%USERPR
 - A burst of 6 bad frames was followed by an automatic restart; the picture was back after 334 ms.
 - When the HDMI signal went away, the plugin went to its quiet wait. The "No signal" screen showed, with a checkered background (fixed, decision 024).
 - Second session, with the new background: the user confirmed that the "No signal" screen looks smooth and that the picture comes back.
-- In that session the card itself left USB twice for about 10 to 13 seconds ("no device") and came back; both times the plugin found it again by itself and the picture returned. Whether the USB cable was unplugged by hand is **not confirmed yet**.
+- In that session the card itself left USB twice for about 10 to 13 seconds ("no device") and came back; both times the plugin found it again by itself and the picture returned. The user had been asked to report it if this was not the USB cable being unplugged by hand, and reported nothing (`INFERRED`: unplugged by hand).
 
 Not tested on Windows: pass-through, longer runs, other modes.
 
