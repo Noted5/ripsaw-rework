@@ -20,4 +20,4 @@ The status screens (decision 019) are drawn with CoreGraphics and CoreText, whic
 
 ## Check
 - Linux: `render-screens` passes its 21 checks with ASan/UBSan (the text check is skipped there). 1.7 ms per frame without sanitizers. The "No signal" picture was looked at.
-- Windows: compiles and links with warnings as errors. **Text and speed are not checked on Windows yet**; `scripts/setup-windows.ps1` runs that check.
+- Windows (the user's PC, 2026-12-24): all 26 checks pass, text included, at 1.05 ms per frame. The "Unsupported video mode" picture was looked at: text, icon and mode chip are right.

@@ -8,7 +8,7 @@ Decision and reasons: `docs/decisions/023-windows-port.md`.
 | 2. Look at the PC (read-only) | done: USB 3, no hub, no driver bound, OBS 33.0.3 (Steam) |
 | 3. WinUSB driver for the card | done by the user, 2026-12-24 (`docs/system-changes.md`) |
 | 4. First capture with `ripsawctl` (same approved packets as on the Mac) | done, 5 minutes at 1080p60; results below |
-| 5. OBS plugin (`obs-ripsaw.dll`), with the status screens (decision 024) | compiles; **not loaded in OBS yet** |
+| 5. OBS plugin (`obs-ripsaw.dll`), with the status screens (decision 024) | the status screens pass all 26 checks on the PC (1.05 ms per frame); the plugin itself is **not loaded in OBS yet** |
 | 6. LED helper at sign-in, installer (including the driver step for other PCs) | open |
 | Mac: rebuild and run the tests after the platform change | open, needs the Mac |
 
@@ -41,7 +41,13 @@ The first script downloads the compiler and libusb (fixed SHA-256) into `%USERPR
 Not tested on Windows: pass-through, replugging the card, longer runs, other modes.
 
 ## The session test
-On the PC `test_session` failed 3 of 114 checks, all about transcript rotation while streaming. Likely cause (`INFERRED`): Windows rounds the simulated card's 2 ms sleeps up to about 15.6 ms, so it writes too little to trigger the rotation. The test now asks Windows for a 1 ms timer, as OBS does. **Not rerun on the PC yet.**
+On the PC `test_session` failed 3 or 4 of its 114 checks: the ones that need the simulated card to send about 500 units per second.
+
+Cause (`OBSERVED` 2026-12-24, measured on the PC and read in the compiler kit's code): MinGW's `nanosleep` checks itself against `GetTickCount64`, which moves in steps of about 15 ms. `timeBeginPeriod(1)` doesn't change that. A 2 ms wait therefore takes 15.5 ms, and the simulated card sends only about 60 units per second. The first attempt at a fix (asking for a 1 ms timer) had no effect for this reason.
+
+Fix: the simulated card waits with a Windows high-resolution timer (2.4 ms measured for 2 ms). **Not rerun on the PC yet.**
+
+The core's own short waits (bring-up steps, polling) also take up to about 15 ms longer on Windows. They are minimum waits, and the 5-minute capture above ran with them.
 
 ## Rules
 - Never let the Razer driver and WinUSB compete: don't install the Razer driver on this PC.
