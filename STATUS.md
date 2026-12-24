@@ -485,4 +485,5 @@ New feature requests (user, 2026-11-22):
 - **Open question:** the card left USB twice for 10 to 13 s. By hand, or by itself?
 - **Not tested on Windows:** pass-through, long runs, other modes, the driver tool on a fresh USB port.
 - **Mac:** still not rebuilt. `ripsaw-led-agent.c` changed too (the new parts are Windows-only).
-- **Next:** build the installer on the PC, check both tools with the card, then the user runs the installer.
+- **Checked on the PC afterwards:** the installer builds there and all tests pass (31 screen checks included); the driver tool reports the card as ready; the LED helper sent its five approved packets without errors.
+- **Next (user):** run the installer, check that the LED goes dark, and answer the open question.

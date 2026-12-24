@@ -9,7 +9,7 @@ Decision and reasons: `docs/decisions/023-windows-port.md`.
 | 3. WinUSB driver for the card | done by the user, 2026-12-24 (`docs/system-changes.md`) |
 | 4. First capture with `ripsawctl` (same approved packets as on the Mac) | done, 5 minutes at 1080p60; results below |
 | 5. OBS plugin (`obs-ripsaw.dll`), with the status screens (decision 024) | **works in OBS 33.0.3** on the PC (user, 2026-12-24); results below |
-| 6. LED helper at sign-in, installer (including the driver step for other PCs), decision 025 | built; **not run on Windows yet** |
+| 6. LED helper at sign-in, installer (including the driver step for other PCs), decision 025 | installer built on the PC, both tools checked with the card; **installer not run yet** |
 | Mac: rebuild and run the tests after the platform change | open, needs the Mac |
 
 ## Step 3: give the card the WinUSB driver

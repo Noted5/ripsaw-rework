@@ -25,5 +25,7 @@ The same program as on the Mac, with these differences:
 It sends the same approved LED packets (batch L2) as on the Mac, nothing new.
 
 ## Check
-- Builds with warnings as errors; the installer compiles. Checked in the cloud only.
-- **Not run on Windows yet:** the LED helper, the driver tool and the installer. The driver tool's actual installation needs a USB port that hasn't been set up yet.
+- On the user's PC (2026-12-24): `scripts/make-installer.ps1` builds everything, all tests pass, and it makes a 0.4 MB installer.
+- `ripsaw-driver --check` reports the card as ready and finds the entry "WinUsb Device" from Microsoft in `winusb.inf`.
+- `ripsaw-led-agent --once` sent the five approved LED packets; all succeeded (transcript). That the LED went dark is to be confirmed by the user.
+- **Not run on Windows yet:** the installer, the LED helper in the background (start at sign-in, `--stop`), and the driver tool's installation. The driver tool's actual installation needs a USB port that hasn't been set up yet.
