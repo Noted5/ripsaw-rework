@@ -1,0 +1,47 @@
+Ripsaw for OBS
+==============
+
+Capture from a Razer Ripsaw (RZ20-0178) in OBS Studio on Windows.
+Independent implementation, not made or supported by Razer or AVerMedia.
+
+What you need
+- Windows 10 or 11, 64-bit
+- OBS Studio 33 or later (the normal or the Steam version)
+- The Ripsaw, connected to a USB 3 port
+
+Install
+1. Close OBS and plug in the Ripsaw.
+2. Run the installer.
+   If Windows says "Windows protected your PC": choose More info, then Run anyway.
+   Windows shows this because the installer isn't signed with a paid certificate.
+3. Open OBS, click + under Sources and choose "Razer Ripsaw".
+
+The USB driver
+The card uses WinUSB, a driver from Microsoft that is part of Windows. The installer sets it up
+and Windows asks for your permission. Windows remembers this per USB port. If you move the card to
+another port, open "Ripsaw USB driver" in the Start menu.
+
+By hand, in Device Manager:
+1. Right-click "Razer Ripsaw" (under "Other devices") > Update driver.
+2. Browse my computer for drivers > Let me pick from a list of available drivers on my computer.
+3. Universal Serial Bus devices > Next. (Not "Universal Serial Bus controllers".)
+4. WinUsb Device > Next > Yes.
+To undo it: right-click the device > Uninstall device, then replug the card.
+
+What gets installed
+- The plugin, in C:\ProgramData\obs-studio\plugins\obs-ripsaw
+- The LED helper, the driver tool and the ripsawctl test tool, in
+  %LOCALAPPDATA%\Programs\Ripsaw for OBS
+- With the LED helper: an entry that starts it when you sign in
+- Logs, in %LOCALAPPDATA%\obs-ripsaw\logs (USB transcripts older than 14 days are deleted automatically)
+
+Settings
+All options are in the Razer Ripsaw source's Properties in OBS: LED on/off and brightness,
+LED off when OBS closes, console and Aux volume, status screens, colour range.
+
+Uninstall
+Windows Settings > Apps > Installed apps > Ripsaw for OBS. It asks before deleting the logs.
+The USB driver choice stays; undo it as described above if you want to.
+
+The card shows up to consoles and computers as "Ripsaw rework": the plugin's own EDID (what the card
+tells the source it can show). It offers only what the card captures: 1080p and 720p up to 60 Hz.
