@@ -23,7 +23,7 @@ file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/gen/obsconfig.h"
      "#pragma once\n#define OBS_INSTALL_PREFIX \"\"\n#define OBS_DATA_PATH \"\"\n#define OBS_RELEASE_CANDIDATE 0\n#define OBS_BETA 0\n")
 
 set(RS_CORE_SRC
-  ${RS_ROOT}/src/core/allowlist.c ${RS_ROOT}/src/core/cmd.c ${RS_ROOT}/src/core/transcript.c
+  ${RS_ROOT}/src/core/platform.c ${RS_ROOT}/src/core/allowlist.c ${RS_ROOT}/src/core/cmd.c ${RS_ROOT}/src/core/transcript.c
   ${RS_ROOT}/src/core/transport_replay.c ${RS_ROOT}/src/core/ripsaw.c ${RS_ROOT}/src/core/batch.c
   ${RS_ROOT}/src/core/batch_p.c ${RS_ROOT}/src/core/batch_g.c ${RS_ROOT}/src/core/led.c ${RS_ROOT}/src/core/screens.c ${RS_ROOT}/src/core/batch_t.c
   ${RS_ROOT}/src/core/tx.c ${RS_ROOT}/src/core/mode.c ${RS_ROOT}/src/core/protect.c ${RS_ROOT}/src/core/bringup.c ${RS_ROOT}/src/core/parser.c
