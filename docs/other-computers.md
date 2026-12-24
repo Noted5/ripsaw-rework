@@ -26,18 +26,8 @@ scripts/setup-mac.sh
    - `scripts/install-led-agent.sh` installs the LED helper (optional).
 3. **Optional:** plug in the card and run `~/Code/ripsaw-build/main/ripsawctl session 10`.
 
-## Windows PC: edit, plan and review; no build yet
-On Windows you can:
-- edit code, docs and STATUS;
-- read logs and transcripts;
-- plan and review;
-- run Claude Code on the repository.
-
-You can't, yet:
-- build or test the core;
-- use the card.
-
-**Why not:** the core uses macOS-only pieces (CommonCrypto for SHA-256, IOKit sleep prevention, `clock_gettime_nsec_np`), and the plugin builds against the Mac OBS. Making the core portable is the first step of the planned Windows and Linux port.
+## Windows PC: port in progress
+The plan, progress and driver step are in `docs/windows-port.md`. The core, tools and tests compile for Windows (from Linux, with `scripts/build-windows.sh`). The OBS plugin and installer don't exist for Windows yet.
 
 **Setup:**
 1. Install Git for Windows (git-scm.com).

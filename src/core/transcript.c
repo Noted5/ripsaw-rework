@@ -1,12 +1,10 @@
 /* Transcript writer and parser (format in transcript.h). */
 #include "transcript.h"
 
-#include <dirent.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/stat.h>
-#include <unistd.h>
 
+#include "platform.h"
 #include "transport.h"
 
 static const char *status_word(int s)
@@ -122,37 +120,40 @@ void rs_tr_part_name(const char *path, unsigned n, char *out, size_t cap)
 int rs_tr_rotate(const char *path, unsigned keep)
 {
     if (path == NULL || keep == 0) return -1;
-    struct stat st;
-    if (stat(path, &st) != 0) return -1; /* nothing to rotate: leave the older parts alone */
+    if (rs_plat_file_info(path, NULL, NULL) != 0) return -1; /* nothing to rotate: leave the older parts alone */
     char from[1100], to[1100];
     rs_tr_part_name(path, keep, to, sizeof to);
-    unlink(to); /* oldest part beyond `keep` */
+    rs_plat_unlink(to); /* oldest part beyond `keep` */
     for (unsigned n = keep; n > 1; n--) {
         rs_tr_part_name(path, n - 1, from, sizeof from);
         rs_tr_part_name(path, n, to, sizeof to);
-        rename(from, to); /* missing parts are fine */
+        rs_plat_rename(from, to); /* missing parts are fine */
     }
     rs_tr_part_name(path, 1, to, sizeof to);
-    return rename(path, to) == 0 ? 0 : -1;
+    return rs_plat_rename(path, to);
+}
+
+typedef struct {
+    const char *dir, *prefix;
+    long long max_age_s, now;
+    int deleted;
+} cleanup_ctx;
+
+static void cleanup_one(void *ctx, const char *name)
+{
+    cleanup_ctx *c = ctx;
+    size_t len = strlen(name), pl = strlen(c->prefix);
+    if (len < pl + 4 || strncmp(name, c->prefix, pl) != 0 || strcmp(name + len - 4, ".txt") != 0) return;
+    char full[2048];
+    int n = snprintf(full, sizeof full, "%s/%s", c->dir, name);
+    long long mtime = 0;
+    if (n < 0 || (size_t)n >= sizeof full || rs_plat_file_info(full, NULL, &mtime) != 0) return;
+    if (c->now - mtime > c->max_age_s && rs_plat_unlink(full) == 0) c->deleted++;
 }
 
 int rs_tr_cleanup(const char *dir, const char *prefix, long long max_age_s, long long now)
 {
     if (dir == NULL || prefix == NULL) return -1;
-    DIR *d = opendir(dir);
-    if (!d) return -1;
-    int n = 0;
-    size_t pl = strlen(prefix);
-    struct dirent *e;
-    while ((e = readdir(d)) != NULL) {
-        size_t len = strlen(e->d_name);
-        if (len < pl + 4 || strncmp(e->d_name, prefix, pl) != 0 || strcmp(e->d_name + len - 4, ".txt") != 0) continue;
-        char full[2048];
-        snprintf(full, sizeof full, "%s/%s", dir, e->d_name);
-        struct stat st;
-        if (lstat(full, &st) != 0 || !S_ISREG(st.st_mode)) continue;
-        if (now - (long long)st.st_mtime > max_age_s && unlink(full) == 0) n++;
-    }
-    closedir(d);
-    return n;
+    cleanup_ctx c = {dir, prefix, max_age_s, now, 0};
+    return rs_plat_list_dir(dir, cleanup_one, &c) == 0 ? c.deleted : -1;
 }

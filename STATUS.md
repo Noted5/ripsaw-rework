@@ -444,3 +444,15 @@ New feature requests (user, 2026-11-22):
 - **Windows:** edit, plan and review only, until the core is made portable (first step of the Windows/Linux port).
 - **Keep it private:** older transcripts contain the Razer EDID bytes and the card's serial number.
 - **Not tested:** `setup-mac.sh` on a fresh Mac (syntax checked only).
+
+### Work block 2026-12-24: Windows port started (decision 023, plan in `docs/windows-port.md`)
+- **Proven:**
+  - The core, tools and tests compile and link for Windows x64 with warnings as errors.
+  - The same tests pass on Linux: 6/6 suites, with ASan/UBSan and with TSan.
+  - On the user's PC the card runs at USB 3 speed without a hub, and no driver is bound to it (read-only checks; nothing was sent to the card).
+- **Not proven:**
+  - Nothing has run on Windows yet (Wine doesn't start in the cloud container).
+  - The Mac build hasn't been rebuilt since the platform code moved to `src/core/platform.c`.
+  - Whether WinUSB sustains 1080p60 on this PC.
+- **Next:** WinUSB driver (needs approval), run the tests on the PC, first capture, then the OBS plugin.
+- **User:** approve and do the driver step. Later, on the Mac: `git pull`, `scripts/setup-mac.sh` (builds and runs the tests) before installing anything from this branch.

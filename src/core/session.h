@@ -58,7 +58,7 @@ typedef struct {
 
 typedef struct {
     const char *edid_path;       /* verified Razer EDID file (required unless edid_rework is set) */
-    const char *transcript_path; /* USB transcript file (NULL: a default under /tmp) */
+    const char *transcript_path; /* USB transcript file (NULL: a default in the log folder, platform.h) */
     unsigned retry_ms;           /* delay between recovery attempts (0: 2000 ms) */
     int no_tx_watch;             /* 1: do not supervise the pass-through */
     int no_led;                  /* 1: leave the card's LED alone (batch L2 scheme otherwise) */

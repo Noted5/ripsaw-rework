@@ -15,10 +15,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/stat.h>
 #include <time.h>
 
 #include "led.h"
+#include "platform.h"
 #include "ripsaw.h"
 #include "transcript.h"
 #include "usb.h"
@@ -69,9 +69,9 @@ static int card_present(libusb_context *ctx)
 /* Returns 0 when the LED was turned off, 1 when the card was busy or absent, -1 on an error. */
 static int led_dark(const char *transcript_path)
 {
-    struct stat st;
-    if (stat(transcript_path, &st) == 0 && (unsigned long long)st.st_size >= TRANSCRIPT_MAX_BYTES) rs_tr_rotate(transcript_path, 2);
-    FILE *log = fopen(transcript_path, "a");
+    uint64_t size = 0;
+    if (rs_plat_file_info(transcript_path, &size, NULL) == 0 && size >= TRANSCRIPT_MAX_BYTES) rs_tr_rotate(transcript_path, 2);
+    FILE *log = rs_plat_fopen(transcript_path, "a");
     if (!log) { say("cannot open the transcript %s", transcript_path); return -1; }
     int status = 0;
     const char *detail = NULL;
@@ -104,10 +104,8 @@ int main(int argc, char **argv)
         else if (strcmp(argv[i], "--delay-ms") == 0 && i + 1 < argc) delay_ms = (unsigned)strtoul(argv[++i], NULL, 10);
         else { fprintf(stderr, "usage: ripsaw-led-agent [--once] [--delay-ms N]\n"); return 2; }
     }
-    const char *home = getenv("HOME");
     char dir[1024], tpath[1100];
-    snprintf(dir, sizeof dir, "%s/Library/Logs/obs-ripsaw", home ? home : "/tmp");
-    mkdir(dir, 0755);
+    rs_plat_log_dir(dir, sizeof dir);
     snprintf(tpath, sizeof tpath, "%s/led-agent-transcript.txt", dir);
     if (once) return led_dark(tpath) < 0 ? 1 : 0;
 

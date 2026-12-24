@@ -30,6 +30,7 @@ Native, userspace support for the Razer Ripsaw HD capture card (RZ20-0178, USB `
 - **On a new Mac, `scripts/setup-mac.sh` installs and downloads all of this, then builds and runs the tests.**
 - The EDID is built in ("Ripsaw rework", decision 021). The Razer EDID file in `re/extracted/` is optional. It is never committed.
 - Working from another computer (Mac or Windows): `docs/other-computers.md`.
+- Windows port (in progress): `docs/windows-port.md`.
 
 ## Build and use
 ```bash

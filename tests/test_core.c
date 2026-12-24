@@ -3,6 +3,8 @@
 #include <stdio.h>
 #include <time.h>
 #include <unistd.h>
+
+#include "test_compat.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -19,6 +21,7 @@
 #include "cmd.h"
 #include "led.h"
 #include "screens.h"
+#include "platform.h"
 #include "ripsaw.h"
 #include "transcript.h"
 #include "transport.h"
@@ -127,8 +130,12 @@ static void test_transcript_round_trip(void)
     e.data[0] = 0x2a;
     e.data_len = 1;
     char buf[4096];
-    FILE *f = fmemopen(buf, sizeof buf, "w");
+    FILE *f = tmpfile();
+    CHECK(f != NULL);
+    if (!f) return;
     rs_tr_write(f, &e);
+    rewind(f);
+    CHECK(fgets(buf, sizeof buf, f) != NULL);
     fclose(f);
     CHECK(rs_tr_parse_line(buf, &back) == 1);
     CHECK(back.is_in && back.ep == 0x81 && back.len == 1024 && back.transferred == 1);
@@ -1707,9 +1714,9 @@ static int file_text_is(const char *p, const char *text)
 
 static void test_transcript_rotation_and_cleanup(void)
 {
-    char dir[] = "/tmp/rs-tr-test-XXXXXX";
-    CHECK(mkdtemp(dir) != NULL);
-    char path[256], part[300];
+    char dir[600];
+    CHECK(test_make_dir(dir, sizeof dir, "rs-tr-test") == 0);
+    char path[700], part[800];
     snprintf(path, sizeof path, "%s/transcript-x.txt", dir);
     rs_tr_part_name(path, 2, part, sizeof part);
     CHECK(strstr(part, "/transcript-x.2.txt") != NULL);
@@ -1728,7 +1735,7 @@ static void test_transcript_rotation_and_cleanup(void)
     CHECK(access(path, F_OK) != 0);   /* the caller opens a fresh file */
     CHECK(rs_tr_rotate(path, 2) == -1); /* nothing to rotate */
     /* cleanup: only old "transcript-*.txt" files */
-    char other[300];
+    char other[700];
     snprintf(other, sizeof other, "%s/keep-me.txt", dir);
     write_file(other, "k");
     long long now = (long long)time(NULL);
@@ -1737,6 +1744,65 @@ static void test_transcript_rotation_and_cleanup(void)
     CHECK(access(other, F_OK) == 0);
     CHECK(rs_tr_cleanup("/nonexistent-rs-dir", "transcript-", 1, now) == -1);
     unlink(other);
+    rmdir(dir);
+}
+
+static void test_sha256(void)
+{
+    /* FIPS 180-4 / NIST example vectors, plus every padding boundary around one block */
+    char h[65];
+    rs_sha256_hex((const uint8_t *)"", 0, h);
+    CHECK(strcmp(h, "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855") == 0);
+    rs_sha256_hex((const uint8_t *)"abc", 3, h);
+    CHECK(strcmp(h, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad") == 0);
+    rs_sha256_hex((const uint8_t *)"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq", 56, h);
+    CHECK(strcmp(h, "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1") == 0);
+    static uint8_t a[1000];
+    memset(a, 'a', sizeof a);
+    static const struct { size_t n; const char *h; } V[] = {
+        {55, "9f4390f8d30c2dd92ec9f095b65e2b9ae9b0a925a5258e241c9f1e910f734318"},
+        {56, "b35439a4ac6f0948b6d6f9e3c6af0f5f590ce20f1bde7090ef7970686ec6738a"},
+        {63, "7d3e74a05d7db15bce4ad9ec0658ea98e3f06eeecf16b4c6fff2da457ddc2f34"},
+        {64, "ffe054fe7ae0cb6dc65c3af9b61d5209f439851db43d0ba5997337df154668eb"},
+        {65, "635361c48bb9eab14198e76ea8ab7f1a41685d6ad62aa9146d301d4f17eb0ae0"},
+        {119, "31eba51c313a5c08226adf18d4a359cfdfd8d2e816b13f4af952f7ea6584dcfb"},
+        {120, "2f3d335432c70b580af0e8e1b3674a7c020d683aa5f73aaaedfdc55af904c21c"},
+        {128, "6836cf13bac400e9105071cd6af47084dfacad4e5e302c94bfed24e013afb73e"},
+        {256, "02d7160d77e18c6447be80c2e355c7ed4388545271702c50253b0914c65ce5fe"},
+        {1000, "41edece42d63e8d9bf515a9ba6932e1c20cbc9f5a5d134645adb5db1b9737ea3"},
+    };
+    for (size_t i = 0; i < sizeof V / sizeof V[0]; i++) {
+        rs_sha256_hex(a, V[i].n, h);
+        CHECK(strcmp(h, V[i].h) == 0);
+    }
+}
+
+/* The transcript rotation renames the file while it is still open for writing, on every platform. */
+static void test_platform_rename_while_open(void)
+{
+    char dir[600], a[700], b[700];
+    CHECK(test_make_dir(dir, sizeof dir, "rs-plat-test") == 0);
+    snprintf(a, sizeof a, "%s/\xd0\xb0.txt", dir); /* a non-ASCII (UTF-8) name */
+    snprintf(b, sizeof b, "%s/b.txt", dir);
+    FILE *f = rs_plat_fopen(a, "a");
+    CHECK(f != NULL);
+    if (!f) return;
+    fputs("one\n", f);
+    fflush(f);
+    CHECK(rs_plat_rename(a, b) == 0);
+    fputs("two\n", f);
+    fclose(f);
+    uint64_t size = 0;
+    long long mtime = 0;
+    CHECK(rs_plat_file_info(a, NULL, NULL) == -1);
+    CHECK(rs_plat_file_info(b, &size, &mtime) == 0);
+    CHECK(size == 8); /* no line-ending translation */
+    CHECK(llabs(mtime - (long long)time(NULL)) < 120);
+    f = rs_plat_fopen(b, "a");
+    CHECK(f != NULL && ftello(f) == 8); /* appending starts at the file size (rotation limit) */
+    if (f) fclose(f);
+    CHECK(rs_plat_file_info(dir, NULL, NULL) == -1); /* a folder is not a file */
+    CHECK(rs_plat_unlink(b) == 0);
     rmdir(dir);
 }
 
@@ -1821,6 +1887,8 @@ int main(void)
     test_l3_led_brightness();
     test_late_reply_is_drained_before_the_next_read();
     test_transcript_rotation_and_cleanup();
+    test_sha256();
+    test_platform_rename_while_open();
     test_x1_aux();
     test_ntsc_detection();
     test_v1_volume();

@@ -12,6 +12,8 @@
 #include <time.h>
 #include <unistd.h>
 
+#include "test_compat.h"
+
 #include "allowlist.h"
 #include "edid.h"
 #include "session.h"
@@ -482,7 +484,7 @@ static void test_transcript_rotates_while_streaming(void)
 {
     fake_card c; card_init(&c);
     atomic_store(&c.log_big, 1);
-    setenv("RS_TRANSCRIPT_MAX_MB", "1", 1);
+    test_setenv("RS_TRANSCRIPT_MAX_MB", "1");
     host h;
     rs_session *s = start(&c, &h);
     if (!s) return;
@@ -492,7 +494,7 @@ static void test_transcript_rotates_while_streaming(void)
     sleep_ms(300);
     CHECK(atomic_load(&h.video) > v0 + 20); /* streaming went on */
     rs_session_destroy(s);
-    unsetenv("RS_TRANSCRIPT_MAX_MB");
+    test_unsetenv("RS_TRANSCRIPT_MAX_MB");
     char part[1100];
     for (unsigned n = 1; n <= 5; n++) {
         snprintf(part, sizeof part, "%.*s.%u.txt", (int)(strlen(g_tr) - 4), g_tr, n);
@@ -685,7 +687,7 @@ int main(void)
         printf("note: Razer EDID file not found (%s): running every test with the Ripsaw rework EDID\n", g_edid);
         g_rework = 1;
     }
-    snprintf(g_tr, sizeof g_tr, "/tmp/libripsaw-test-session-%d.txt", (int)getpid());
+    snprintf(g_tr, sizeof g_tr, "%s/libripsaw-test-session-%d.txt", test_tmp(), (int)getpid());
     unlink(g_tr);
     test_good_stream_delivers_frames_and_stops();
     test_three_bad_units_in_a_row_restart_in_place();
