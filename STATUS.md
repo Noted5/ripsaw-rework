@@ -456,3 +456,17 @@ New feature requests (user, 2026-11-22):
   - Whether WinUSB sustains 1080p60 on this PC.
 - **Next:** WinUSB driver (needs approval), run the tests on the PC, first capture, then the OBS plugin.
 - **User:** approve and do the driver step. Later, on the Mac: `git pull`, `scripts/setup-mac.sh` (builds and runs the tests) before installing anything from this branch.
+
+### Work block 2026-12-24 (2): first capture on Windows, OBS plugin compiles
+- **Proven (on the user's PC):**
+  - The card has the WinUSB driver (set by the user), and libusb opens it.
+  - Capture works: 5 minutes of 1080p60, 18,111 frames, 1 rejected, 0 USB errors, with sound. Details: `docs/windows-port.md`.
+  - 5 of 6 test suites pass there.
+- **Built, not run on Windows yet:**
+  - The OBS plugin (`obs-ripsaw.dll`), with the status screens drawn by our own small renderer (decision 024).
+  - The fix for the session test (3 of 114 checks failed on the PC, probably timer resolution).
+  - `scripts/setup-windows.ps1` and `scripts/install-obs-plugin.ps1`.
+- **Not tested on Windows:** pass-through, replugging, long runs, other modes.
+- **Mac:** still not rebuilt since the platform change. This block also changed the plugin's build file and its atomics.
+- **Next:** build and test this on the PC, load the plugin in OBS, then the LED helper and an installer.
+- **User:** approve bringing the new commit onto the PC. Later, on the Mac: `scripts/setup-mac.sh` before installing anything from this branch.

@@ -27,12 +27,13 @@ scripts/setup-mac.sh
 3. **Optional:** plug in the card and run `~/Code/ripsaw-build/main/ripsawctl session 10`.
 
 ## Windows PC: port in progress
-The plan, progress and driver step are in `docs/windows-port.md`. The core, tools and tests compile for Windows (from Linux, with `scripts/build-windows.sh`). The OBS plugin and installer don't exist for Windows yet.
+Progress, results and the driver step are in `docs/windows-port.md`. Capture works with `ripsawctl`. The OBS plugin compiles but hasn't been loaded in OBS on Windows yet. There is no installer yet.
 
 **Setup:**
-1. Install Git for Windows (git-scm.com).
+1. Install Git for Windows (git-scm.com) and CMake (cmake.org).
 2. `git clone https://github.com/Noted5/ripsaw-rework.git`
 3. Run `git config core.autocrlf input` in the clone, so line endings stay as they are on the Mac. The scripts must keep LF endings.
+4. Run `scripts\setup-windows.ps1` (builds and tests), then `scripts\install-obs-plugin.ps1`. The exact commands are in `docs/windows-port.md`.
 
 ## Daily routine (any computer)
 ```bash
