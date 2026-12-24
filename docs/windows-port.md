@@ -4,7 +4,7 @@ Decision and reasons: `docs/decisions/023-windows-port.md`.
 
 | Step | State |
 |---|---|
-| 1. Core, tools and tests build for Windows | done. On the PC 5 of 6 test suites pass; see "The session test" below |
+| 1. Core, tools and tests build for Windows | done. All 6 test suites pass on the PC |
 | 2. Look at the PC (read-only) | done: USB 3, no hub, no driver bound, OBS 33.0.3 (Steam) |
 | 3. WinUSB driver for the card | done by the user, 2026-12-24 (`docs/system-changes.md`) |
 | 4. First capture with `ripsawctl` (same approved packets as on the Mac) | done, 5 minutes at 1080p60; results below |
@@ -41,11 +41,11 @@ The first script downloads the compiler and libusb (fixed SHA-256) into `%USERPR
 Not tested on Windows: pass-through, replugging the card, longer runs, other modes.
 
 ## The session test
-On the PC `test_session` failed 3 or 4 of its 114 checks: the ones that need the simulated card to send about 500 units per second.
+On the PC `test_session` first failed 3 or 4 of its 114 checks: the ones that need the simulated card to send about 500 units per second.
 
 Cause (`OBSERVED` 2026-12-24, measured on the PC and read in the compiler kit's code): MinGW's `nanosleep` checks itself against `GetTickCount64`, which moves in steps of about 15 ms. `timeBeginPeriod(1)` doesn't change that. A 2 ms wait therefore takes 15.5 ms, and the simulated card sends only about 60 units per second. The first attempt at a fix (asking for a 1 ms timer) had no effect for this reason.
 
-Fix: the simulated card waits with a Windows high-resolution timer (2.4 ms measured for 2 ms). **Not rerun on the PC yet.**
+Fix: the simulated card waits with a Windows high-resolution timer (2.4 ms measured for 2 ms). With it, all 6 suites pass on the PC.
 
 The core's own short waits (bring-up steps, polling) also take up to about 15 ms longer on Windows. They are minimum waits, and the 5-minute capture above ran with them.
 

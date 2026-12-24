@@ -461,11 +461,10 @@ New feature requests (user, 2026-11-22):
 - **Proven (on the user's PC):**
   - The card has the WinUSB driver (set by the user), and libusb opens it.
   - Capture works: 5 minutes of 1080p60, 18,111 frames, 1 rejected, 0 USB errors, with sound. Details: `docs/windows-port.md`.
-  - 5 of 6 test suites pass there.
+  - All 6 test suites pass there. The session test failed first: MinGW's `nanosleep` is only accurate to about 15 ms, so the simulated card ran too slowly. It now uses a high-resolution timer.
   - The status screens draw correctly there, text included (decision 024): 26 checks, 1.05 ms per frame.
 - **Built, not run on Windows yet:**
-  - The OBS plugin (`obs-ripsaw.dll`). Its first build on the PC failed: the PC's newer compiler rejects OBS's threading header. Fixed, and checked here against the PC compiler's headers.
-  - The fix for the session test. Cause found on the PC: MinGW's `nanosleep` is only accurate to about 15 ms, so the simulated card ran too slowly. The first fix (1 ms timer) didn't help; this one uses a high-resolution timer.
+  - The OBS plugin (`obs-ripsaw.dll`). The PC's newer compiler (GCC 16) refused it twice: OBS's threading header, then a path buffer 3 bytes too small. Both are fixed. A trial build there showed no other warnings, and the installed OBS 33.0.3 exports all 36 functions the plugin uses.
   - `scripts/setup-windows.ps1` and `scripts/install-obs-plugin.ps1`.
 - **Not tested on Windows:** pass-through, replugging, long runs, other modes.
 - **Mac:** still not rebuilt since the platform change. This block also changed the plugin's build file and its atomics.
