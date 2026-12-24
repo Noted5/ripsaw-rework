@@ -21,7 +21,7 @@ The PC, read-only checks on 2026-12-24 (`OBSERVED`):
 3. **Code:** a separate Windows core, or the same core with a platform layer.
 
 ## Choice
-- **WinUSB, chosen by hand in Device Manager.** No certificate and no third-party driver tool. Undo: uninstall the device in Device Manager. An installer needs another answer later, because this choice is per PC and per USB port.
+- **WinUSB, chosen by hand in Device Manager.** No certificate and no third-party driver tool. Undo: uninstall the device in Device Manager. An installer needs another answer later, because this choice is per PC (decision 025).
 - **MinGW-w64**, everything linked statically.
 - **One core.** `src/core/platform.{h,c}` holds everything that differs: SHA-256 (now our own code on every platform, instead of CommonCrypto), stream thread priority, sleep prevention, log folder, and file helpers.
 - The write allowlist and the transcripts are unchanged: the same packets as on the Mac, nothing new.

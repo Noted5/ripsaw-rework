@@ -18,8 +18,9 @@ Install
 
 The USB driver
 The card uses WinUSB, a driver from Microsoft that is part of Windows. The installer sets it up
-and Windows asks for your permission. Windows remembers this per USB port. If you move the card to
-another port, open "Ripsaw USB driver" in the Start menu.
+and Windows asks for your permission. This is needed once per PC, and then works at every USB port.
+If the card isn't found later, open "Ripsaw USB driver" in the Start menu: it checks the driver and
+sets it up again if needed.
 
 By hand, in Device Manager:
 1. Right-click "Razer Ripsaw" (under "Other devices") > Update driver.

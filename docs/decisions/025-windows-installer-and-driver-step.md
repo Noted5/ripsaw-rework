@@ -1,7 +1,7 @@
 # 025: Windows installer, driver step and LED helper (2026-12-24)
 
 ## Context
-On the user's PC the WinUSB driver was chosen by hand in Device Manager (decision 023). Windows stores that choice per USB port, so another port or another PC needs it again. The LED helper and a normal installer were still missing.
+On the user's PC the WinUSB driver was chosen by hand in Device Manager (decision 023). Another PC needs it again. (This first said "another port" too. That was wrong: Windows files the card under its serial number, so the choice holds at every port. `OBSERVED` 2026-12-24.) The LED helper and a normal installer were still missing.
 
 ## Options for the driver step
 1. An INF of our own for `1532:0D00`. It needs a signed catalog: a paid certificate plus Microsoft's signing, or a self-signed certificate added to the PC's trusted certificates (what Zadig does). The second weakens the PC's security.
@@ -29,4 +29,5 @@ It sends the same approved LED packets (batch L2) as on the Mac, nothing new.
 - `ripsaw-driver --check` reports the card as ready and finds the entry "WinUsb Device" from Microsoft in `winusb.inf`.
 - `ripsaw-led-agent --once` sent the five approved LED packets; all succeeded (transcript). The user confirmed that the light went off.
 - The user ran the installer (17:55). All files, the app entry, the Start menu entries and the sign-in entry are in place, and the installed plugin is identical to the built one. The LED helper started, found the card and turned the LED off within 3 s. It uses 1 MB of memory and 0.08 s of CPU time so far.
-- **Not tested on Windows yet:** the helper after a replug and after a new sign-in, `--stop` and updating over an existing installation, uninstalling, and the driver tool's installation. The driver tool's actual installation needs a USB port that hasn't been set up yet.
+- The LED helper turned the LED off after each replug that evening (17:58 and 18:05), also at another USB port.
+- **Not tested on Windows yet:** the helper after a new sign-in, `--stop` and updating over an existing installation, uninstalling, and the driver tool's installation. That needs another PC, or removing the device in Device Manager first.

@@ -3,7 +3,8 @@
  * The card has no driver of its own on Windows, and Windows doesn't choose WinUSB by itself. This does what
  * Device Manager does under "Let me pick from a list": it selects Microsoft's "WinUsb Device" entry from
  * %windir%\INF\winusb.inf for this one device and installs it with DiInstallDevice. No driver file and no
- * certificate is added. The choice belongs to the USB port, so another port needs it again.
+ * certificate is added. Windows keeps the choice with the card (it goes by the serial number), so it
+ * holds at every USB port of this PC (OBSERVED 2026-12-24).
  * Nothing is sent to the card.
  *
  *   ripsaw-driver               checks, explains and offers to set it up (Start menu)
@@ -193,8 +194,7 @@ static int interactive(int quiet_when_ready)
                 return st;
             st = elevated_install();
             if (st == ST_READY) {
-                say(MB_OK | MB_ICONINFORMATION, L"Done. The Ripsaw is ready.\n\nIf you move it to another USB port later, open "
-                                                L"\"Ripsaw USB driver\" in the Start menu again.");
+                say(MB_OK | MB_ICONINFORMATION, L"Done. The Ripsaw is ready.");
                 return st;
             }
             if (st < 0) return ST_NO_DRIVER; /* the user said no to Windows' question */

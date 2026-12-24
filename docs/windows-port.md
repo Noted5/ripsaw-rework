@@ -21,7 +21,7 @@ In Device Manager:
 
 Undo: right-click the device → **Uninstall device**, then replug the card.
 
-The choice belongs to this USB port: in another port, do it again. Source: Microsoft Learn, "WinUSB (Winusb.sys) installation for developers". That page also has apps find the device through a `DeviceInterfaceGUID` registry value; libusb doesn't need it: it opened the card without that value (`OBSERVED` 2026-12-24).
+The choice belongs to the card, not to the USB port: Windows files the card under its serial number, so it holds at every port of this PC (`OBSERVED` 2026-12-24: moved from root-hub port 2 to port 5 of another hub, same entry, WinUSB still active, 5 Gb/s). Source: Microsoft Learn, "WinUSB (Winusb.sys) installation for developers". That page also has apps find the device through a `DeviceInterfaceGUID` registry value; libusb doesn't need it: it opened the card without that value (`OBSERVED` 2026-12-24).
 
 ## Build, test and install on the PC
 ```powershell

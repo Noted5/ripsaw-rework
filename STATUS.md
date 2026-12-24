@@ -482,8 +482,11 @@ New feature requests (user, 2026-11-22):
 ### Work block 2026-12-24 (4): LED helper and installer for Windows built (decision 025)
 - **Proven (user, and OBS's log):** the "No signal" screen looks smooth and the picture comes back afterwards. After the card left USB, the plugin also found it again by itself, twice.
 - **Built, not run on Windows yet:** `ripsaw-led-agent.exe` (no window, starts at sign-in, stops cleanly), `ripsaw-driver.exe` (sets up WinUSB without Device Manager), the installer (`installer/windows/ripsaw.nsi`, `scripts/make-installer.ps1`).
-- **Not tested on Windows:** pass-through, long runs, other modes, the driver tool on a fresh USB port.
+- **Not tested on Windows:** pass-through, long runs, other modes, the driver tool's installation (needs another PC).
 - **Mac:** still not rebuilt. `ripsaw-led-agent.c` changed too (the new parts are Windows-only).
 - **Checked on the PC afterwards:** the installer builds there and all tests pass (31 screen checks included); the driver tool reports the card as ready; the LED helper sent its five approved packets without errors.
 - **Installed by the user on the PC with the installer:** all parts in place; the LED helper runs and turned the LED off.
-- **Next (user):** replug the card and open OBS once with the installed version; on the Mac, run `scripts/setup-mac.sh` on this branch. When the Mac passes too, the pull request can be merged.
+- **Replug and another USB port:** the user reports that both work. In the logs: the LED helper turned the LED off after each replug, and WinUSB stayed active at the new port (5 Gb/s). No OBS session with the installed version is in OBS's log yet; the plugin file is identical to the one tested before.
+- **Corrected:** the driver choice belongs to the card, not to the USB port (read me, driver tool, docs).
+- **Mac:** the user updated it. The test output hasn't been seen yet.
+- **Next:** see the result of `scripts/setup-mac.sh` on the Mac. If it passes, the pull request can be merged by the user.
