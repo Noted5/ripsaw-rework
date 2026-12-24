@@ -4,12 +4,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/stat.h>
+#include <time.h>
 #include <unistd.h>
 
 #ifdef _WIN32
 #include <direct.h>
 #include <windows.h>
-#include <timeapi.h>
 #define test_mkdir(p) _mkdir(p)
 static inline int test_setenv(const char *k, const char *v) { return _putenv_s(k, v); }
 static inline int test_unsetenv(const char *k) { return _putenv_s(k, ""); }
@@ -19,11 +19,20 @@ static inline int test_setenv(const char *k, const char *v) { return setenv(k, v
 static inline int test_unsetenv(const char *k) { return unsetenv(k); }
 #endif
 
-/* Sleeps of a few ms: Windows rounds them up to about 15.6 ms unless asked for 1 ms (OBS asks too). */
-static inline void test_fine_timer(void)
+/* A sleep of a few ms that really takes a few ms. MinGW's nanosleep checks itself against GetTickCount64,
+ * which moves in 15.6 ms steps even after timeBeginPeriod(1), so 2 ms would become about 15 ms. */
+static inline void test_sleep_ms(unsigned ms)
 {
 #ifdef _WIN32
-    timeBeginPeriod(1);
+    HANDLE t = CreateWaitableTimerExW(NULL, NULL, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
+    LARGE_INTEGER due;
+    due.QuadPart = -10000ll * (long long)ms; /* 100 ns units, negative = from now */
+    if (t && SetWaitableTimer(t, &due, 0, NULL, NULL, FALSE)) WaitForSingleObject(t, INFINITE);
+    else Sleep(ms);
+    if (t) CloseHandle(t);
+#else
+    struct timespec ts = {(time_t)(ms / 1000), (long)(ms % 1000) * 1000000L};
+    nanosleep(&ts, NULL);
 #endif
 }
 
