@@ -15,7 +15,7 @@ The status screens (decision 019) are drawn with CoreGraphics and CoreText, whic
 - The plugin links against import libraries made from `windows/*.def`, which list the OBS functions it uses. So building needs OBS's headers but no OBS program files. The headers stay at 33.0.1, as on the Mac: OBS refuses plugins built for a newer version than itself.
 
 ## Corrected the same day: the first version showed checkered dots
-The user saw a grainy, checkered background on the "No signal" screen in OBS. Each gradient was dithered on its own with a regular 8 x 8 pattern, so the patterns added up to a grid of almost 3 brightness levels, and OBS's scaled preview made it coarser. Now everything is rounded once and irregularly. `render-screens` measures the repeating pattern in the background: 2.9 levels before, at most 0.6 allowed.
+The user saw a grainy, checkered background on the "No signal" screen in OBS. Each gradient was dithered on its own with a regular 8 x 8 pattern, so the patterns added up to a grid of almost 3 brightness levels, and OBS's scaled preview made it coarser. Now everything is rounded once and irregularly. `render-screens` measures the repeating pattern in the background: about 2.9 levels before, 0.12 to 0.19 now on the PC, at most 0.6 allowed. (Its first version measured a spot with text in it, which only Windows draws, so it failed there by mistake.)
 
 ## Limits
 - Segoe UI is wider or narrower than the Mac's font in places, so line lengths differ a little.

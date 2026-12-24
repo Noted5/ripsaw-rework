@@ -130,7 +130,8 @@ int main(int argc, char **argv)
         snprintf(path, sizeof path, "%s/%s.png", dir, names[k]);
         save_png(px, W, H, stride, path);
         CHECK(lum(px, stride, 960, 1079) < 40);      /* dark background at the bottom middle */
-        double swing = grid_swing(px, stride, 600, 600), swing2 = grid_swing(px, stride, 1180, 300);
+        /* left and right of the icon: no text and no shapes there on any screen */
+        double swing = grid_swing(px, stride, 640, 380), swing2 = grid_swing(px, stride, 1180, 300);
         if (swing2 > swing) swing = swing2;
         if (swing > 0.6) fprintf(stderr, "%s: regular grid of %.2f levels in the background\n", names[k], swing);
         CHECK(swing <= 0.6);
