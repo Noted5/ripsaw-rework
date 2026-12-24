@@ -402,7 +402,7 @@ static void *ripsaw_create(obs_data_t *settings, obs_source_t *source)
     int rework = obs_data_get_int(settings, "edid") == 1 || !edid;
     if (!edid && obs_data_get_int(settings, "edid") != 1)
         blog(LOG_INFO, "[obs-ripsaw] no Razer EDID file in the plugin: using the Ripsaw rework EDID");
-    char tpath[1100];
+    char tpath[1200]; /* folder (1023) + name + time stamp (63) */
     make_transcript_path(tpath, sizeof tpath);
     rs_session_config cfg = {rework ? NULL : edid, tpath, 0, 0, 0, NULL, NULL, rework};
     rs_session_callbacks cb = {on_video, on_audio, on_state, on_log, s};
