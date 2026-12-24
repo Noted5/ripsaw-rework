@@ -488,5 +488,6 @@ New feature requests (user, 2026-11-22):
 - **Installed by the user on the PC with the installer:** all parts in place; the LED helper runs and turned the LED off.
 - **Replug and another USB port:** the user reports that both work. In the logs: the LED helper turned the LED off after each replug, and WinUSB stayed active at the new port (5 Gb/s). No OBS session with the installed version is in OBS's log yet; the plugin file is identical to the one tested before.
 - **Corrected:** the driver choice belongs to the card, not to the USB port (read me, driver tool, docs).
-- **Mac:** the user updated it. The test output hasn't been seen yet.
-- **Next:** see the result of `scripts/setup-mac.sh` on the Mac. If it passes, the pull request can be merged by the user.
+- **Mac:** `scripts/setup-mac.sh` passes on this branch (reported by the user; output not seen). Not run there: `render-screens` with the new grid check, and the rebuilt plugin in OBS.
+- **Next (user):** merge the pull request; on the Mac, then `scripts/install-obs-plugin.sh` and a look at the picture in OBS.
+- **Later:** pass-through and long recordings on Windows, the driver tool on another PC, the Linux port.

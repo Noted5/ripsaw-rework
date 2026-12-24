@@ -33,4 +33,4 @@ The PC, read-only checks on 2026-12-24 (`OBSERVED`):
 ## Check
 - Linux: core, parser, aclock, edid, capture and session tests pass with ASan/UBSan and again with TSan.
 - Windows: all tools and tests compile and link with warnings as errors. Results on the PC: `docs/windows-port.md`.
-- macOS: **not rebuilt yet.** The Mac code was moved, not changed, but it needs a build and test run on the Mac.
+- macOS: builds and passes all tests with `scripts/setup-mac.sh` (reported by the user, 2026-12-24).
