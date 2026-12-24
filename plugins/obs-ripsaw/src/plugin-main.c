@@ -4,7 +4,13 @@
 #include <obs-frontend-api.h>
 #include <obs-module.h>
 #include <util/platform.h>
+#ifdef _WIN32
+#include <pthread.h>
+/* from util/threading.h, which MinGW can't compile: its atomics need MSVC built-ins */
+void os_set_thread_name(const char *name);
+#else
 #include <util/threading.h>
+#endif
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -21,7 +27,7 @@
 #include "session.h"
 #include "transcript.h"
 
-/* not OBS's os_atomic_*: on Windows those need an MSVC built-in that MinGW doesn't have */
+/* not OBS's os_atomic_*: see the note at the includes */
 static inline long rs_load(const volatile long *p) { return __atomic_load_n(p, __ATOMIC_SEQ_CST); }
 static inline void rs_store(volatile long *p, long v) { __atomic_store_n(p, v, __ATOMIC_SEQ_CST); }
 
