@@ -27,6 +27,7 @@ struct cg_ctx {
     double usx, usy;      /* subpath start in user space */
     float *acc;           /* fill accumulation, (w + 2) x h */
     uint8_t *cov, *clip;  /* w x h coverage scratch, clip mask */
+    float *hi;            /* w x h x BGR in 0..255 while drawing precisely, else NULL */
 };
 
 /* ------------------------------------------------------------ paths (flattened as they are built) */
@@ -141,6 +142,7 @@ void CGContextRelease(CGContextRef c)
     free(c->acc);
     free(c->cov);
     free(c->clip);
+    free(c->hi);
     free(c);
 }
 
@@ -235,24 +237,72 @@ static box path_box(CGContextRef c, double pad)
                  clampi(ceil(y1 + pad) + 1, c->h)};
 }
 
-static uint8_t blend8(uint8_t dst, float src, float a) { return (uint8_t)((float)dst + (src * 255.0f - (float)dst) * a + 0.5f); }
+/* source-over of colour rgb with coverage a on one pixel */
+static inline void blend_px(CGContextRef c, int x, int y, const float *rgb, float a)
+{
+    if (c->hi) {
+        float *d = c->hi + 3 * ((size_t)y * (size_t)c->w + (size_t)x);
+        for (int k = 0; k < 3; k++) d[k] += (rgb[2 - k] * 255.0f - d[k]) * a;
+        return;
+    }
+    uint8_t *d = c->mem + (size_t)y * c->stride + 4 * (size_t)x;
+    for (int k = 0; k < 3; k++) d[k] = (uint8_t)((float)d[k] + (rgb[2 - k] * 255.0f - (float)d[k]) * a + 0.5f);
+    d[3] = 255;
+}
+
+void rs_soft_precise_begin(CGContextRef c)
+{
+    free(c->hi);
+    c->hi = calloc((size_t)c->w * (size_t)c->h * 3, sizeof *c->hi); /* NULL: plain 8-bit drawing, only bands */
+}
+
+/* Floyd-Steinberg error diffusion, alternating direction per row, with a slightly random threshold so that
+ * flat areas don't form worm-like patterns. */
+void rs_soft_precise_end(CGContextRef c)
+{
+    if (!c->hi) return;
+    uint32_t seed = 1;
+    for (int y = 0; y < c->h; y++) {
+        int dir = y & 1 ? -1 : 1;
+        float *row = c->hi + 3 * (size_t)y * (size_t)c->w, *below = y + 1 < c->h ? row + 3 * (size_t)c->w : NULL;
+        for (int i = 0; i < c->w; i++) {
+            int x = dir > 0 ? i : c->w - 1 - i, nx = x + dir, px = x - dir;
+            int has_n = nx >= 0 && nx < c->w, has_p = px >= 0 && px < c->w;
+            uint8_t *d = c->mem + (size_t)y * c->stride + 4 * (size_t)x;
+            for (int k = 0; k < 3; k++) {
+                seed = seed * 1664525u + 1013904223u;
+                float v = row[3 * x + k], jitter = ((float)(seed >> 16) / 65536.0f - 0.5f) * 0.6f;
+                float q = floorf(v + 0.5f + jitter);
+                q = q < 0 ? 0 : q > 255 ? 255 : q;
+                d[k] = (uint8_t)q;
+                float e = v - q;
+                e = e < -1 ? -1 : e > 1 ? 1 : e;
+                if (has_n) row[3 * nx + k] += e * (7.0f / 16);
+                if (below) {
+                    if (has_p) below[3 * px + k] += e * (3.0f / 16);
+                    below[3 * x + k] += e * (5.0f / 16);
+                    if (has_n) below[3 * nx + k] += e * (1.0f / 16);
+                }
+            }
+            d[3] = 255;
+        }
+    }
+    free(c->hi);
+    c->hi = NULL;
+}
 
 /* Paints colour rgba through c->cov (and the clip) inside b, then clears cov there. */
 static void paint_cov(CGContextRef c, box b, const float rgba[4])
 {
     for (int y = b.y0; y < b.y1; y++) {
-        uint8_t *cov = c->cov + (size_t)y * (size_t)c->w, *px = c->mem + (size_t)y * c->stride;
+        uint8_t *cov = c->cov + (size_t)y * (size_t)c->w;
         const uint8_t *cl = c->clip + (size_t)y * (size_t)c->w;
         for (int x = b.x0; x < b.x1; x++) {
             if (!cov[x]) continue;
             float a = rgba[3] * (float)cov[x] / 255.0f;
             cov[x] = 0;
             if (gs(c)->clip) a *= (float)cl[x] / 255.0f;
-            uint8_t *d = px + 4 * x;
-            d[0] = blend8(d[0], rgba[2], a);
-            d[1] = blend8(d[1], rgba[1], a);
-            d[2] = blend8(d[2], rgba[0], a);
-            d[3] = 255;
+            blend_px(c, x, y, rgba, a);
         }
     }
 }
@@ -384,22 +434,11 @@ void CGContextClip(CGContextRef c) /* one level: replaces the clip until Restore
     gs(c)->clip = 1;
 }
 
-/* Gradients are dithered (8 x 8 ordered): the glow is so faint that 8 bits would show bands. */
 static void grad_px(CGContextRef c, int x, int y, const float col[4])
 {
-    static const uint8_t B[64] = {0,  32, 8,  40, 2,  34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4,  36, 14, 46,
-                                  6,  38, 60, 28, 52, 20, 62, 30, 54, 22, 3,  35, 11, 43, 1,  33, 9,  41, 51, 19, 59, 27,
-                                  49, 17, 57, 25, 15, 47, 7,  39, 13, 45, 5,  37, 63, 31, 55, 23, 61, 29, 53, 21};
     float a = col[3];
     if (gs(c)->clip) a *= (float)c->clip[(size_t)y * (size_t)c->w + (size_t)x] / 255.0f;
-    if (a <= 0) return;
-    float th = ((float)B[(y & 7) * 8 + (x & 7)] + 0.5f) / 64.0f;
-    uint8_t *d = c->mem + (size_t)y * c->stride + 4 * (size_t)x;
-    for (int k = 0; k < 3; k++) {
-        float v = (float)d[k] + (col[2 - k] * 255.0f - (float)d[k]) * a + th;
-        d[k] = (uint8_t)(v > 255 ? 255 : v);
-    }
-    d[3] = 255;
+    if (a > 0) blend_px(c, x, y, col, a);
 }
 
 static mat invert(mat m)

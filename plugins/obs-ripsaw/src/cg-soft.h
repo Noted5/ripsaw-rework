@@ -80,6 +80,13 @@ void CGContextDrawLinearGradient(CGContextRef c, CGGradientRef g, CGPoint a, CGP
 /* only what screen-render.c needs: same centre, start radius 0 */
 void CGContextDrawRadialGradient(CGContextRef c, CGGradientRef g, CGPoint c0, CGFloat r0, CGPoint c1, CGFloat r1, uint32_t opt);
 
+/* Not in CoreGraphics: between these two calls the context draws with full precision; the end rounds once to
+ * 8 bits and spreads the rounding error (error diffusion). Without it the faint gradients would show bands,
+ * and a regular dither per gradient shows as a checkered grid in OBS's scaled preview (2026-12-24).
+ * Everything must be covered by drawing in between: what was in the bitmap before is ignored. */
+void rs_soft_precise_begin(CGContextRef c);
+void rs_soft_precise_end(CGContextRef c);
+
 /* Text (text-win.c; elsewhere nothing is drawn yet). `bold` 0 = regular, 1 = semibold; kern in ems.
  * Glyph outlines are added to the path of c at (x, y), the baseline start, y pointing down.
  * Returns the width. c == NULL only measures. */

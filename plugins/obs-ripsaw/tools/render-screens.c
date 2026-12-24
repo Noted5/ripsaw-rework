@@ -88,6 +88,30 @@ static int lum(const uint8_t *px, size_t stride, unsigned x, unsigned y)
     return m;
 }
 
+/* Regular dot patterns in the background (user, 2026-12-24: "checkered dots"). Around a smooth spot, looks for
+ * a texture that repeats every 2, 4 or 8 pixels: folds the brightness minus its local mean onto an 8 x 8 cell.
+ * Returns the cell's largest swing in levels; irregular rounding averages out to nearly nothing. */
+static double grid_swing(const uint8_t *px, size_t stride, unsigned x0, unsigned y0)
+{
+    double cell[8][8] = {{0}};
+    const unsigned N = 96;
+    for (unsigned y = y0; y < y0 + N; y++)
+        for (unsigned x = x0; x < x0 + N; x++) {
+            double mean = 0;
+            for (unsigned j = 0; j < 8; j++)
+                for (unsigned i = 0; i < 8; i++) mean += px[(y + j - 4) * stride + 4 * (x + i - 4) + 1];
+            cell[y & 7][x & 7] += px[y * stride + 4 * x + 1] - mean / 64;
+        }
+    double lo = 1e9, hi = -1e9;
+    for (int j = 0; j < 8; j++)
+        for (int i = 0; i < 8; i++) {
+            double v = cell[j][i] / (N / 8 * (N / 8));
+            if (v < lo) lo = v;
+            if (v > hi) hi = v;
+        }
+    return hi - lo;
+}
+
 int main(int argc, char **argv)
 {
     const char *dir = argc > 1 ? argv[1] : ".";
@@ -106,6 +130,10 @@ int main(int argc, char **argv)
         snprintf(path, sizeof path, "%s/%s.png", dir, names[k]);
         save_png(px, W, H, stride, path);
         CHECK(lum(px, stride, 960, 1079) < 40);      /* dark background at the bottom middle */
+        double swing = grid_swing(px, stride, 600, 600), swing2 = grid_swing(px, stride, 1180, 300);
+        if (swing2 > swing) swing = swing2;
+        if (swing > 0.6) fprintf(stderr, "%s: regular grid of %.2f levels in the background\n", names[k], swing);
+        CHECK(swing <= 0.6);
         int bright = 0;                              /* the title row has near-white text somewhere */
         unsigned ty = (k == RS_SCREEN_OUT_OF_RANGE ? 250 : 290) + 184 + 100;
         for (unsigned x = 500; x < 1420; x++) if (lum(px, stride, x, ty) > 200) bright = 1;

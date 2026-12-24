@@ -467,6 +467,9 @@ static void draw_still(rs_scr *r)
     int has_detail = r->kind == RS_SCREEN_OUT_OF_RANGE && r->detail[0];
     double ty = tile_top(has_detail), icy = ty + TILE / 2;
     r->tile_y = ty;
+#ifndef __APPLE__
+    rs_soft_precise_begin(c); /* until the end of this function */
+#endif
 
     /* background: vertical gradient */
     {
@@ -526,6 +529,9 @@ static void draw_still(rs_scr *r)
         CGContextStrokePath(c);
         draw_text(c, cs, chip, CX, y0 + h / 2 + 26 * 0.36, 26, 0.23, 0, 0xD9DDE5, 1);
     }
+#ifndef __APPLE__
+    rs_soft_precise_end(c);
+#endif
 }
 
 static void draw_shape(CGContextRef c, CGColorSpaceRef cs, const shape *o, unsigned tone, double t)
