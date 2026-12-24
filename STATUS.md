@@ -470,3 +470,11 @@ New feature requests (user, 2026-11-22):
 - **Mac:** still not rebuilt since the platform change. This block also changed the plugin's build file and its atomics.
 - **Next:** build and test this on the PC, load the plugin in OBS, then the LED helper and an installer.
 - **User:** approve bringing the new commit onto the PC. Later, on the Mac: `scripts/setup-mac.sh` before installing anything from this branch.
+
+### Work block 2026-12-24 (3): the plugin works in OBS on Windows
+- **Proven (user, and OBS's log):** `obs-ripsaw.dll` loads in OBS 33.0.3 and shows picture and sound. 3 minutes with 0 rejected frames and 0 USB errors, and one automatic recovery in 334 ms. Details: `docs/windows-port.md`.
+- **Fixed:** the "No signal" background showed checkered dots (user). Cause: a regular dither per gradient layer. New drawing and a new check in `render-screens` (decision 024). **Not seen in OBS yet.**
+- **Not tested on Windows:** the picture coming back after "No signal", pass-through, replugging the card, long runs, other modes.
+- **Mac:** still not rebuilt. The new grid check in `render-screens` also runs there and hasn't been tried against CoreGraphics' drawing.
+- **Next:** LED helper at sign-in, then an installer.
+- **User:** look at the "No signal" screen again after the update.

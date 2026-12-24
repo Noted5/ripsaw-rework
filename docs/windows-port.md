@@ -8,7 +8,7 @@ Decision and reasons: `docs/decisions/023-windows-port.md`.
 | 2. Look at the PC (read-only) | done: USB 3, no hub, no driver bound, OBS 33.0.3 (Steam) |
 | 3. WinUSB driver for the card | done by the user, 2026-12-24 (`docs/system-changes.md`) |
 | 4. First capture with `ripsawctl` (same approved packets as on the Mac) | done, 5 minutes at 1080p60; results below |
-| 5. OBS plugin (`obs-ripsaw.dll`), with the status screens (decision 024) | the status screens pass all 26 checks on the PC (1.05 ms per frame); the plugin itself is **not loaded in OBS yet** |
+| 5. OBS plugin (`obs-ripsaw.dll`), with the status screens (decision 024) | **works in OBS 33.0.3** on the PC (user, 2026-12-24); results below |
 | 6. LED helper at sign-in, installer (including the driver step for other PCs) | open |
 | Mac: rebuild and run the tests after the platform change | open, needs the Mac |
 
@@ -37,6 +37,13 @@ The first script downloads the compiler and libusb (fixed SHA-256) into `%USERPR
 - 1 frame rejected (1 gap in the frame ids), 0 ring drops, 0 USB timeouts or errors, 0 recoveries. Clean stop sequence.
 - Audio: 48 kHz stereo, rms 623.6 with sound playing on the source.
 - The captured picture was looked at in two frames: right shapes and plausible colours. Colour accuracy was not measured.
+
+## Results of step 5 (2026-12-24, `OBSERVED` in OBS's log)
+- The plugin loads, and the picture appears about 0.3 s after the source is added (the card was already set up).
+- First 3 minutes at 1080p60: 10,804 frames, 0 rejected, 0 drops, 0 USB errors, no audio gaps.
+- A burst of 6 bad frames was followed by an automatic restart; the picture was back after 334 ms.
+- When the HDMI signal went away, the plugin went to its quiet wait. The "No signal" screen showed, with a checkered background (fixed, decision 024).
+- OBS was closed before the signal came back, so the return of the picture is not in the log.
 
 Not tested on Windows: pass-through, replugging the card, longer runs, other modes.
 

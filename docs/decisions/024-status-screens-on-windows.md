@@ -9,10 +9,13 @@ The status screens (decision 019) are drawn with CoreGraphics and CoreText, whic
 3. **Keep one `screen-render.c` and supply the few CoreGraphics calls it uses** from a small software renderer (chosen).
 
 ## Choice
-- `cg-soft.{h,c}` implements only the calls `screen-render.c` makes: transforms, anti-aliased fill and stroke with round caps and joins, one clip path, linear and radial gradients. It is written from the documented behaviour of the public API. The faint gradients are dithered, so they don't show bands.
+- `cg-soft.{h,c}` implements only the calls `screen-render.c` makes: transforms, anti-aliased fill and stroke with round caps and joins, one clip path, linear and radial gradients. It is written from the documented behaviour of the public API. The still layer is drawn with full precision and rounded to 8 bits once, with error diffusion, so the faint gradients show no bands.
 - `text-win.c` reads the glyph outlines of **Segoe UI** (the Windows system font) through GDI and fills them like any other path. The Mac keeps its own system font.
 - The Mac build still uses CoreGraphics; its drawing code didn't change.
 - The plugin links against import libraries made from `windows/*.def`, which list the OBS functions it uses. So building needs OBS's headers but no OBS program files. The headers stay at 33.0.1, as on the Mac: OBS refuses plugins built for a newer version than itself.
+
+## Corrected the same day: the first version showed checkered dots
+The user saw a grainy, checkered background on the "No signal" screen in OBS. Each gradient was dithered on its own with a regular 8 x 8 pattern, so the patterns added up to a grid of almost 3 brightness levels, and OBS's scaled preview made it coarser. Now everything is rounded once and irregularly. `render-screens` measures the repeating pattern in the background: 2.9 levels before, at most 0.6 allowed.
 
 ## Limits
 - Segoe UI is wider or narrower than the Mac's font in places, so line lengths differ a little.
