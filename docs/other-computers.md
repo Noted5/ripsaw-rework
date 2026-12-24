@@ -27,7 +27,7 @@ scripts/setup-mac.sh
 3. **Optional:** plug in the card and run `~/Code/ripsaw-build/main/ripsawctl session 10`.
 
 ## Windows PC: port in progress
-Progress, results and the driver step are in `docs/windows-port.md`. Capture works with `ripsawctl`. The OBS plugin compiles but hasn't been loaded in OBS on Windows yet. There is no installer yet.
+Progress, results and the driver step are in `docs/windows-port.md`. Capture and the OBS plugin work. The installer is built but hasn't been run yet.
 
 **Setup:**
 1. Install Git for Windows (git-scm.com) and CMake (cmake.org).

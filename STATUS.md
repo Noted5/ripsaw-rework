@@ -473,8 +473,16 @@ New feature requests (user, 2026-11-22):
 
 ### Work block 2026-12-24 (3): the plugin works in OBS on Windows
 - **Proven (user, and OBS's log):** `obs-ripsaw.dll` loads in OBS 33.0.3 and shows picture and sound. 3 minutes with 0 rejected frames and 0 USB errors, and one automatic recovery in 334 ms. Details: `docs/windows-port.md`.
-- **Fixed:** the "No signal" background showed checkered dots (user). Cause: a regular dither per gradient layer. New drawing, installed on the PC and measured there: no repeating pattern left (decision 024). The new check in `render-screens` first measured a spot with text and failed on the PC by mistake; corrected, not rerun there yet. **New background not seen in OBS yet.**
+- **Fixed:** the "No signal" background showed checkered dots (user). Cause: a regular dither per gradient layer. New drawing, installed on the PC and measured there: no repeating pattern left (decision 024). The new check in `render-screens` first measured a spot with text and failed on the PC by mistake; corrected, not rerun there yet. The user confirmed the new background in OBS.
 - **Not tested on Windows:** the picture coming back after "No signal", pass-through, replugging the card, long runs, other modes.
 - **Mac:** still not rebuilt. The new grid check in `render-screens` also runs there and hasn't been tried against CoreGraphics' drawing.
 - **Next:** LED helper at sign-in, then an installer.
 - **User:** look at the "No signal" screen again after the update.
+
+### Work block 2026-12-24 (4): LED helper and installer for Windows built (decision 025)
+- **Proven (user, and OBS's log):** the "No signal" screen looks smooth and the picture comes back afterwards. After the card left USB, the plugin also found it again by itself, twice.
+- **Built, not run on Windows yet:** `ripsaw-led-agent.exe` (no window, starts at sign-in, stops cleanly), `ripsaw-driver.exe` (sets up WinUSB without Device Manager), the installer (`installer/windows/ripsaw.nsi`, `scripts/make-installer.ps1`).
+- **Open question:** the card left USB twice for 10 to 13 s. By hand, or by itself?
+- **Not tested on Windows:** pass-through, long runs, other modes, the driver tool on a fresh USB port.
+- **Mac:** still not rebuilt. `ripsaw-led-agent.c` changed too (the new parts are Windows-only).
+- **Next:** build the installer on the PC, check both tools with the card, then the user runs the installer.

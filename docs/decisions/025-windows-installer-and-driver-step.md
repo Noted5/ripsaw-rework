@@ -1,0 +1,29 @@
+# 025: Windows installer, driver step and LED helper (2026-12-24)
+
+## Context
+On the user's PC the WinUSB driver was chosen by hand in Device Manager (decision 023). Windows stores that choice per USB port, so another port or another PC needs it again. The LED helper and a normal installer were still missing.
+
+## Options for the driver step
+1. An INF of our own for `1532:0D00`. It needs a signed catalog: a paid certificate plus Microsoft's signing, or a self-signed certificate added to the PC's trusted certificates (what Zadig does). The second weakens the PC's security.
+2. Instructions only.
+3. **Do in code what Device Manager does (chosen).** `ripsaw-driver.exe` selects the generic "WinUsb Device" entry in Windows' own `winusb.inf` for this one device and installs it with `DiInstallDevice` (Microsoft Learn: installs a preinstalled driver on a specified device). No driver file and no certificate is added. Windows asks for administrator permission once.
+
+The entry is found by its ID `USB\MS_COMP_WINUSB`, not by its name, so it doesn't depend on Windows' language. If the card already has another driver (Razer's), the tool changes nothing and explains how to remove it. The manual steps stay in "Read me.txt" as a fallback.
+
+## Installer
+- NSIS, because it comes with the compiler kit and makes one small `.exe`. Installs for the current user without administrator rights: the plugin in `C:\ProgramData\obs-studio\plugins`, the tools in `%LOCALAPPDATA%\Programs\Ripsaw for OBS`, an entry in Windows' app list for uninstalling.
+- Unsigned, so Windows shows "Windows protected your PC" when it was downloaded. "Read me.txt" explains it.
+- `scripts/make-installer.ps1` builds it after all tests pass. It contains no Razer data.
+
+## LED helper on Windows
+The same program as on the Mac, with these differences:
+- started at sign-in through the user's `Run` registry key, only if chosen in the installer;
+- no window; it writes `led-agent.log` itself;
+- one copy per session, and `--stop` ends it cleanly, so an update doesn't interrupt a USB transfer;
+- it asks Windows only about this one device every 2 seconds, instead of listing all USB devices through libusb.
+
+It sends the same approved LED packets (batch L2) as on the Mac, nothing new.
+
+## Check
+- Builds with warnings as errors; the installer compiles. Checked in the cloud only.
+- **Not run on Windows yet:** the LED helper, the driver tool and the installer. The driver tool's actual installation needs a USB port that hasn't been set up yet.
